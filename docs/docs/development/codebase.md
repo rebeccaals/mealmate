@@ -436,7 +436,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 **Colours:** a måltid gets the colour of its first oppskrift's first kategori (looked up in the oppskrifter list, since the ukesmeny API only sends oppskrift id + tittel). A notat-only måltid has no colour.
 
-"Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added (plus "Legg til på nytt", which puts the week back after the varer were deleted by hand — `POST api/handleliste/maltider/pa-nytt` recalculates the måltider's kilder, so nothing still in the list is doubled), or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
+"Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added (plus "Legg til på nytt" — under the status on a phone, on the legend's line on a wide screen — which puts the week back after the varer were deleted by hand — `POST api/handleliste/maltider/pa-nytt` recalculates the måltider's kilder, so nothing still in the list is doubled), or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
 
 ---
 
@@ -588,10 +588,10 @@ It sits outside `Layout` (no menus): a big "mealmate" wordmark centred on the gr
 ### `pages/HandlelistePage.tsx`
 
 The handleliste.
-- **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
+- **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, "Fjern handlede" (when something is ticked), and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
 - **`LeggTilVare`** under the header.
-- **One card per avdeling** with the unchecked varer, in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
-- **"Handlet (n)"** card last, with the avkryssede varer and "Fjern handlede".
+- **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
+- A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
 
 Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
 

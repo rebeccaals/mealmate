@@ -75,15 +75,14 @@ function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, onPåNytt, 
   harOppskrifter: boolean
   leggerTil: boolean
   onClick: () => void
-  /** "Legg til på nytt" once the whole week is added, e.g. after the varer were deleted by hand */
-  onPåNytt: () => void
+  /** Phone only: "Legg til på nytt" under the status. On a wide screen it sits on the legend's line instead */
+  onPåNytt?: () => void
   className?: string
   size?: 'md' | 'lg'
 }) {
   if (antall === 0 && harOppskrifter) {
     return (
-      // "Legg til på nytt" always sits under the status, also in the wide-screen header
-      <div className={cn('flex flex-col items-center gap-0.5', size === 'lg' && 'items-stretch', className)}>
+      <div className={cn('flex flex-col items-stretch gap-0.5', className)}>
         <span
           role="status"
           className={cn(
@@ -94,10 +93,7 @@ function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, onPåNytt, 
           <Check size={18} aria-hidden />
           Uken er i handlelisten
         </span>
-        <Button variant="ghost" onClick={onPåNytt} disabled={leggerTil} className={cn('px-3 text-sm text-muted-foreground', size === 'md' && 'h-8')}>
-          <RotateCcw size={14} aria-hidden />
-          Legg til på nytt
-        </Button>
+        {onPåNytt && <LeggTilPåNyttKnapp onClick={onPåNytt} disabled={leggerTil} />}
       </div>
     )
   }
@@ -109,6 +105,16 @@ function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, onPåNytt, 
       </Button>
       {antall === 0 && <span className="text-xs text-muted-foreground">Ingen oppskrifter å legge til denne uken</span>}
     </div>
+  )
+}
+
+// Puts the week in the handleliste again after its varer were deleted by hand
+function LeggTilPåNyttKnapp({ onClick, disabled, className }: { onClick: () => void; disabled: boolean; className?: string }) {
+  return (
+    <Button variant="ghost" onClick={onClick} disabled={disabled} className={cn('px-3 text-sm text-muted-foreground', className)}>
+      <RotateCcw size={14} aria-hidden />
+      Legg til på nytt
+    </Button>
   )
 }
 
@@ -190,11 +196,11 @@ export default function UkesmenyPage() {
         title="Ukesmeny"
         actions={
           <>
-            <Button size="icon" onClick={() => flyttUke(-7)} aria-label="Forrige uke" className="md:self-start">
+            <Button size="icon" onClick={() => flyttUke(-7)} aria-label="Forrige uke">
               <ChevronLeft size={20} />
             </Button>
-            <span className="hidden min-w-40 text-center font-bold md:inline md:self-start md:leading-11">{formatUkeLabel(ukeMandag)}</span>
-            <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke" className="md:self-start">
+            <span className="hidden min-w-40 text-center font-bold md:inline">{formatUkeLabel(ukeMandag)}</span>
+            <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke">
               <ChevronRight size={20} />
             </Button>
             <LeggUkenKnapp
@@ -202,7 +208,6 @@ export default function UkesmenyPage() {
               harOppskrifter={harOppskrifter}
               leggerTil={leggerTil}
               onClick={() => legg(åLeggeTilUke)}
-              onPåNytt={påNytt}
               className="ml-2 hidden md:inline-flex"
             />
           </>
@@ -223,14 +228,20 @@ export default function UkesmenyPage() {
             }))}
           />
         </div>
-        {/* Wide screen: the colour legend (the count sits under the week grid) */}
-        <div className="hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-primary md:flex">
-          {forklaring.map((f) => (
-            <span key={f.navn} className="flex items-center gap-1.5">
-              <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
-              {f.navn}
-            </span>
-          ))}
+        {/* Wide screen: the colour legend (the count sits under the week grid), and "Legg til på nytt"
+            on the right when the whole week is in the handleliste */}
+        <div className="hidden items-center justify-between gap-4 md:flex">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-primary">
+            {forklaring.map((f) => (
+              <span key={f.navn} className="flex items-center gap-1.5">
+                <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
+                {f.navn}
+              </span>
+            ))}
+          </div>
+          {åLeggeTilUke.length === 0 && harOppskrifter && (
+            <LeggTilPåNyttKnapp onClick={påNytt} disabled={leggerTil} className="-my-2 -mr-3 shrink-0" />
+          )}
         </div>
       </PageHeader>
 

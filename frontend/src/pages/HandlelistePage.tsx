@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ListOrdered } from 'lucide-react'
-import { AVDELINGSNAVN, type Avdeling, type Vare } from '@mealmate/schemas'
+import { AVDELINGSNAVN, type Avdeling } from '@mealmate/schemas'
 import {
   useFjernAvkryssedeMutation,
   useGetHandlelisteQuery,
@@ -49,35 +49,40 @@ export default function HandlelistePage() {
   const [fjernAvkryssede, { isLoading: fjerner }] = useFjernAvkryssedeMutation()
   const [visRekkefølge, setVisRekkefølge] = useState(false)
 
-  const { grupper, avkryssede } = useMemo(() => {
+  // Avkryssede varer stay where they are in their avdeling, just crossed out
+  const grupper = useMemo(() => {
     const varer = data?.varer ?? []
-    const ikkeAvkrysset = varer.filter((v) => !v.avkrysset)
-    return {
-      grupper: (data?.avdelingsrekkefølge ?? [])
-        .map((avdeling) => ({ avdeling, varer: ikkeAvkrysset.filter((v) => v.avdeling === avdeling) }))
-        .filter((g) => g.varer.length > 0),
-      avkryssede: varer.filter((v) => v.avkrysset) as Vare[],
-    }
+    return (data?.avdelingsrekkefølge ?? [])
+      .map((avdeling) => ({ avdeling, varer: varer.filter((v) => v.avdeling === avdeling) }))
+      .filter((g) => g.varer.length > 0)
   }, [data])
 
   const totalt = data?.varer.length ?? 0
+  const antallHandlet = data?.varer.filter((v) => v.avkrysset).length ?? 0
   const tom = !isLoading && totalt === 0
-  const andelHandlet = totalt > 0 ? Math.round((100 * avkryssede.length) / totalt) : 0
+  const andelHandlet = totalt > 0 ? Math.round((100 * antallHandlet) / totalt) : 0
 
   return (
     <div className="mx-auto md:max-w-4xl">
       <PageHeader
         title="Handleliste"
         actions={
-          <Button variant="secondary" size="icon" onClick={() => setVisRekkefølge(true)} aria-label="Rekkefølge på avdelinger">
-            <ListOrdered size={20} />
-          </Button>
+          <>
+            {antallHandlet > 0 && (
+              <Button variant="secondary" onClick={() => fjernAvkryssede()} disabled={fjerner}>
+                Fjern handlede
+              </Button>
+            )}
+            <Button variant="secondary" size="icon" onClick={() => setVisRekkefølge(true)} aria-label="Rekkefølge på avdelinger">
+              <ListOrdered size={20} />
+            </Button>
+          </>
         }
       >
         {totalt > 0 && (
           <div className="flex flex-col gap-2 md:max-w-sm">
             <span className="text-sm text-muted-foreground">
-              {avkryssede.length} av {totalt} varer handlet
+              {antallHandlet} av {totalt} varer handlet
             </span>
             <div className="h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={andelHandlet} aria-valuemin={0} aria-valuemax={100} aria-label="Handlet">
               <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${andelHandlet}%` }} />
@@ -114,19 +119,6 @@ export default function HandlelistePage() {
           </Card>
         ))}
 
-        {avkryssede.length > 0 && (
-          <Card className="mb-3 break-inside-avoid px-4 pt-2.5 pb-1 md:mb-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-extrabold">Handlet ({avkryssede.length})</h2>
-              <Button variant="ghost" onClick={() => fjernAvkryssede()} disabled={fjerner} className="-mr-3 px-3 text-muted-foreground">
-                Fjern handlede
-              </Button>
-            </div>
-            <ul>
-              {avkryssede.map((v) => <VareRad key={v.id} vare={v} />)}
-            </ul>
-          </Card>
-        )}
       </div>
 
       <Sheet open={visRekkefølge} onClose={() => setVisRekkefølge(false)} title="Rekkefølge på avdelinger">
