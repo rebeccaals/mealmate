@@ -54,7 +54,7 @@ The data shapes (DTOs) live in `DTOs/OppskriftDtos.cs`.
 
 ### `Validators/LoginRequestValidator.cs`
 
-Validates the login request — email must be a valid format, password must not be empty.
+Validates the login request — email must be a valid format, password must not be empty. Also holds `ChangePasswordRequestValidator`: the current password must not be empty, and the new one must have at least 8 characters and differ from the current one.
 
 ---
 
@@ -163,7 +163,7 @@ The name rules for butikkvarer, shared by both controllers: `Pent` ("  smør  us
 
 ### `Controllers/AuthController.cs`
 
-Handles the login flow. Contains three things:
+Handles logging in and changing password. Contains:
 
 - **`LoginRequest`** — a simple record with `Email` and `Password`. This is the shape of the JSON the frontend sends.
 - **`LoginRequestValidator`** — runs automatically before the login method. Checks that the email is valid format and the password isn't empty. If validation fails, ASP.NET returns a 400 automatically — the controller method never even runs.
@@ -172,6 +172,8 @@ Handles the login flow. Contains three things:
   2. Checks the password against the stored hash (ASP.NET Identity does this securely)
   3. On failure: returns 401 (deliberately doesn't say *why* — email wrong vs password wrong)
   4. On success: generates a JWT token (7-day expiry) and returns `{ token, user: { id, email, displayName } }`
+
+- **`POST /api/auth/change-password`** (requires login) — takes `{ currentPassword, newPassword }`. Finds the logged-in user from the token and lets ASP.NET Identity's `ChangePasswordAsync` check the current password and the password rules (at least 8 characters). Returns 204 on success, or 400 with a Norwegian message the frontend shows as-is ("Nåværende passord er feil."). Tokens already handed out stay valid until they expire — fine for a household app.
 
 The `GenerateToken` method builds the JWT — it packages the user's identity into a signed blob that the frontend stores and sends with every future request.
 
@@ -386,12 +388,12 @@ Small components that every page builds on, so a button or text field looks the 
 The app shell that wraps all authenticated pages. It looks different on a phone and on a wider screen (Tailwind's `md` breakpoint, 768 px):
 
 **Phone**
-- A navy **top bar** with the "mealmate" wordmark and a **"⋯" button**. The button opens a menu (a `Sheet`) with Kategorier, Butikkvarer and Logg ut — the things you rarely need (listed once in `INNSTILLINGER`).
+- A navy **top bar** with the "mealmate" wordmark and a **"⋯" button**. The button opens a menu (a `Sheet`) with Kategorier, Butikkvarer, Konto and Logg ut — the things you rarely need (listed once in `INNSTILLINGER`).
 - A **`<main>`** area where the current page renders (via `<Outlet />`). It has extra padding at the bottom so nothing hides behind the bottom nav.
 - A **bottom nav** fixed to the bottom of the screen with Oppskrifter, Ukesmeny and Handleliste. The active page gets a light blue pill behind its icon. `safe-area-bottom` keeps it above the iPhone home indicator.
 
 **Wider screens**
-- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the three main pages, and Kategorier, Butikkvarer + Logg ut at the bottom. It stays put while the page scrolls.
+- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the three main pages, and Kategorier, Butikkvarer, Konto + Logg ut at the bottom. It stays put while the page scrolls.
 - The page content is centred with a maximum width so lines don't get too long on a big screen.
 
 The three main pages are listed once in `HOVEDSIDER` and used by both navs, so adding a page is a one-line change.
@@ -537,6 +539,12 @@ One ingredient line in the form. You type "2 ss smør, myk" and right below it t
 
 ---
 
+### `pages/KontoPage.tsx`
+
+The logged-in user's page, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). The header shows your name and e-post. Under it, **Endre passord**: current password, new password and the new one again, validated with `ChangePasswordSchema` before anything is sent. It calls `changePassword` from `authApi`; on success the form empties and "Passordet er endret" appears, and a wrong current password shows the backend's message. A "Logg ut" button sits at the bottom.
+
+---
+
 ### `pages/KategorierPage.tsx`
 
 Where you set up your own kategorier, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). Each kategori is a card with:
@@ -643,6 +651,7 @@ Zod schemas for kategorier. `KATEGORI_FARGER` lists the eight palette colours in
 Zod schemas for authentication:
 - `LoginSchema` — validates the login form (email format, password min length). Used by React Hook Form on the frontend.
 - `AuthResponseSchema` — the shape of a successful login response from the backend.
+- `ChangePasswordSchema` — validates the change-password form: current password filled in, new password at least 8 characters, typed the same twice, and different from the current one. Only `{ currentPassword, newPassword }` (`ChangePasswordRequest`) is sent to the API.
 
 ---
 

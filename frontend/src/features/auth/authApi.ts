@@ -1,4 +1,4 @@
-import type { LoginInput, AuthResponse } from '@mealmate/schemas'
+import type { LoginInput, AuthResponse, ChangePasswordRequest } from '@mealmate/schemas'
 import { baseApi } from '@/features/api/baseApi'
 
 export const authApi = baseApi.injectEndpoints({
@@ -10,7 +10,10 @@ export const authApi = baseApi.injectEndpoints({
         body: credentials,
       }),
     }),
+    changePassword: builder.mutation<void, ChangePasswordRequest>({
+      query: (body) => ({ url: 'auth/change-password', method: 'POST', body }),
+    }),
   }),
 })
 
-export const { useLoginMutation } = authApi
+export const { useLoginMutation, useChangePasswordMutation } = authApi

@@ -403,11 +403,13 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 
 **Done when:** the app looks and works like the "C v2 · Natt" sketches on both phone and desktop, and kategorier with colours can be managed in the app.
 
-## Step 12 — Polish & quality of life
+## Step 12 — Polish & quality of life ✅ Done
 
-- Change password
-- Recipe search/filter by kategori or title
-- Loading and empty states
+**Decisions made:**
+- Recipe search/filter and loading/empty states were already done in step 11 (11b skeletons, 11d search + kategori filter and empty messages)
+- Change password: `POST /api/auth/change-password` (logged in) uses Identity's `ChangePasswordAsync`, so the current password and the password rules (min 8 characters) are checked in one place. A wrong current password gives 400 with a Norwegian message the frontend shows as-is
+- Tokens already handed out stay valid after a password change (stateless JWT, 7 days) — acceptable for a household app; revisit if the app is shared with others
+- New "Konto" page in the "⋯" menu / sidebar: name and e-post, the change-password form (type the new one twice), and Logg ut
 
 ---
 

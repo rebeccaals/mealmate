@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, NavLink, Link } from 'react-router-dom'
-import { BookOpen, CalendarDays, ShoppingCart, LogOut, Store, Tags, MoreHorizontal, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, ShoppingCart, LogOut, Store, Tags, UserRound, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { useAppDispatch } from '@/app/hooks'
 import { logout } from '@/features/auth/authSlice'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,7 @@ const HOVEDSIDER: { to: string; label: string; icon: LucideIcon }[] = [
 const INNSTILLINGER: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/kategorier', label: 'Kategorier', icon: Tags },
   { to: '/butikkvarer', label: 'Butikkvarer', icon: Store },
+  { to: '/konto', label: 'Konto', icon: UserRound },
 ]
 
 function Wordmark({ className }: { className?: string }) {

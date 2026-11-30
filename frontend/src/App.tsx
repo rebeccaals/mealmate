@@ -9,6 +9,7 @@ import UkesmenyPage from '@/pages/UkesmenyPage'
 import HandlelistePage from '@/pages/HandlelistePage'
 import ButikkvarerPage from '@/pages/ButikkvarerPage'
 import KategorierPage from '@/pages/KategorierPage'
+import KontoPage from '@/pages/KontoPage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = useAppSelector((state) => state.auth.token)
@@ -36,6 +37,7 @@ export default function App() {
         <Route path="handleliste" element={<HandlelistePage />} />
         <Route path="butikkvarer" element={<ButikkvarerPage />} />
         <Route path="kategorier" element={<KategorierPage />} />
+        <Route path="konto" element={<KontoPage />} />
       </Route>
     </Routes>
   )
