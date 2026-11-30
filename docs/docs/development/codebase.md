@@ -548,6 +548,8 @@ The login form. Uses React Hook Form with Zod validation — the validation rule
 
 On submit it calls the `login` mutation from `authApi`. On success it dispatches `setCredentials` (saving token + user to Redux and localStorage) and navigates to `/oppskrifter`. On failure it shows "Feil e-post eller passord" — deliberately vague so you can't tell whether the email or password was wrong.
 
+It sits outside `Layout` (no menus): a big "mealmate" wordmark centred on the gradient, and the form in a `Card` with the shared `Input` and a light blue `Button`. React Hook Form's `register()` can be spread straight onto `Input`, since React 19 passes `ref` through as a normal prop.
+
 ---
 
 ### `pages/HandlelistePage.tsx`
