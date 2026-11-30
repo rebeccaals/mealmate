@@ -456,13 +456,28 @@ RTK Query endpoints for kategorier. Provides four hooks used by the oppskrift fo
 - `useUpdateKategoriMutation` — renames a kategori
 - `useDeleteKategoriMutation` — deletes a kategori (the backend rejects this if any oppskrifter use it)
 
+---
+
+### `features/kategorier/useKategoriFarge.ts`
+
+A hook that answers "which colour does this kategori have?". It returns a function: give it a kategori id and you get the palette colour and the Tailwind classes for it (`bg-kategori-… text-kategori-…-foreground`); give it nothing (an oppskrift with no kategori) and you get a neutral grey.
+
+**Temporary:** kategorier don't store a colour yet, so the colour comes from the kategori's place in the (alphabetical) list — the first gets grønn-teal, the second blå-teal, and so on (`fargeEtterPlass` in `lib/kategoriFarger.ts`). That means adding a kategori can shift the others' colours. Step 11e adds a stored `Farge` and only this hook needs to change.
+
 All mutations invalidate the `Kategori` cache tag, so any component using `useGetKategorierQuery` automatically refetches after a change.
 
 ---
 
 ### `pages/OppskrifterPage.tsx`
 
-The oppskrift list. Shows all oppskrifter as cards (tittel, beskrivelse snippet, porsjoner, total time, kategorier). Tapping a card navigates to the detail page. The "Ny oppskrift" button navigates to `/oppskrifter/ny`.
+The oppskrift list.
+- **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
+- **Kategori filter:** a row of `Chip`s — "Alle" plus one per kategori. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the kategori name and the tittel's first letter in big type — it stands in for a photo), then the tittel and "45 min · 4 porsjoner".
+- **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
+- Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
+
+Filtering happens in the browser on the list that's already loaded — fine for a household-sized recipe book.
 
 ---
 
@@ -537,6 +552,8 @@ Norwegian day names for .NET's English `DayOfWeek` (`DAGNAVN`), and `ukenummer()
 ### `lib/kategoriFarger.ts`
 
 The fixed palette a kategori picks its colour from (`gronnteal`, `blateal`, `rosa`, `bla`, `gul`, `lilla`, `sjoglass`, `lavendel`). For each colour it holds the Norwegian name shown to the user and the Tailwind classes for background + readable text colour. The class names are written out in full on purpose: Tailwind only generates classes it can find as plain text in the code, so building them like `` `bg-kategori-${farge}` `` would not work. The colour values themselves live in `index.css`.
+
+`fargeEtterPlass` is a stand-in until kategorier store their own colour (step 11e): it hands out the palette in order by the kategori's position in the list. Pages don't call it directly — they use `useKategoriFarge`.
 
 ---
 

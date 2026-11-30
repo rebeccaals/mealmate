@@ -1,75 +1,133 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Clock, Users } from 'lucide-react'
-import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
+import { Plus } from 'lucide-react'
 import type { OppskriftListItem } from '@mealmate/schemas'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
+import { useGetKategorierQuery } from '@/features/kategorier/kategorierApi'
+import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Chip } from '@/components/ui/Chip'
+import { SearchInput } from '@/components/ui/Input'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { buttonVariants, cardVariants } from '@/components/ui/variants'
+import { cn } from '@/lib/utils'
 
-function OppskriftCard({ oppskrift }: { oppskrift: OppskriftListItem }) {
-  const totalTid = (oppskrift.forberedelsestidMinutter ?? 0) + (oppskrift.tilberedningstidMinutter ?? 0)
+function tidOgPorsjoner(o: OppskriftListItem) {
+  const tid = (o.forberedelsestidMinutter ?? 0) + (o.tilberedningstidMinutter ?? 0)
+  return [tid > 0 && `${tid} min`, `${o.porsjoner} porsjoner`].filter(Boolean).join(' · ')
+}
+
+function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
+  const kategoriFarge = useKategoriFarge()
+  const første = oppskrift.kategorier[0]
 
   return (
     <Link
       to={`/oppskrifter/${oppskrift.id}`}
-      className="block rounded-lg border bg-card p-4 hover:bg-accent transition-colors"
+      className={cn(cardVariants({ interactive: true }), 'flex flex-col overflow-hidden')}
     >
-      <h2 className="font-medium mb-1">{oppskrift.tittel}</h2>
-      {oppskrift.beskrivelse && (
-        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{oppskrift.beskrivelse}</p>
-      )}
-      <div className="flex items-center gap-3 text-xs text-muted-foreground mb-2">
-        <span className="flex items-center gap-1">
-          <Users size={12} />
-          {oppskrift.porsjoner}
-        </span>
-        {totalTid > 0 && (
-          <span className="flex items-center gap-1">
-            <Clock size={12} />
-            {totalTid} min
+      {/* Colour block in the first kategori's colour — stands in for a photo */}
+      <div
+        className={cn(
+          'relative flex h-26 items-end justify-end overflow-hidden rounded-b-[18px] px-3 md:h-34',
+          kategoriFarge(første?.id).className,
+        )}
+      >
+        {første && (
+          <span className="absolute top-2.5 left-2.5 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#1B1E48]">
+            {første.navn}
           </span>
         )}
+        <span aria-hidden className="font-display text-[84px] leading-[0.8] font-extrabold tracking-tighter md:text-[104px]">
+          {oppskrift.tittel.charAt(0)}
+        </span>
       </div>
-      {oppskrift.kategorier.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {oppskrift.kategorier.map((k) => (
-            <span
-              key={k.id}
-              className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
-            >
-              {k.navn}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="flex flex-col gap-1 px-3 pt-2.5 pb-3.5">
+        <span className="leading-tight font-bold">{oppskrift.tittel}</span>
+        <span className="text-xs text-muted-foreground">{tidOgPorsjoner(oppskrift)}</span>
+      </div>
     </Link>
   )
 }
 
 export default function OppskrifterPage() {
-  const { data: oppskrifter, isLoading } = useGetOppskrifterQuery()
+  const { data: oppskrifter = [], isLoading } = useGetOppskrifterQuery()
+  const { data: kategorier = [] } = useGetKategorierQuery()
+  const [søk, setSøk] = useState('')
+  const [valgtKategori, setValgtKategori] = useState<string | null>(null)
+
+  const q = søk.trim().toLowerCase()
+  const treff = oppskrifter.filter(
+    (o) =>
+      (!valgtKategori || o.kategorier.some((k) => k.id === valgtKategori)) &&
+      o.tittel.toLowerCase().includes(q),
+  )
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold">Oppskrifter</h1>
-        <Link
-          to="/oppskrifter/ny"
-          className="rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 transition-colors"
-        >
-          Ny oppskrift
-        </Link>
-      </div>
+      <PageHeader
+        title="Oppskrifter"
+        actions={
+          <Link to="/oppskrifter/ny" className={cn(buttonVariants({ variant: 'primary' }), 'hidden md:inline-flex')}>
+            <Plus size={18} aria-hidden />
+            Ny oppskrift
+          </Link>
+        }
+      >
+        <SearchInput
+          value={søk}
+          onChange={(e) => setSøk(e.target.value)}
+          placeholder="Hva har du lyst på?"
+          aria-label="Søk i oppskrifter"
+          className="bg-white/10 md:max-w-sm"
+        />
+      </PageHeader>
 
-      {isLoading && <SkeletonList rows={4} />}
-
-      {!isLoading && oppskrifter?.length === 0 && (
-        <p className="text-muted-foreground text-sm text-center mt-12">
-          Ingen oppskrifter ennå. Legg inn den første!
-        </p>
+      {kategorier.length > 0 && (
+        <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+          <Chip selected={valgtKategori === null} onClick={() => setValgtKategori(null)}>
+            Alle
+          </Chip>
+          {kategorier.map((k) => (
+            <Chip key={k.id} selected={valgtKategori === k.id} onClick={() => setValgtKategori(k.id)}>
+              {k.navn}
+            </Chip>
+          ))}
+        </div>
       )}
 
-      <div className="grid gap-3">
-        {oppskrifter?.map((o) => <OppskriftCard key={o.id} oppskrift={o} />)}
+      {isLoading && (
+        <div role="status" aria-label="Laster" className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-4">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-44 md:h-52" />
+          ))}
+        </div>
+      )}
+
+      {!isLoading && oppskrifter.length === 0 && (
+        <p className="mt-12 text-center text-muted-foreground">Ingen oppskrifter ennå. Legg inn den første!</p>
+      )}
+      {!isLoading && oppskrifter.length > 0 && treff.length === 0 && (
+        <p className="mt-12 text-center text-muted-foreground">Ingen oppskrifter passer søket.</p>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-4">
+        {treff.map((o) => (
+          <OppskriftKort key={o.id} oppskrift={o} />
+        ))}
       </div>
+
+      {/* Floating "Ny oppskrift" button on a phone, above the bottom nav */}
+      <Link
+        to="/oppskrifter/ny"
+        className={cn(
+          buttonVariants({ variant: 'primary', size: 'lg' }),
+          'fixed right-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-20 shadow-[0_6px_18px_rgba(10,12,40,0.4)] md:hidden',
+        )}
+      >
+        <Plus size={20} aria-hidden />
+        Ny oppskrift
+      </Link>
     </div>
   )
 }

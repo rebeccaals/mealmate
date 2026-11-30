@@ -14,3 +14,12 @@ export const KATEGORI_FARGER = {
 } as const
 
 export type KategoriFarge = keyof typeof KATEGORI_FARGER
+
+// Order used to hand out colours until a kategori stores its own (step 11e)
+const REKKEFØLGE: KategoriFarge[] = ['gronnteal', 'blateal', 'rosa', 'bla', 'gul', 'lilla', 'sjoglass', 'lavendel']
+
+/** Temporary: a kategori's colour from its position in the list of all kategorier. */
+export function fargeEtterPlass(id: string, alleIder: string[]): KategoriFarge {
+  const plass = alleIder.indexOf(id)
+  return REKKEFØLGE[(plass < 0 ? 0 : plass) % REKKEFØLGE.length]
+}
