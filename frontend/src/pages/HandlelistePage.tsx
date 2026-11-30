@@ -8,6 +8,10 @@ import {
 } from '@/features/handleliste/handlelisteApi'
 import LeggTilVare from '@/components/handleliste/LeggTilVare'
 import VareRad from '@/components/handleliste/VareRad'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Sheet } from '@/components/ui/Sheet'
 import { SkeletonList } from '@/components/ui/Skeleton'
 
 function AvdelingsrekkefølgeEditor({ rekkefølge }: { rekkefølge: Avdeling[] }) {
@@ -20,18 +24,18 @@ function AvdelingsrekkefølgeEditor({ rekkefølge }: { rekkefølge: Avdeling[] }
   }
 
   return (
-    <div className="rounded-md border bg-card p-3 space-y-1">
-      <p className="text-xs text-muted-foreground mb-2">Rekkefølgen avdelingene vises i – sett den slik butikken deres er.</p>
+    <div className="flex flex-col gap-1">
+      <p className="mb-2 text-sm text-muted-foreground">Rekkefølgen avdelingene vises i – sett den slik butikken deres er.</p>
       {rekkefølge.map((a, i) => (
-        <div key={a} className="flex items-center justify-between text-sm">
-          <span>{AVDELINGSNAVN[a]}</span>
+        <div key={a} className="flex items-center justify-between border-b py-1 last:border-b-0">
+          <span className="font-semibold">{AVDELINGSNAVN[a]}</span>
           <span className="flex gap-1">
-            <button onClick={() => flytt(i, -1)} disabled={isLoading || i === 0} aria-label={`Flytt ${AVDELINGSNAVN[a]} opp`} className="p-1 disabled:opacity-30">
-              <ArrowUp size={14} />
-            </button>
-            <button onClick={() => flytt(i, 1)} disabled={isLoading || i === rekkefølge.length - 1} aria-label={`Flytt ${AVDELINGSNAVN[a]} ned`} className="p-1 disabled:opacity-30">
-              <ArrowDown size={14} />
-            </button>
+            <Button variant="ghost" size="icon" onClick={() => flytt(i, -1)} disabled={isLoading || i === 0} aria-label={`Flytt ${AVDELINGSNAVN[a]} opp`}>
+              <ArrowUp size={16} />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => flytt(i, 1)} disabled={isLoading || i === rekkefølge.length - 1} aria-label={`Flytt ${AVDELINGSNAVN[a]} ned`}>
+              <ArrowDown size={16} />
+            </Button>
           </span>
         </div>
       ))}
@@ -56,59 +60,77 @@ export default function HandlelistePage() {
     }
   }, [data])
 
-  const tom = !isLoading && (data?.varer.length ?? 0) === 0
+  const totalt = data?.varer.length ?? 0
+  const tom = !isLoading && totalt === 0
+  const andelHandlet = totalt > 0 ? Math.round((100 * avkryssede.length) / totalt) : 0
 
   return (
-    <div className="space-y-5 pb-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Handleliste</h1>
-        <button
-          onClick={() => setVisRekkefølge((v) => !v)}
-          aria-label="Rekkefølge på avdelinger"
-          title="Rekkefølge på avdelinger"
-          className={`rounded-md p-1.5 hover:bg-accent ${visRekkefølge ? 'text-primary' : 'text-muted-foreground'}`}
-        >
-          <ListOrdered size={18} />
-        </button>
+    <div>
+      <PageHeader
+        title="Handleliste"
+        actions={
+          <Button variant="secondary" size="icon" onClick={() => setVisRekkefølge(true)} aria-label="Rekkefølge på avdelinger">
+            <ListOrdered size={20} />
+          </Button>
+        }
+      >
+        {totalt > 0 && (
+          <div className="flex flex-col gap-2 md:max-w-sm">
+            <span className="text-sm text-muted-foreground">
+              {avkryssede.length} av {totalt} varer handlet
+            </span>
+            <div className="h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={andelHandlet} aria-valuemin={0} aria-valuemax={100} aria-label="Handlet">
+              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${andelHandlet}%` }} />
+            </div>
+          </div>
+        )}
+      </PageHeader>
+
+      <div className="mb-5 md:max-w-xl">
+        <LeggTilVare />
       </div>
-
-      {visRekkefølge && data && <AvdelingsrekkefølgeEditor rekkefølge={data.avdelingsrekkefølge} />}
-
-      <LeggTilVare />
 
       {isLoading && <SkeletonList rows={6} />}
       {tom && (
-        <p className="text-sm text-muted-foreground text-center mt-8">
+        <p className="mt-8 text-center text-muted-foreground">
           Handlelisten er tom. Legg til måltider fra ukesmenyen, en oppskrift, eller skriv inn en vare over.
         </p>
       )}
 
-      {grupper.map(({ avdeling, varer }) => (
-        <section key={avdeling}>
-          <h2 className="mb-1.5 text-sm font-medium text-muted-foreground">{AVDELINGSNAVN[avdeling]}</h2>
-          <ul className="space-y-1.5">
-            {varer.map((v) => <VareRad key={v.id} vare={v} />)}
-          </ul>
-        </section>
-      ))}
+      {/* One card per avdeling, in the household's order. Several columns on a wide screen */}
+      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] md:gap-4">
+        {grupper.map(({ avdeling, varer }) => (
+          <Card key={avdeling} className="px-4 pt-3.5 pb-1">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-lg font-extrabold">{AVDELINGSNAVN[avdeling]}</h2>
+              <span className="text-xs font-semibold text-muted-foreground">
+                {varer.length} {varer.length === 1 ? 'vare' : 'varer'}
+              </span>
+            </div>
+            <ul>
+              {varer.map((v) => <VareRad key={v.id} vare={v} />)}
+            </ul>
+          </Card>
+        ))}
 
-      {avkryssede.length > 0 && (
-        <section>
-          <div className="mb-1.5 flex items-center justify-between">
-            <h2 className="text-sm font-medium text-muted-foreground">Handlet ({avkryssede.length})</h2>
-            <button
-              onClick={() => fjernAvkryssede()}
-              disabled={fjerner}
-              className="text-xs text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
-            >
-              Fjern handlede varer
-            </button>
-          </div>
-          <ul className="space-y-1.5">
-            {avkryssede.map((v) => <VareRad key={v.id} vare={v} />)}
-          </ul>
-        </section>
-      )}
+        {avkryssede.length > 0 && (
+          <Card className="px-4 pt-2.5 pb-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold">Handlet ({avkryssede.length})</h2>
+              <Button variant="ghost" onClick={() => fjernAvkryssede()} disabled={fjerner} className="-mr-3 px-3 text-muted-foreground">
+                Fjern handlede
+              </Button>
+            </div>
+            <ul>
+              {avkryssede.map((v) => <VareRad key={v.id} vare={v} />)}
+            </ul>
+          </Card>
+        )}
+      </div>
+
+      <Sheet open={visRekkefølge} onClose={() => setVisRekkefølge(false)} title="Rekkefølge på avdelinger">
+        {data && <AvdelingsrekkefølgeEditor rekkefølge={data.avdelingsrekkefølge} />}
+      </Sheet>
     </div>
   )
 }

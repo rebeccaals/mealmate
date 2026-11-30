@@ -552,19 +552,28 @@ On submit it calls the `login` mutation from `authApi`. On success it dispatches
 
 ### `pages/HandlelistePage.tsx`
 
-The handleliste. At the top `LeggTilVare`; then the unchecked varer grouped by avdeling in the household's order; at the bottom "Handlet (n)" with the avkryssede ones and "Fjern handlede varer". The list icon top right opens a small editor for the avdeling order (up/down arrows). Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
+The handleliste.
+- **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
+- **`LeggTilVare`** under the header.
+- **One card per avdeling** with the unchecked varer, in the household's order, with "3 varer" in the corner. On a wide screen the cards sit in several columns.
+- **"Handlet (n)"** card last, with the avkryssede varer and "Fjern handlede".
+
+Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
 
 ---
 
 ### `components/handleliste/VareRad.tsx`
 
-One vare: tap anywhere on the left to tick it (the current amount is saved as `kjøptMengde`). Avkryssede varer show what was bought and who ticked it; if the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger". The arrow shows the kilder ("Tirsdag middag (uke 48) — 400 g", "Lagt til av Nicolay") and "Fjern fra listen".
+One vare as a row: a square `Checkbox`, the name, and the amount on the right in muted text. Tap anywhere except the arrow to tick it (the current amount is saved as `kjøptMengde`).
+- Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). A måltid kilde without an oppskrift title shows the måltidstype instead ("Middag (tir)"); manual ones say "Lagt til av Nicolay".
+- Avkryssede varer are faded and crossed out, show what was bought and "Handlet av …". If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
+- The arrow opens the details: each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
 
 ---
 
 ### `components/handleliste/LeggTilVare.tsx`
 
-The input at the top of the handleliste. Same one-line format as ingredienser ("melk", "2 l melk"), with the same match / "Ny vare" + avdeling / suggestions as `IngrediensLinje`.
+The input at the top of the handleliste, with a light blue + button. Same one-line format as ingredienser ("melk", "2 l melk"). Under it, small tags show how the line was read: the amount, a known vare with ✓, or "Ny vare: «…»" with an avdeling dropdown and suggestions of existing varer that start the same way — the same logic as `IngrediensLinje`.
 
 ---
 
