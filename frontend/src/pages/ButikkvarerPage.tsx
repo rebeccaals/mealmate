@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Search } from 'lucide-react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
 import {
   AVDELINGER,
   AVDELINGSNAVN,
@@ -15,9 +15,12 @@ import {
   useDeleteButikkvareMutation,
   useSlåSammenButikkvarerMutation,
 } from '@/features/butikkvarer/butikkvarerApi'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Input, SearchInput, Select, Textarea } from '@/components/ui/Input'
 import { SkeletonList } from '@/components/ui/Skeleton'
-
-const inputClass = 'rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
+import { cn } from '@/lib/utils'
 
 // The API sends a plain-text reason with 409 Conflict (e.g. "name already exists")
 function feilmelding(error: unknown, fallback: string): string {
@@ -25,19 +28,19 @@ function feilmelding(error: unknown, fallback: string): string {
   return typeof data === 'string' ? data : fallback
 }
 
-function AvdelingVelger({ value, onChange, disabled }: { value: Avdeling; onChange: (a: Avdeling) => void; disabled?: boolean }) {
+function AvdelingVelger({ value, onChange, disabled, className }: { value: Avdeling; onChange: (a: Avdeling) => void; disabled?: boolean; className?: string }) {
   return (
-    <select
+    <Select
       value={value}
       onChange={(e) => onChange(e.target.value as Avdeling)}
       disabled={disabled}
       aria-label="Avdeling"
-      className="rounded-md border bg-background px-2 py-1 text-sm disabled:opacity-50"
+      className={cn('h-10 w-auto px-3 text-sm', className)}
     >
       {AVDELINGER.map((a) => (
         <option key={a} value={a}>{AVDELINGSNAVN[a]}</option>
       ))}
-    </select>
+    </Select>
   )
 }
 
@@ -77,63 +80,54 @@ function ButikkvareRad({ butikkvare, alle }: { butikkvare: Butikkvare; alle: But
   }
 
   return (
-    <li className="rounded-md border bg-card px-3 py-2">
+    <li className="border-b py-2 last:border-b-0">
       <div className="flex items-center gap-2">
-        <span className="flex-1 text-sm">
-          {butikkvare.navn}
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold">{butikkvare.navn}</span>
           {butikkvare.antallOppskrifter > 0 && (
-            <span className="ml-1.5 text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {butikkvare.antallOppskrifter} {butikkvare.antallOppskrifter === 1 ? 'oppskrift' : 'oppskrifter'}
             </span>
           )}
         </span>
         <AvdelingVelger value={butikkvare.avdeling} onChange={(avdeling) => lagre({ avdeling })} disabled={lagrer} />
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => setÅpen((v) => !v)}
-          aria-label={åpen ? 'Lukk' : 'Flere valg'}
-          className="text-muted-foreground hover:text-foreground"
+          aria-expanded={åpen}
+          aria-label={åpen ? `Lukk valg for ${butikkvare.navn}` : `Flere valg for ${butikkvare.navn}`}
+          className="-mr-2 text-muted-foreground"
         >
-          {åpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </button>
+          {åpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+        </Button>
       </div>
 
       {åpen && (
-        <div className="mt-3 space-y-3 border-t pt-3">
+        <div className="mt-2 mb-1 flex flex-col gap-2.5 rounded-2xl bg-white/6 p-3">
           <div className="flex gap-2">
-            <input value={navn} onChange={(e) => setNavn(e.target.value)} className={`${inputClass} flex-1`} aria-label="Navn" />
-            <button
-              onClick={() => lagre({ navn })}
-              disabled={lagrer || !navn.trim() || navn === butikkvare.navn}
-              className="rounded-md border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
-            >
+            <Input value={navn} onChange={(e) => setNavn(e.target.value)} aria-label="Navn" className="h-11 flex-1" />
+            <Button onClick={() => lagre({ navn })} disabled={lagrer || !navn.trim() || navn === butikkvare.navn}>
               Gi nytt navn
-            </button>
+            </Button>
           </div>
 
           <div className="flex gap-2">
-            <select value={målId} onChange={(e) => setMålId(e.target.value)} className={`${inputClass} flex-1`} aria-label="Slå sammen med">
+            <Select value={målId} onChange={(e) => setMålId(e.target.value)} aria-label="Slå sammen med" className="h-11 flex-1">
               <option value="">Slå sammen med…</option>
               {alle.filter((b) => b.id !== butikkvare.id).map((b) => (
                 <option key={b.id} value={b.id}>{b.navn}</option>
               ))}
-            </select>
-            <button
-              onClick={handleSlåSammen}
-              disabled={!målId || slårSammen}
-              className="rounded-md border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
-            >
+            </Select>
+            <Button onClick={handleSlåSammen} disabled={!målId || slårSammen}>
               Slå sammen
-            </button>
+            </Button>
           </div>
 
           {butikkvare.antallOppskrifter === 0 ? (
-            <button
-              onClick={handleSlett}
-              disabled={sletter}
-              className="w-full rounded-md border border-destructive text-destructive px-3 py-2 text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors disabled:opacity-50"
-            >
+            <Button variant="destructive" onClick={handleSlett} disabled={sletter} className="self-start">
               Slett
-            </button>
+            </Button>
           ) : (
             <p className="text-xs text-muted-foreground">Brukes i oppskrifter, så den kan ikke slettes – slå den sammen med en annen i stedet.</p>
           )}
@@ -171,62 +165,61 @@ export default function ButikkvarerPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
-      <h1 className="text-xl font-semibold">Butikkvarer</h1>
+    <div>
+      <PageHeader title="Butikkvarer">
+        <SearchInput
+          value={søk}
+          onChange={(e) => setSøk(e.target.value)}
+          placeholder="Søk i butikkvarer"
+          aria-label="Søk i butikkvarer"
+          className="bg-white/10 md:max-w-sm"
+        />
+      </PageHeader>
 
-      {/* Legg til flere */}
-      <div className="space-y-2">
-        <textarea
+      {/* Legg til flere, one per line */}
+      <Card className="mb-5 flex flex-col gap-2.5 p-3.5 md:max-w-xl">
+        <Textarea
           value={nye}
           onChange={(e) => { setNye(e.target.value); setMelding('') }}
           rows={3}
           placeholder={'Legg til varer, én per linje\nDopapir\nOppvasktabletter'}
-          className={`${inputClass} w-full resize-y`}
+          aria-label="Nye butikkvarer, én per linje"
+          className="resize-y"
         />
-        <div className="flex items-center gap-2">
-          <AvdelingVelger value={nyAvdeling} onChange={setNyAvdeling} />
-          <button
-            onClick={handleLeggTil}
-            disabled={oppretter || !nye.trim()}
-            className="rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
-          >
+        <div className="flex flex-wrap items-center gap-2">
+          <AvdelingVelger value={nyAvdeling} onChange={setNyAvdeling} className="h-11" />
+          <Button variant="primary" onClick={handleLeggTil} disabled={oppretter || !nye.trim()}>
             Legg til
-          </button>
-          {melding && <span className="text-xs text-muted-foreground">{melding}</span>}
+          </Button>
+          {melding && <span className="text-sm text-muted-foreground">{melding}</span>}
         </div>
-      </div>
-
-      {/* Søk */}
-      <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input
-          value={søk}
-          onChange={(e) => setSøk(e.target.value)}
-          placeholder="Søk…"
-          className={`${inputClass} w-full pl-8`}
-        />
-      </div>
+      </Card>
 
       {isLoading && <SkeletonList rows={6} />}
       {!isLoading && butikkvarer.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center mt-8">
+        <p className="mt-8 text-center text-muted-foreground">
           Ingen butikkvarer ennå. De opprettes av seg selv når dere skriver oppskrifter.
         </p>
       )}
 
-      {gruppert.map(({ avdeling, varer }) => (
-        <section key={avdeling}>
-          <h2 className="mb-2 text-sm font-medium text-muted-foreground">
-            {AVDELINGSNAVN[avdeling]} <span className="font-normal">({varer.length})</span>
-          </h2>
-          <ul className="space-y-1.5">
-            {varer.map((b) => (
-              // key includes name and avdeling so the row's local state resets after a rename or merge
-              <ButikkvareRad key={`${b.id}-${b.navn}`} butikkvare={b} alle={butikkvarer} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fill,minmax(380px,1fr))] md:gap-4">
+        {gruppert.map(({ avdeling, varer }) => (
+          <Card key={avdeling} className="px-4 pt-3.5 pb-1.5">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-lg font-extrabold">{AVDELINGSNAVN[avdeling]}</h2>
+              <span className="text-xs font-semibold text-muted-foreground">
+                {varer.length} {varer.length === 1 ? 'vare' : 'varer'}
+              </span>
+            </div>
+            <ul>
+              {varer.map((b) => (
+                // key includes the name so the row's local state resets after a rename or merge
+                <ButikkvareRad key={`${b.id}-${b.navn}`} butikkvare={b} alle={butikkvarer} />
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </div>
     </div>
   )
 }

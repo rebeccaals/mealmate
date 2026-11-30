@@ -532,7 +532,7 @@ One ingredient line in the form. You type "2 ss smør, myk" and right below it t
 
 ### `pages/ButikkvarerPage.tsx`
 
-The butikkvare register, reached from the shop icon in the header. Butikkvarer are grouped by avdeling with a search field. On each row the avdeling can be changed directly (the common job after the migration put everything in "Annet"); the arrow opens rename, "Slå sammen med…" and delete (only when no oppskrift uses it). At the top, a textarea adds many butikkvarer at once — one per line, all in the chosen avdeling.
+The butikkvare register, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). The search field sits in the `PageHeader`. Under it, a card with a textarea adds many butikkvarer at once — one per line, all in the chosen avdeling. Then one card per avdeling (several columns on a wide screen). On each row the avdeling can be changed directly (the common job after the migration put everything in "Annet"); the arrow opens rename, "Slå sammen med…" and delete (only when no oppskrift uses it).
 
 ---
 
