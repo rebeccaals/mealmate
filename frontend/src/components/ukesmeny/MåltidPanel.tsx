@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { X, Minus, Plus, Search, ShoppingCart } from 'lucide-react'
+import { X, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   STANDARD_PORSJONER,
   type DayOfWeek,
@@ -11,21 +11,26 @@ import {
 } from '@mealmate/schemas'
 import { useSaveMåltidMutation } from '@/features/ukesmeny/ukesmenyApi'
 import { useFjernMåltidMutation, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
+import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Input, SearchInput } from '@/components/ui/Input'
+import { cn } from '@/lib/utils'
 
 interface Props {
   ukestart: string
   dag: DayOfWeek
-  dagnavn: string
   måltidstype: Måltidstype
   måltid: MåltidResponse | undefined
   alleOppskrifter: OppskriftListItem[]
-  onClose: () => void
 }
 
+// The contents of the måltid sheet (the title and close button come from <Sheet>).
 // Every change is saved straight away — no save button. The måltid is sent as a whole
 // (porsjoner + notat + oppskrifter); an empty måltid is removed by the backend.
-export default function MåltidPanel({ ukestart, dag, dagnavn, måltidstype, måltid, alleOppskrifter, onClose }: Props) {
+export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, alleOppskrifter }: Props) {
   const navigate = useNavigate()
+  const kategoriFarge = useKategoriFarge()
   const [saveMåltid, { isLoading: isSaving }] = useSaveMåltidMutation()
   const [leggTilMåltider, { isLoading: leggerTil }] = useLeggTilMåltiderMutation()
   const [fjernMåltid, { isLoading: fjerner }] = useFjernMåltidMutation()
@@ -34,6 +39,8 @@ export default function MåltidPanel({ ukestart, dag, dagnavn, måltidstype, må
 
   const valgte = måltid?.oppskrifter ?? []
   const porsjoner = måltid?.porsjoner ?? STANDARD_PORSJONER
+  const fargeFor = (oppskriftId: string) =>
+    kategoriFarge(alleOppskrifter.find((o) => o.id === oppskriftId)?.kategorier[0]?.id).className
 
   const lagre = (endring: Partial<SaveMåltidRequest>) =>
     saveMåltid({
@@ -73,138 +80,126 @@ export default function MåltidPanel({ ukestart, dag, dagnavn, måltidstype, må
   const erTomt = valgte.length === 0 && !måltid?.notat
 
   return (
-    <div className="fixed inset-x-0 bottom-24 z-40 mx-4 max-h-[70vh] overflow-y-auto rounded-xl border bg-panel shadow-lg p-4 space-y-4 md:bottom-6 md:left-auto md:right-6 md:w-[420px]">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">
-          {dagnavn} · {måltidstype}
-        </span>
-        <button onClick={onClose} aria-label="Lukk" className="text-muted-foreground hover:text-foreground">
-          <X size={16} />
-        </button>
-      </div>
-
-      {/* Valgte oppskrifter */}
+    <div className="flex flex-col gap-4">
+      {/* Valgte oppskrifter, in their kategori colour. Tap the name to open the oppskrift */}
       {valgte.length > 0 && (
-        <ul className="space-y-1">
+        <ul className="flex flex-col gap-2">
           {valgte.map((o) => (
-            <li key={o.id} className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+            <li key={o.id} className={cn('flex items-center rounded-2xl pl-3.5', fargeFor(o.id))}>
               <button
+                type="button"
                 onClick={() => navigate(`/oppskrifter/${o.id}`)}
-                className="flex-1 text-left hover:underline"
+                className="min-h-13 flex-1 cursor-pointer text-left font-bold"
               >
                 {o.tittel}
               </button>
               <button
+                type="button"
                 onClick={() => fjern(o.id)}
                 disabled={isSaving}
                 aria-label={`Fjern ${o.tittel}`}
-                className="text-muted-foreground hover:text-destructive disabled:opacity-50"
+                className="flex size-12 cursor-pointer items-center justify-center disabled:opacity-50"
               >
-                <X size={14} />
+                <X size={18} aria-hidden />
               </button>
             </li>
           ))}
         </ul>
       )}
 
-      {/* Porsjoner */}
-      <div className="flex items-center justify-between">
-        <span className="text-sm">Porsjoner</span>
-        <div className="flex items-center gap-3">
-          <button
+      <Card className="flex items-center justify-between py-1.5 pr-1.5 pl-4">
+        <span className="font-bold">Porsjoner</span>
+        <div className="flex items-center gap-2">
+          <Button
+            size="icon"
             onClick={() => lagre({ porsjoner: porsjoner - 1 })}
             disabled={isSaving || porsjoner <= 1 || erTomt}
             aria-label="Færre porsjoner"
-            className="rounded-md border p-1.5 hover:bg-accent disabled:opacity-30"
           >
-            <Minus size={14} />
-          </button>
-          <span className="w-6 text-center text-sm font-medium tabular-nums">{porsjoner}</span>
-          <button
+            <Minus size={16} />
+          </Button>
+          <span className="w-7 text-center font-display text-[22px] font-extrabold tabular-nums">{porsjoner}</span>
+          <Button
+            size="icon"
             onClick={() => lagre({ porsjoner: porsjoner + 1 })}
             disabled={isSaving || porsjoner >= 50 || erTomt}
             aria-label="Flere porsjoner"
-            className="rounded-md border p-1.5 hover:bg-accent disabled:opacity-30"
           >
-            <Plus size={14} />
-          </button>
+            <Plus size={16} />
+          </Button>
         </div>
-      </div>
+      </Card>
 
-      {/* Notat */}
-      <input
-        value={notat}
-        onChange={(e) => setNotat(e.target.value)}
-        onBlur={lagreNotat}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-        maxLength={200}
-        placeholder="Notat, f.eks. «Rester» eller «Spiser ute»"
-        className="w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-      />
+      <label className="flex flex-col gap-1.5 text-[13px] font-bold text-muted-foreground">
+        Notat
+        <Input
+          value={notat}
+          onChange={(e) => setNotat(e.target.value)}
+          onBlur={lagreNotat}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+          }}
+          maxLength={200}
+          placeholder="F.eks. «Rester» eller «Spiser ute»"
+          className="font-normal"
+        />
+      </label>
 
-      {/* Legg til oppskrift */}
-      <div className="space-y-2">
-        <div className="relative">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={søk}
-            onChange={(e) => setSøk(e.target.value)}
-            placeholder="Legg til oppskrift…"
-            className="w-full rounded-md border bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          />
-        </div>
-        <div className="max-h-40 overflow-y-auto space-y-1">
-          {alleOppskrifter.length === 0 && (
-            <p className="text-sm text-muted-foreground">Ingen oppskrifter ennå.</p>
-          )}
-          {alleOppskrifter.length > 0 && forslag.length === 0 && (
-            <p className="text-sm text-muted-foreground">Ingen treff.</p>
-          )}
+      <div className="flex flex-col gap-2">
+        <SearchInput value={søk} onChange={(e) => setSøk(e.target.value)} placeholder="Legg til oppskrift…" aria-label="Legg til oppskrift" />
+        {alleOppskrifter.length === 0 && <p className="text-sm text-muted-foreground">Ingen oppskrifter ennå.</p>}
+        {alleOppskrifter.length > 0 && forslag.length === 0 && <p className="text-sm text-muted-foreground">Ingen treff.</p>}
+        <ul className="flex flex-col">
           {forslag.map((o) => (
-            <button
-              key={o.id}
-              onClick={() => leggTil(o.id)}
-              disabled={isSaving}
-              className="w-full text-left rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors disabled:opacity-50"
-            >
-              {o.tittel}
-            </button>
+            <li key={o.id}>
+              <button
+                type="button"
+                onClick={() => leggTil(o.id)}
+                disabled={isSaving}
+                className="flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-accent disabled:opacity-50"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-xl font-extrabold',
+                    kategoriFarge(o.kategorier[0]?.id).className,
+                  )}
+                >
+                  {o.tittel.charAt(0)}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-bold">{o.tittel}</span>
+                  {o.kategorier[0] && <span className="text-xs text-muted-foreground">{o.kategorier[0].navn}</span>}
+                </span>
+                <Plus size={20} className="text-primary" aria-hidden />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
       {/* Handleliste: while added, the list follows changes to this måltid */}
-      {måltid && valgte.length > 0 && (
-        måltid.iHandlelisten ? (
-          <div className="flex items-center justify-between rounded-md bg-secondary px-3 py-2 text-sm">
-            <span className="flex items-center gap-1.5"><ShoppingCart size={14} /> I handlelisten</span>
-            <button
-              onClick={() => fjernMåltid(måltid.id)}
-              disabled={fjerner}
-              className="text-xs text-muted-foreground hover:text-destructive hover:underline disabled:opacity-50"
-            >
+      {måltid &&
+        valgte.length > 0 &&
+        (måltid.iHandlelisten ? (
+          <Card className="flex items-center justify-between gap-2 py-1.5 pr-1.5 pl-4 text-sm">
+            <span className="flex items-center gap-1.5">
+              <ShoppingCart size={16} aria-hidden /> I handlelisten
+            </span>
+            <Button variant="ghost" onClick={() => fjernMåltid(måltid.id)} disabled={fjerner} className="text-muted-foreground">
               Fjern fra handlelisten
-            </button>
-          </div>
+            </Button>
+          </Card>
         ) : (
-          <button
-            onClick={() => leggTilMåltider([måltid.id])}
-            disabled={leggerTil}
-            className="flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
-          >
-            <ShoppingCart size={14} /> Legg i handlelisten
-          </button>
-        )
-      )}
+          <Button onClick={() => leggTilMåltider([måltid.id])} disabled={leggerTil}>
+            <ShoppingCart size={16} aria-hidden /> Legg i handlelisten
+          </Button>
+        ))}
 
       {!erTomt && (
-        <button
-          onClick={tøm}
-          disabled={isSaving}
-          className="w-full rounded-md border border-destructive text-destructive px-3 py-2 text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors disabled:opacity-50"
-        >
+        <Button variant="destructive" onClick={tøm} disabled={isSaving}>
           Tøm måltid
-        </button>
+        </Button>
       )}
     </div>
   )

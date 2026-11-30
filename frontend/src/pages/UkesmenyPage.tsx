@@ -1,12 +1,22 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, ChevronLeft, ChevronRight, Plus, ShoppingCart, Users } from 'lucide-react'
-import { harAvvik, STANDARD_PORSJONER, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
+import { ChevronLeft, ChevronRight, Plus, ShoppingCart } from 'lucide-react'
+import { harAvvik, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
 import { useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
 import { useGetHandlelisteQuery, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
-import { DAGNAVN } from '@/lib/dager'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
+import { useGetKategorierQuery } from '@/features/kategorier/kategorierApi'
+import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
+import { DAGNAVN } from '@/lib/dager'
+import { cn } from '@/lib/utils'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Fargestripe } from '@/components/ukesmeny/Fargestripe'
+import { MåltidKort } from '@/components/ukesmeny/MåltidKort'
 import MåltidPanel from '@/components/ukesmeny/MåltidPanel'
+import { Button } from '@/components/ui/Button'
+import { Tag } from '@/components/ui/Chip'
+import { Sheet } from '@/components/ui/Sheet'
 import { SkeletonList } from '@/components/ui/Skeleton'
+import { cardVariants } from '@/components/ui/variants'
 
 const DAGER: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const MÅLTIDSTYPER: Måltidstype[] = ['Frokost', 'Lunsj', 'Middag', 'Kvelds']
@@ -27,59 +37,47 @@ function formatUkestart(dato: Date): string {
   return `${year}-${month}-${day}`
 }
 
-function formatUkeLabel(mandag: Date): string {
-  const søndag = new Date(mandag)
-  søndag.setDate(søndag.getDate() + 6)
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' }
-  return `${mandag.toLocaleDateString('nb-NO', opts)} – ${søndag.toLocaleDateString('nb-NO', opts)}`
+function leggTilDager(dato: Date, dager: number): Date {
+  const d = new Date(dato)
+  d.setDate(d.getDate() + dager)
+  return d
 }
 
-// What a filled måltid shows in the grid: first oppskrift (+ how many more), or the notat,
-// and whether it's in the handleliste (⚠ if something already bought no longer matches)
-function MåltidInnhold({ måltid, avvik }: { måltid: MåltidResponse; avvik: boolean }) {
-  const [første, ...resten] = måltid.oppskrifter
-  const visPorsjoner = første && måltid.porsjoner !== STANDARD_PORSJONER
-  return (
-    <span className="block leading-tight">
-      {første ? (
-        <span className="line-clamp-2">{første.tittel}</span>
-      ) : (
-        <span className="line-clamp-2 italic text-muted-foreground">{måltid.notat}</span>
-      )}
-      {(resten.length > 0 || visPorsjoner || måltid.iHandlelisten) && (
-        <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-          {resten.length > 0 && <span>+{resten.length}</span>}
-          {måltid.iHandlelisten && (
-            <span className={`flex items-center ${avvik ? 'text-amber-600 dark:text-amber-400' : ''}`} title={avvik ? 'Noe som er kjøpt stemmer ikke lenger' : 'I handlelisten'}>
-              <ShoppingCart size={9} />
-              {avvik && <AlertTriangle size={9} />}
-            </span>
-          )}
-          {visPorsjoner && (
-            <span className="flex items-center gap-0.5">
-              <Users size={9} />
-              {måltid.porsjoner}
-            </span>
-          )}
-        </span>
-      )}
-    </span>
-  )
+/** "23.–29. november", or "30. nov. – 6. des." across months */
+function formatUkeLabel(mandag: Date): string {
+  const søndag = leggTilDager(mandag, 6)
+  if (mandag.getMonth() === søndag.getMonth()) {
+    return `${mandag.getDate()}.–${søndag.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })}`
+  }
+  const kort: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+  return `${mandag.toLocaleDateString('nb-NO', kort)} – ${søndag.toLocaleDateString('nb-NO', kort)}`
+}
+
+/** Index (0 = Monday) of today if `mandag` is this week's Monday, otherwise null */
+function dagensIndeks(mandag: Date): number | null {
+  const iDag = new Date()
+  if (formatUkestart(getMandagIUken(iDag)) !== formatUkestart(mandag)) return null
+  return (iDag.getDay() + 6) % 7
 }
 
 type ValgtMåltid = { dag: DayOfWeek; måltidstype: Måltidstype }
 
 export default function UkesmenyPage() {
   const [ukeMandag, setUkeMandag] = useState(() => getMandagIUken(new Date()))
+  // The day shown on a phone (0 = Monday). Starts on today
+  const [visDag, setVisDag] = useState(() => dagensIndeks(getMandagIUken(new Date())) ?? 0)
   const [valgt, setValgt] = useState<ValgtMåltid | null>(null)
-  // Days picked by tapping their headers; none picked = the whole week
-  const [valgteDager, setValgteDager] = useState<DayOfWeek[]>([])
+  // "+ Måltid" first asks which måltidstype; this is the day it was pressed for
+  const [velgTypeFor, setVelgTypeFor] = useState<DayOfWeek | null>(null)
 
   const ukestart = formatUkestart(ukeMandag)
+  const iDag = dagensIndeks(ukeMandag)
   const { data: ukesmeny, isLoading } = useGetUkesmenyQuery(ukestart)
   const { data: oppskrifter = [] } = useGetOppskrifterQuery()
+  const { data: kategorier = [] } = useGetKategorierQuery()
   const { data: handleliste } = useGetHandlelisteQuery()
   const [leggTilMåltider, { isLoading: leggerTil }] = useLeggTilMåltiderMutation()
+  const kategoriFarge = useKategoriFarge()
 
   // Måltider with an avkrysset vare whose need has changed since it was bought
   const måltiderMedAvvik = useMemo(() => {
@@ -88,148 +86,275 @@ export default function UkesmenyPage() {
     return ider
   }, [handleliste])
 
-  // What "Legg i handlelisten" would add: måltider in the chosen days that have oppskrifter and aren't added yet
-  const åLeggeTil = (ukesmeny?.måltider ?? []).filter((m) =>
-    (valgteDager.length === 0 || valgteDager.includes(m.dag)) && m.oppskrifter.length > 0 && !m.iHandlelisten)
-
-  const toggleDag = (dag: DayOfWeek) =>
-    setValgteDager((d) => (d.includes(dag) ? d.filter((x) => x !== dag) : [...d, dag]))
-
   const måltidMap = useMemo(() => {
     const map = new Map<string, MåltidResponse>()
     ukesmeny?.måltider.forEach((m) => map.set(`${m.dag}-${m.måltidstype}`, m))
     return map
   }, [ukesmeny?.måltider])
+  const måltidFor = (dag: DayOfWeek, type: Måltidstype) => måltidMap.get(`${dag}-${type}`)
 
-  const valgtMåltid = valgt
-    ? måltidMap.get(`${valgt.dag}-${valgt.måltidstype}`)
-    : undefined
+  // A måltid's colour: the first kategori of its first oppskrift. Notat-only måltider have none
+  const fargeFor = (m: MåltidResponse): string | null => {
+    const første = m.oppskrifter[0]
+    if (!første) return null
+    return kategoriFarge(oppskrifter.find((o) => o.id === første.id)?.kategorier[0]?.id).className
+  }
+
+  const antall = ukesmeny?.måltider.length ?? 0
+  const antallTekst = `${antall} ${antall === 1 ? 'måltid' : 'måltider'} planlagt`
+  const forklaring = kategorier.map((k) => ({ navn: k.navn, className: kategoriFarge(k.id).className }))
+
+  // What "Legg i handlelisten" adds: måltider with oppskrifter that aren't added yet
+  const kanLeggesTil = (m: MåltidResponse) => m.oppskrifter.length > 0 && !m.iHandlelisten
+  const åLeggeTilUke = (ukesmeny?.måltider ?? []).filter(kanLeggesTil)
+  const dag = DAGER[visDag]
+  const åLeggeTilDag = åLeggeTilUke.filter((m) => m.dag === dag)
 
   const flyttUke = (dager: number) => {
-    setUkeMandag((d) => { const n = new Date(d); n.setDate(n.getDate() + dager); return n })
-    setValgteDager([])
+    const ny = leggTilDager(ukeMandag, dager)
+    setUkeMandag(ny)
+    setVisDag(dagensIndeks(ny) ?? 0)
   }
 
-  const handleLeggTil = async () => {
-    await leggTilMåltider(åLeggeTil.map((m) => m.id)).unwrap()
-    setValgteDager([])
+  const åpneMåltid = (d: DayOfWeek, måltidstype: Måltidstype) => {
+    setVelgTypeFor(null)
+    setValgt({ dag: d, måltidstype })
   }
+
+  const legg = async (måltider: MåltidResponse[]) => {
+    await leggTilMåltider(måltider.map((m) => m.id)).unwrap()
+  }
+
+  const valgtMåltid = valgt ? måltidFor(valgt.dag, valgt.måltidstype) : undefined
+  const dagDato = (i: number) => leggTilDager(ukeMandag, i)
 
   return (
-    <div className="space-y-4">
-      {/* Ukenavigasjon */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => flyttUke(-7)}
-          aria-label="Forrige uke"
-          className="p-1.5 rounded-md hover:bg-accent transition-colors"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <span className="text-sm font-medium">{formatUkeLabel(ukeMandag)}</span>
-        <button
-          onClick={() => flyttUke(7)}
-          aria-label="Neste uke"
-          className="p-1.5 rounded-md hover:bg-accent transition-colors"
-        >
-          <ChevronRight size={18} />
-        </button>
-      </div>
+    <div>
+      <PageHeader
+        title="Ukesmeny"
+        actions={
+          <>
+            <Button size="icon" onClick={() => flyttUke(-7)} aria-label="Forrige uke">
+              <ChevronLeft size={20} />
+            </Button>
+            <span className="hidden min-w-40 text-center font-bold md:inline">{formatUkeLabel(ukeMandag)}</span>
+            <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke">
+              <ChevronRight size={20} />
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => legg(åLeggeTilUke)}
+              disabled={leggerTil || åLeggeTilUke.length === 0}
+              className="ml-2 hidden md:inline-flex"
+            >
+              <ShoppingCart size={18} aria-hidden />
+              Legg uken i handlelisten
+            </Button>
+          </>
+        }
+      >
+        {/* Phone: colour strip for the whole week */}
+        <div className="md:hidden">
+          <Fargestripe
+            ukeLabel={formatUkeLabel(ukeMandag)}
+            antallTekst={antallTekst}
+            forklaring={forklaring}
+            dager={DAGER.map((d) => ({
+              kort: DAGNAVN[d].slice(0, 2),
+              streker: MÅLTIDSTYPER.map((t) => {
+                const m = måltidFor(d, t)
+                return m ? fargeFor(m) : null
+              }),
+            }))}
+          />
+        </div>
+        {/* Wide screen: the count and the colour legend, no strip (the grid shows it all) */}
+        <div className="hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-primary md:flex">
+          <span className="font-bold text-foreground">{antallTekst}</span>
+          {forklaring.map((f) => (
+            <span key={f.navn} className="flex items-center gap-1.5">
+              <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
+              {f.navn}
+            </span>
+          ))}
+        </div>
+      </PageHeader>
 
-      {/* Rutenett */}
       {isLoading ? (
         <SkeletonList rows={4} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-xs">
-            <thead>
-              <tr>
-                <th className="w-16" />
-                {DAGER.map((dag) => (
-                  <th key={dag} className="pb-2 px-0.5">
-                    <button
-                      onClick={() => toggleDag(dag)}
-                      aria-pressed={valgteDager.includes(dag)}
-                      title="Velg dagen for handlelisten"
-                      className={`w-full rounded-md py-0.5 font-medium transition-colors ${
-                        valgteDager.includes(dag) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'
-                      }`}
+        <>
+          {/* ---------- Phone: one day at a time ---------- */}
+          <div className="flex flex-col gap-4 md:hidden">
+            <div className="grid grid-cols-7 gap-1.5">
+              {DAGER.map((d, i) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setVisDag(i)}
+                  aria-pressed={visDag === i}
+                  aria-label={`${DAGNAVN[d]} ${dagDato(i).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })}`}
+                  className={cn(
+                    'flex h-15 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl transition-colors',
+                    visDag === i
+                      ? 'bg-primary text-primary-foreground'
+                      : cn('bg-card text-foreground hover:bg-white/12', iDag === i && 'ring-[1.5px] ring-primary ring-inset'),
+                  )}
+                >
+                  <span className="text-xs font-semibold">{DAGNAVN[d].slice(0, 2)}</span>
+                  <span className="font-display text-[19px] leading-none font-extrabold">{dagDato(i).getDate()}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2.5 px-1">
+              <h2 className="text-[1.375rem] font-extrabold">
+                {DAGNAVN[dag]} {dagDato(visDag).toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' })}
+              </h2>
+              {iDag === visDag && <Tag className="bg-primary text-primary-foreground">I dag</Tag>}
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              {MÅLTIDSTYPER.map((t) => {
+                const m = måltidFor(dag, t)
+                return (
+                  m && (
+                    <MåltidKort
+                      key={t}
+                      måltid={m}
+                      fargeClassName={fargeFor(m)}
+                      avvik={måltiderMedAvvik.has(m.id)}
+                      onClick={() => åpneMåltid(dag, t)}
+                    />
+                  )
+                )
+              })}
+              {!MÅLTIDSTYPER.some((t) => måltidFor(dag, t)) && (
+                <p className="px-1 text-muted-foreground">Ingenting planlagt ennå.</p>
+              )}
+              <Button onClick={() => setVelgTypeFor(dag)} className="self-start pl-3.5">
+                <Plus size={16} aria-hidden />
+                Måltid
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-2 pt-2">
+              <Button variant="primary" size="lg" onClick={() => legg(åLeggeTilUke)} disabled={leggerTil || åLeggeTilUke.length === 0}>
+                <ShoppingCart size={20} aria-hidden />
+                Legg uken i handlelisten
+              </Button>
+              {åLeggeTilDag.length > 0 && åLeggeTilDag.length < åLeggeTilUke.length && (
+                <Button variant="ghost" onClick={() => legg(åLeggeTilDag)} disabled={leggerTil} className="text-primary">
+                  Bare {DAGNAVN[dag].toLowerCase()}
+                </Button>
+              )}
+              {åLeggeTilUke.length === 0 && antall > 0 && (
+                <p className="text-center text-sm text-muted-foreground">Alt er lagt i handlelisten</p>
+              )}
+            </div>
+          </div>
+
+          {/* ---------- Wide screen: the whole week ---------- */}
+          <div className="hidden overflow-x-auto pb-1 md:block">
+            <div className="grid grid-cols-[repeat(7,minmax(148px,1fr))] gap-3">
+              {DAGER.map((d, i) => (
+                <div
+                  key={d}
+                  className={cn(
+                    'flex flex-col gap-2 rounded-[22px] border-[1.5px] p-2.5',
+                    iDag === i ? 'border-primary/60 bg-primary/12' : 'border-transparent bg-white/4',
+                  )}
+                >
+                  <div className="flex items-baseline justify-between px-1 pt-0.5 pb-1">
+                    <span className="font-display text-[17px] font-extrabold">{DAGNAVN[d]}</span>
+                    <span
+                      className={cn(
+                        'flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] font-bold',
+                        iDag === i ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
+                      )}
                     >
-                      {DAGNAVN[dag].slice(0, 3)}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {MÅLTIDSTYPER.map((måltidstype) => (
-                <tr key={måltidstype}>
-                  <td className="text-muted-foreground font-medium pr-2 py-1 whitespace-nowrap">
-                    {måltidstype}
-                  </td>
-                  {DAGER.map((dag) => {
-                    const måltid = måltidMap.get(`${dag}-${måltidstype}`)
-                    const erValgt = valgt?.dag === dag && valgt?.måltidstype === måltidstype
-                    return (
-                      <td key={dag} className="px-0.5 py-1">
-                        <button
-                          onClick={() => setValgt({ dag, måltidstype })}
-                          className={`w-full min-h-12 rounded-md border text-left p-1.5 transition-colors ${
-                            erValgt
-                              ? 'border-primary bg-primary/10'
-                              : måltid
-                              ? 'border-border bg-card hover:bg-accent'
-                              : 'border-dashed border-border hover:border-primary hover:bg-accent'
-                          }`}
-                        >
-                          {måltid ? (
-                            <MåltidInnhold måltid={måltid} avvik={måltiderMedAvvik.has(måltid.id)} />
-                          ) : (
-                            <Plus size={12} className="text-muted-foreground m-auto" />
-                          )}
-                        </button>
-                      </td>
+                      {dagDato(i).getDate()}.
+                    </span>
+                  </div>
+                  {MÅLTIDSTYPER.map((t) => {
+                    const m = måltidFor(d, t)
+                    return m ? (
+                      <MåltidKort
+                        key={t}
+                        måltid={m}
+                        fargeClassName={fargeFor(m)}
+                        avvik={måltiderMedAvvik.has(m.id)}
+                        onClick={() => åpneMåltid(d, t)}
+                        kompakt
+                      />
+                    ) : (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => åpneMåltid(d, t)}
+                        aria-label={`Legg til ${t.toLowerCase()} ${DAGNAVN[d].toLowerCase()}`}
+                        className="flex min-h-[104px] cursor-pointer flex-col justify-center gap-1 rounded-2xl border-[1.5px] border-dashed border-primary/28 p-2.5 text-left text-muted-foreground transition-colors hover:border-primary/60 hover:bg-white/6"
+                      >
+                        <span className="text-[10px] font-bold tracking-[0.06em] uppercase">{t}</span>
+                        <span className="flex items-center gap-1 text-[13px] font-semibold text-primary">
+                          <Plus size={14} aria-hidden /> Legg til
+                        </span>
+                      </button>
                     )
                   })}
-                </tr>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+        </>
       )}
 
-      {/* Legg i handlelisten: the whole week, or the days picked above */}
-      {!isLoading && (
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleLeggTil}
-            disabled={leggerTil || åLeggeTil.length === 0}
-            className="flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
-          >
-            <ShoppingCart size={14} />
-            {valgteDager.length === 0
-              ? 'Legg uken i handlelisten'
-              : `Legg ${valgteDager.length === 1 ? DAGNAVN[valgteDager[0]].toLowerCase() : `${valgteDager.length} dager`} i handlelisten`}
-          </button>
-          <span className="text-xs text-muted-foreground">
-            {åLeggeTil.length === 0 ? 'Alt er lagt til' : `${åLeggeTil.length} ${åLeggeTil.length === 1 ? 'måltid' : 'måltider'}`}
-          </span>
+      {/* Choose måltidstype (phone, after "+ Måltid") */}
+      <Sheet
+        open={velgTypeFor !== null}
+        onClose={() => setVelgTypeFor(null)}
+        title={`Legg til måltid · ${velgTypeFor ? DAGNAVN[velgTypeFor] : ''}`}
+      >
+        <div className="flex flex-col gap-2.5">
+          {velgTypeFor &&
+            MÅLTIDSTYPER.map((t) => {
+              const m = måltidFor(velgTypeFor, t)
+              const status = m ? (m.oppskrifter[0]?.tittel ?? m.notat) : 'Ingenting planlagt'
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => åpneMåltid(velgTypeFor, t)}
+                  className={cn(cardVariants({ interactive: true }), 'flex min-h-[58px] items-center justify-between gap-3 px-4')}
+                >
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-bold">{t}</span>
+                    <span className="truncate text-xs text-muted-foreground">{status}</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-primary" aria-hidden />
+                </button>
+              )
+            })}
         </div>
-      )}
+      </Sheet>
 
-      {/* Panel for valgt måltid. key resets the panel's local state when another måltid is chosen */}
-      {valgt && (
-        <MåltidPanel
-          key={`${ukestart}-${valgt.dag}-${valgt.måltidstype}`}
-          ukestart={ukestart}
-          dag={valgt.dag}
-          dagnavn={DAGNAVN[valgt.dag]}
-          måltidstype={valgt.måltidstype}
-          måltid={valgtMåltid}
-          alleOppskrifter={oppskrifter}
-          onClose={() => setValgt(null)}
-        />
-      )}
+      {/* The chosen måltid. key resets the panel's local state when another måltid is chosen */}
+      <Sheet
+        open={valgt !== null}
+        onClose={() => setValgt(null)}
+        title={valgt ? `${DAGNAVN[valgt.dag]} · ${valgt.måltidstype}` : ''}
+      >
+        {valgt && (
+          <MåltidPanel
+            key={`${ukestart}-${valgt.dag}-${valgt.måltidstype}`}
+            ukestart={ukestart}
+            dag={valgt.dag}
+            måltidstype={valgt.måltidstype}
+            måltid={valgtMåltid}
+            alleOppskrifter={oppskrifter}
+          />
+        )}
+      </Sheet>
     </div>
   )
 }

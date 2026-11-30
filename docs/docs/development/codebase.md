@@ -413,20 +413,40 @@ RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's mål
 
 ### `pages/UkesmenyPage.tsx`
 
-The weekly meal planner. Shows a 7-column (man–søn) × 4-row (Frokost/Lunsj/Middag/Kvelds) grid for the current week. Prev/next buttons navigate between weeks.
+The weekly meal planner. It shows the week differently on a phone and on a wide screen; both share the same data and the same two sheets.
 
-Each filled måltid shows (via the small `MåltidInnhold` component) its first oppskrift, "+N" if there are more, 🛒 if it's in the handleliste (with ⚠ if something already bought no longer matches), and the porsjoner if they differ from 2 — or the notat in italics if there are no oppskrifter. Tapping a måltid opens `MåltidPanel`.
+**Top (`PageHeader`):** "Ukesmeny" with prev/next week buttons. On a phone it holds the `Fargestripe` (the week at a glance); on a wide screen the week label, "Legg uken i handlelisten" and the count + colour legend.
 
-Tapping day headers selects days; the button below the grid then says "Legg tirsdag i handlelisten" / "Legg 3 dager i handlelisten" (or "Legg uken…" with none selected) and adds those måltider that have oppskrifter and aren't added yet.
+**Phone — one day at a time**
+- A row of seven day buttons (Ma 23 … Sø 29). The chosen day is light blue, today has a light blue outline. It opens on today.
+- The chosen day's planned måltider as `MåltidKort`s, always in the order Frokost, Lunsj, Middag, Kvelds, all the same size. Empty måltider aren't shown; a day with nothing says "Ingenting planlagt ennå".
+- **"+ Måltid"** first opens a sheet asking which måltidstype (each showing what's planned already), then the måltid sheet.
+- **"Legg uken i handlelisten"**, plus "Bare tirsdag" when the chosen day has måltider that aren't added yet.
 
-The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian for display. Week state is local (not in Redux) — navigating away and back resets to the current week.
+**Wide screen — the whole week:** seven columns, each with all four måltider. Filled ones are compact `MåltidKort`s; empty ones are dashed "+ Legg til" buttons. Today's column is highlighted. The grid scrolls sideways if the window is too narrow.
+
+**Colours:** a måltid gets the colour of its first oppskrift's first kategori (looked up in the oppskrifter list, since the ukesmeny API only sends oppskrift id + tittel). A notat-only måltid has no colour.
+
+"Legg i handlelisten" adds the måltider that have oppskrifter and aren't added yet. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
+
+---
+
+### `components/ukesmeny/Fargestripe.tsx`
+
+The week at a glance on a phone, inside the page header: for each day a little column of four bars (Frokost at the top, Kvelds at the bottom). A planned måltid's bar has its kategori colour; an empty måltid or a notat is a faint bar. Above it: the week ("23.–29. november") and "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
+
+---
+
+### `components/ukesmeny/MåltidKort.tsx`
+
+One planned måltid as a tappable card: a coloured square with the first letter, the måltidstype, the first oppskrift (or the notat in italics), and "+1 oppskrift · 4 porsjoner". A cart icon shows it's in the handleliste; a warning sign (amber) if something already bought no longer matches. `kompakt` is a smaller, stacked version for the desktop week grid.
 
 ---
 
 ### `components/ukesmeny/MåltidPanel.tsx`
 
-The panel at the bottom of the ukesmeny for editing one måltid. There is no save button — every change is saved immediately:
-- the chosen oppskrifter, each with ✕ to remove and a tap to open the oppskrift
+The contents of the sheet for editing one måltid (the page wraps it in a `Sheet`, which gives the "Lørdag · Middag" title and the close button — a bottom sheet on a phone, a side panel on a wide screen). There is no save button — every change is saved immediately:
+- the chosen oppskrifter in their kategori colour, each with ✕ to remove and a tap to open the oppskrift
 - a − / + stepper for porsjoner
 - a notat field, saved when you leave it or press Enter
 - a search field to add oppskrifter (already chosen ones are hidden)
