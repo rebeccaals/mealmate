@@ -82,7 +82,8 @@ function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, onPåNytt, 
 }) {
   if (antall === 0 && harOppskrifter) {
     return (
-      <div className={cn('flex items-center gap-1', size === 'lg' && 'flex-col items-stretch', className)}>
+      // "Legg til på nytt" always sits under the status, also in the wide-screen header
+      <div className={cn('flex flex-col items-center gap-0.5', size === 'lg' && 'items-stretch', className)}>
         <span
           role="status"
           className={cn(
@@ -93,7 +94,7 @@ function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, onPåNytt, 
           <Check size={18} aria-hidden />
           Uken er i handlelisten
         </span>
-        <Button variant="ghost" onClick={onPåNytt} disabled={leggerTil} className="px-3 text-sm text-muted-foreground">
+        <Button variant="ghost" onClick={onPåNytt} disabled={leggerTil} className={cn('px-3 text-sm text-muted-foreground', size === 'md' && 'h-8')}>
           <RotateCcw size={14} aria-hidden />
           Legg til på nytt
         </Button>
@@ -189,11 +190,11 @@ export default function UkesmenyPage() {
         title="Ukesmeny"
         actions={
           <>
-            <Button size="icon" onClick={() => flyttUke(-7)} aria-label="Forrige uke">
+            <Button size="icon" onClick={() => flyttUke(-7)} aria-label="Forrige uke" className="md:self-start">
               <ChevronLeft size={20} />
             </Button>
-            <span className="hidden min-w-40 text-center font-bold md:inline">{formatUkeLabel(ukeMandag)}</span>
-            <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke">
+            <span className="hidden min-w-40 text-center font-bold md:inline md:self-start md:leading-11">{formatUkeLabel(ukeMandag)}</span>
+            <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke" className="md:self-start">
               <ChevronRight size={20} />
             </Button>
             <LeggUkenKnapp
