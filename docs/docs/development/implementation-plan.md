@@ -429,6 +429,7 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - **"Legg til på nytt"** under "Uken er i handlelisten" ✓: deleting varer doesn't clear a måltid's `IHandlelisten` mark (on purpose, see ADR-006), so the week could not be added again. The new button marks the week's måltider as added and recalculates their kilder, so varer still in the list are not doubled. The normal button doesn't come back by itself when the list is empty, because after "Fjern handlede" that would invite buying the week twice
 - On a wide screen "Legg til på nytt" sits on the legend's line (right), so the status keeps its place in the header
 - **Ticked varer stay in their avdeling**, crossed out, instead of moving to a "Handlet" card; "Fjern handlede" moved to the header
+- **Backend tests:** the xUnit tests planned in Step 7 were never written (the sync was only tested once, by hand). Now `backend.Tests/` has 13 tests for `HandlelisteService` against a real Postgres started by Testcontainers, run in CI. Breaking "Legg til på nytt" on purpose made two of them fail, as it should
 
 ---
 

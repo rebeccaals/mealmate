@@ -31,6 +31,16 @@ docker compose up
 The frontend runs at `http://localhost:3000` and the backend at `http://localhost:5000`.  
 API docs (Swagger) are available at `http://localhost:5000/swagger`.
 
+## Tests
+
+```bash
+# Ingredient parser and amount summing (Vitest)
+pnpm test
+
+# Backend: starts its own Postgres in Docker, so Docker Desktop must be running
+dotnet test backend.Tests/
+```
+
 ## Project structure
 
 ```
@@ -38,6 +48,7 @@ mealmate/
   packages/schemas/   shared Zod schemas (local npm package)
   frontend/           Vite + React app
   backend/            ASP.NET Core Web API
+  backend.Tests/      xUnit tests for the backend (real Postgres via Testcontainers)
   docs/               Docusaurus documentation site
   docker-compose.yml
 ```

@@ -296,6 +296,20 @@ Usually you never edit these by hand — but a generated migration can lose data
 
 ---
 
+## Backend tests (`backend.Tests/`)
+
+xUnit tests, run with `dotnet test backend.Tests/` (and in CI). They live next to `backend/` rather than inside it, because the API project compiles every `.cs` file under its own folder.
+
+### `PostgresFixture.cs`
+
+Starts one real Postgres 17 in Docker with [Testcontainers](https://dotnet.testcontainers.org/) for the whole run and applies the app's migrations, so the tests run against the same database and schema as the app (an in-memory database wouldn't support `ExecuteDeleteAsync` or the Postgres column types). `TømAsync` empties every table before each test. `NyDb()` gives a fresh `AppDbContext`, so each step in a test behaves like a separate request.
+
+### `HandlelisteServiceTests.cs`
+
+How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the måltid's porsjoner, the same vare + enhet summed into one kilde, different enheter kept apart, adding a måltid twice doesn't double, changed porsjoner update the amount, avkryssede varer keep their state and `KjøptMengde`, removing a måltid keeps avkryssede and manual ones, the week isn't added again after "Fjern handlede", and "Legg til på nytt" brings deleted varer back without doubling the rest. "Kryss av" and "Fjern handlede" are done straight on the database, the way the controller does them.
+
+---
+
 ## Frontend (`frontend/src/`)
 
 ### `main.tsx`

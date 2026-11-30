@@ -49,5 +49,6 @@ jobs:
       - name: Build
         run: dotnet build backend/ --no-restore --configuration Release
 
+      # Runs against a real Postgres that Testcontainers starts in Docker (available on ubuntu-latest)
       - name: Test
-        run: dotnet test backend/ --no-build --configuration Release --verbosity normal
+        run: dotnet test backend.Tests/ --configuration Release --verbosity normal
