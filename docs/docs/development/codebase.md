@@ -615,7 +615,7 @@ Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't v
 
 One vare as a row: a square `Checkbox`, the name, and the amount on the right in muted text. Tap anywhere except the arrow to tick it (the current amount is saved as `kjøptMengde`).
 - Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
-- Avkryssede varer are faded and crossed out, show what was bought and "Handlet av …". If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
+- Avkryssede varer are faded and crossed out and show what was bought. The kilde line stays; who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
 - The arrow opens the details: each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
 
 ---

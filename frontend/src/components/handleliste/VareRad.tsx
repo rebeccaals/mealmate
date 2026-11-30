@@ -63,11 +63,7 @@ export default function VareRad({ vare }: { vare: Vare }) {
           <Checkbox checked={vare.avkrysset} />
           <span className={cn('flex min-w-0 flex-1 flex-col gap-px', vare.avkrysset && 'opacity-50')}>
             <span className={cn('font-semibold', vare.avkrysset && 'line-through')}>{vare.navn}</span>
-            {vare.avkrysset && vare.avkryssetAv ? (
-              <span className="text-xs text-muted-foreground">Handlet av {vare.avkryssetAv}</span>
-            ) : (
-              kilder && <span className="truncate text-xs text-muted-foreground">{kilder}</span>
-            )}
+            {kilder && <span className="truncate text-xs text-muted-foreground">{kilder}</span>}
             {avvik && (
               <span className="mt-0.5 flex items-center gap-1 text-xs text-amber-400">
                 <AlertTriangle size={12} aria-hidden />
@@ -75,6 +71,16 @@ export default function VareRad({ vare }: { vare: Vare }) {
               </span>
             )}
           </span>
+          {/* Who ticked it: their initial in a small circle ("Handlet av Rebecca" for screen readers and on hover) */}
+          {vare.avkrysset && vare.avkryssetAv && (
+            <span
+              title={`Handlet av ${vare.avkryssetAv}`}
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground"
+            >
+              <span aria-hidden>{vare.avkryssetAv.charAt(0).toUpperCase()}</span>
+              <span className="sr-only">Handlet av {vare.avkryssetAv}</span>
+            </span>
+          )}
           {visMengde && (
             <span className={cn('shrink-0 text-sm text-muted-foreground tabular-nums', vare.avkrysset && 'line-through opacity-50')}>
               {visMengde}
