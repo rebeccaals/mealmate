@@ -378,8 +378,16 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - `Sheet` keeps `onClose` in a ref, so a new function from the parent doesn't re-run its effect and steal focus from fields inside it
 - `MåltidPanel` got a solid `bg-panel` background (it turned see-through when `bg-card` became translucent in 11a) and sits clear of the new bottom nav; it's replaced by `Sheet` in 11d
 
-### 11d — Rebuild the pages
-- Oppskrifter, Oppskrift, Ukesmeny (day picker, colour strip, måltid sheet / side panel), Handleliste, Butikkvarer, Login
+### 11d — Rebuild the pages ✅ Done
+
+**Decisions made:**
+- One commit per page: Oppskrifter, Oppskrift, Ukesmeny, Handleliste, Butikkvarer, Login — plus the oppskrift form (new/edit), which wasn't on the list but would have looked unfinished
+- Kategori colours come from `useKategoriFarge`; until 11e they're handed out by position in the (alphabetical) kategori list, so adding a kategori can shift the others' colours
+- Oppskrifter: search and kategori filter in the browser (was planned for step 12); a floating "Ny oppskrift" button on phones
+- Oppskrift: the porsjoner stepper now also scales the ingrediens amounts on the page, not just what's added to the handleliste; Slett moved behind "⋯"
+- Ukesmeny: phone shows one day at a time with a Ma–Sø picker and a colour strip (ⓘ for the legend); wide screens show the whole week. Picking several days for the handleliste is replaced by "Legg uken i handlelisten" + "Bare <dag>". The ukesmeny API only sends oppskrift id + tittel, so colours are looked up in the oppskrifter list
+- Handleliste: kilde always written "Rett (dag)"; a måltid kilde without an oppskrift title falls back to the måltidstype ("Middag (tir)"). The avdeling order moved into a sheet
+- The JS bundle is now just over Vite's 500 kB warning — consider code-splitting the pages later
 
 ### 11e — User-defined kategori colours
 - Backend: `Farge` on `Kategori` (one of the eight palette ids), unique per household

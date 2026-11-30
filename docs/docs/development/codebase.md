@@ -522,11 +522,13 @@ Key parts:
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
 - **Kategorier** — toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection
 
+Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Kategorier are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
+
 ---
 
 ### `components/oppskrifter/IngrediensLinje.tsx`
 
-One ingredient line in the form. You type "2 ss smør, myk" and right below it the app shows what it understood as small chips: **2** · **ss** · **Smør ✓** · *myk*. If the name doesn't match a butikkvare exactly, it shows "Ny vare: «…»" with an avdeling picker, and "Mente du:" buttons for close matches — tapping one swaps the name but keeps amount, enhet and merknad. Handles Enter (new line) and multi-line paste (handed back to the form to split into rows).
+One ingredient line in the form. You type "2 ss smør, myk" and right below it the app shows what it understood as small `Tag`s: **2** · **ss** · **Smør ✓** (light blue when it's a known butikkvare) · *myk*. If the name doesn't match a butikkvare exactly, it shows "Ny vare: «…»" with an avdeling picker, and "Mente du:" buttons for close matches — tapping one swaps the name but keeps amount, enhet and merknad. Handles Enter (new line) and multi-line paste (handed back to the form to split into rows).
 
 ---
 

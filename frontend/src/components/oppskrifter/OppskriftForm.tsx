@@ -4,7 +4,7 @@ import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { skipToken } from '@reduxjs/toolkit/query/react'
-import { Plus, Trash2, ChevronUp, ChevronDown, ChevronLeft } from 'lucide-react'
+import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
 import { useGetOppskriftQuery, useCreateOppskriftMutation, useUpdateOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { useGetKategorierQuery, useCreateKategoriMutation } from '@/features/kategorier/kategorierApi'
 import { useGetButikkvarerQuery } from '@/features/butikkvarer/butikkvarerApi'
@@ -18,6 +18,11 @@ import {
   type IngrediensRequest,
 } from '@mealmate/schemas'
 import IngrediensLinje from './IngrediensLinje'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Chip } from '@/components/ui/Chip'
+import { Input, Textarea } from '@/components/ui/Input'
 
 // Internal schema — steg stored as { value } objects so useFieldArray can track them.
 // Transformed to plain strings before sending to the API.
@@ -67,8 +72,9 @@ function tilIngrediensRequest(tekst: string, avdeling: IngrediensRequest['avdeli
   }
 }
 
-const inputClass = 'w-full rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
-const errorClass = 'text-xs text-destructive mt-0.5'
+const errorClass = 'text-sm text-destructive mt-1'
+const labelClass = 'flex flex-col gap-1.5 text-sm font-bold'
+const seksjonTittel = 'text-[1.375rem] font-extrabold'
 
 export default function OppskriftForm() {
   const { id } = useParams<{ id: string }>()
@@ -164,81 +170,56 @@ export default function OppskriftForm() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigate(isEdit ? `/oppskrifter/${id}` : '/oppskrifter')}
-          className="text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <h1 className="text-xl font-semibold">{isEdit ? 'Rediger oppskrift' : 'Ny oppskrift'}</h1>
-      </div>
+    <div className="pb-8">
+      <PageHeader
+        title={isEdit ? 'Rediger oppskrift' : 'Ny oppskrift'}
+        actions={
+          <Button variant="ghost" onClick={() => navigate(isEdit ? `/oppskrifter/${id}` : '/oppskrifter')}>
+            Avbryt
+          </Button>
+        }
+      />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-7 md:max-w-3xl">
         {/* Basic fields */}
-        <div className="space-y-4">
-          <div>
-            <label className="text-sm font-medium">Tittel *</label>
-            <input className={inputClass} {...register('tittel')} />
-            {errors.tittel && <p className={errorClass}>{errors.tittel.message}</p>}
-          </div>
+        <div className="flex flex-col gap-4">
+          <label className={labelClass}>
+            Tittel *
+            <Input className="font-normal" {...register('tittel')} />
+            {errors.tittel && <span className={errorClass}>{errors.tittel.message}</span>}
+          </label>
 
-          <div>
-            <label className="text-sm font-medium">Beskrivelse</label>
-            <textarea
-              className={`${inputClass} resize-none`}
-              rows={2}
-              {...register('beskrivelse')}
-            />
-          </div>
+          <label className={labelClass}>
+            Beskrivelse
+            <Textarea className="min-h-0 resize-none font-normal" rows={2} {...register('beskrivelse')} />
+          </label>
 
           <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="text-sm font-medium">Porsjoner *</label>
-              <input
-                type="number"
-                min={1}
-                className={inputClass}
-                {...register('porsjoner', { valueAsNumber: true })}
-              />
-              {errors.porsjoner && <p className={errorClass}>{errors.porsjoner.message}</p>}
-            </div>
-            <div>
-              <label className="text-sm font-medium">Forberedelse (min)</label>
-              <input
-                type="number"
-                min={0}
-                className={inputClass}
-                {...register('forberedelsestidMinutter', { valueAsNumber: true })}
-              />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Tilberedning (min)</label>
-              <input
-                type="number"
-                min={0}
-                className={inputClass}
-                {...register('tilberedningstidMinutter', { valueAsNumber: true })}
-              />
-            </div>
+            <label className={labelClass}>
+              Porsjoner *
+              <Input type="number" min={1} inputMode="numeric" className="font-normal" {...register('porsjoner', { valueAsNumber: true })} />
+              {errors.porsjoner && <span className={errorClass}>{errors.porsjoner.message}</span>}
+            </label>
+            <label className={labelClass}>
+              Forberedelse (min)
+              <Input type="number" min={0} inputMode="numeric" className="font-normal" {...register('forberedelsestidMinutter', { valueAsNumber: true })} />
+            </label>
+            <label className={labelClass}>
+              Tilberedning (min)
+              <Input type="number" min={0} inputMode="numeric" className="font-normal" {...register('tilberedningstidMinutter', { valueAsNumber: true })} />
+            </label>
           </div>
         </div>
 
         {/* Ingredienser */}
-        <div>
-          <h2 className="font-medium mb-2">Ingredienser *</h2>
-          {errors.ingredienser?.root && (
-            <p className={errorClass}>{errors.ingredienser.root.message}</p>
-          )}
-          {errors.ingredienser?.message && (
-            <p className={errorClass}>{errors.ingredienser.message}</p>
-          )}
-          <p className="text-xs text-muted-foreground mb-2">
+        <section className="flex flex-col gap-2">
+          <h2 className={seksjonTittel}>Ingredienser *</h2>
+          <p className="text-sm text-muted-foreground">
             Skriv én ingrediens per linje, f.eks. «2 ss smør» eller «1 løk, finhakket». Enter gir ny linje.
           </p>
-          <div className="space-y-3">
+          {errors.ingredienser?.root && <p className={errorClass}>{errors.ingredienser.root.message}</p>}
+          {errors.ingredienser?.message && <p className={errorClass}>{errors.ingredienser.message}</p>}
+          <Card className="flex flex-col gap-3 p-3">
             {ingrediensFields.map((field, index) => (
               <IngrediensLinje
                 key={field.id}
@@ -258,129 +239,83 @@ export default function OppskriftForm() {
                 }}
               />
             ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => appendIngrediens({ tekst: '', avdeling: null })}
-            className="mt-2 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Plus size={14} /> Legg til ingrediens
-          </button>
-        </div>
+            <Button variant="ghost" onClick={() => appendIngrediens({ tekst: '', avdeling: null })} className="self-start px-3 text-primary">
+              <Plus size={16} aria-hidden /> Legg til ingrediens
+            </Button>
+          </Card>
+        </section>
 
         {/* Steg */}
-        <div>
-          <h2 className="font-medium mb-2">Fremgangsmåte *</h2>
-          {errors.steg?.message && (
-            <p className={errorClass}>{errors.steg.message}</p>
-          )}
-          <div className="space-y-2">
+        <section className="flex flex-col gap-2">
+          <h2 className={seksjonTittel}>Fremgangsmåte *</h2>
+          {errors.steg?.message && <p className={errorClass}>{errors.steg.message}</p>}
+          <Card className="flex flex-col gap-3 p-3">
             {stegFields.map((field, index) => (
-              <div key={field.id} className="flex gap-2 items-start">
-                <span className="mt-2.5 text-sm text-muted-foreground font-medium tabular-nums w-5 shrink-0 text-right">
-                  {index + 1}.
+              <div key={field.id} className="flex items-start gap-3">
+                <span className="mt-2.5 flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
+                  {index + 1}
                 </span>
-                <div className="flex-1">
-                  <textarea
-                    className={`${inputClass} resize-none`}
+                <div className="flex flex-1 flex-col gap-1">
+                  <Textarea
+                    className="min-h-0 resize-none"
                     rows={2}
                     placeholder={`Steg ${index + 1}`}
+                    aria-label={`Steg ${index + 1}`}
                     {...register(`steg.${index}.value`)}
                   />
-                  {errors.steg?.[index]?.value && (
-                    <p className={errorClass}>{errors.steg[index].value.message}</p>
-                  )}
-                </div>
-                <div className="flex flex-col gap-1 mt-1.5">
-                  <button
-                    type="button"
-                    onClick={() => moveSteg(index, index - 1)}
-                    disabled={index === 0}
-                    className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
-                  >
-                    <ChevronUp size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveSteg(index, index + 1)}
-                    disabled={index === stegFields.length - 1}
-                    className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30"
-                  >
-                    <ChevronDown size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeSteg(index)}
-                    disabled={stegFields.length === 1}
-                    className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-30"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {errors.steg?.[index]?.value && <p className={errorClass}>{errors.steg[index].value.message}</p>}
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="text-muted-foreground">
+                      <ChevronUp size={18} />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="text-muted-foreground">
+                      <ChevronDown size={18} />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => removeSteg(index)} disabled={stegFields.length === 1} aria-label={`Fjern steg ${index + 1}`} className="text-muted-foreground hover:text-destructive">
+                      <Trash2 size={16} />
+                    </Button>
+                  </div>
                 </div>
               </div>
             ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => appendSteg({ value: '' })}
-            className="mt-2 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Plus size={14} /> Legg til steg
-          </button>
-        </div>
+            <Button variant="ghost" onClick={() => appendSteg({ value: '' })} className="self-start px-3 text-primary">
+              <Plus size={16} aria-hidden /> Legg til steg
+            </Button>
+          </Card>
+        </section>
 
         {/* Kategorier */}
-        <div>
-          <h2 className="font-medium mb-2">Kategorier</h2>
+        <section className="flex flex-col gap-3">
+          <h2 className={seksjonTittel}>Kategorier</h2>
           {alleKategorier.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-3">
-              {alleKategorier.map((k) => {
-                const valgt = valgteKategoriIder.includes(k.id)
-                return (
-                  <button
-                    key={k.id}
-                    type="button"
-                    onClick={() => toggleKategori(k.id)}
-                    className={`rounded-full px-3 py-1 text-sm border transition-colors ${
-                      valgt
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-background text-foreground border-border hover:bg-accent'
-                    }`}
-                  >
-                    {k.navn}
-                  </button>
-                )
-              })}
+            <div className="flex flex-wrap gap-2">
+              {alleKategorier.map((k) => (
+                <Chip key={k.id} selected={valgteKategoriIder.includes(k.id)} onClick={() => toggleKategori(k.id)}>
+                  {k.navn}
+                </Chip>
+              ))}
             </div>
           )}
-          <div className="flex gap-2">
-            <input
+          <div className="flex gap-2 md:max-w-md">
+            <Input
               type="text"
               placeholder="Ny kategori…"
+              aria-label="Ny kategori"
               value={nyKategoriNavn}
               onChange={(e) => setNyKategoriNavn(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddKategori() } }}
-              className={`${inputClass} flex-1`}
+              className="flex-1"
             />
-            <button
-              type="button"
-              onClick={handleAddKategori}
-              className="rounded-md border px-3 py-2 text-sm hover:bg-accent transition-colors"
-            >
+            <Button onClick={handleAddKategori} className="h-12">
               Legg til
-            </button>
+            </Button>
           </div>
           {kategoriError && <p className={errorClass}>{kategoriError}</p>}
-        </div>
+        </section>
 
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-md bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
+        <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full md:w-auto md:self-start">
           {isSubmitting ? 'Lagrer…' : isEdit ? 'Lagre endringer' : 'Opprett oppskrift'}
-        </button>
+        </Button>
       </form>
     </div>
   )
