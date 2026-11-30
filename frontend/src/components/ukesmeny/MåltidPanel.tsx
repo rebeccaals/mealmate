@@ -73,7 +73,7 @@ export default function MåltidPanel({ ukestart, dag, dagnavn, måltidstype, må
   const erTomt = valgte.length === 0 && !måltid?.notat
 
   return (
-    <div className="fixed inset-x-0 bottom-16 mx-4 max-h-[70vh] overflow-y-auto rounded-xl border bg-card shadow-lg p-4 space-y-4">
+    <div className="fixed inset-x-0 bottom-24 z-40 mx-4 max-h-[70vh] overflow-y-auto rounded-xl border bg-panel shadow-lg p-4 space-y-4 md:bottom-6 md:left-auto md:right-6 md:w-[420px]">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">
           {dagnavn} · {måltidstype}

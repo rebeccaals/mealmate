@@ -367,8 +367,16 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - Kategori palette in `lib/kategoriFarger.ts` with full class names so Tailwind finds them
 - The five "Laster…" texts are replaced by `SkeletonList`. The pages otherwise still use their old class strings; they move to the components in 11d
 
-### 11c — New layout
-- Top band + bottom nav (mobile), sidebar (desktop). "⋯" menu with Kategorier, Butikkvarer, Logg ut
+### 11c — New layout ✅ Done
+
+**Decisions made:**
+- Phone: navy top bar with "⋯" menu (a `Sheet`) + fixed bottom nav with a light blue pill on the active page. Wider screens (`md`, 768 px): a sticky sidebar replaces both
+- Same order everywhere: Oppskrifter, Ukesmeny, Handleliste — listed once in `HOVEDSIDER`
+- Butikkvarer and Logg ut moved into the "⋯" menu (phone) / bottom of the sidebar; Kategorier joins them in 11e
+- `PageHeader` component for the navy band on top of each page; the pages start using it in 11d
+- Content centred with `max-w-6xl` on wide screens
+- `Sheet` keeps `onClose` in a ref, so a new function from the parent doesn't re-run its effect and steal focus from fields inside it
+- `MåltidPanel` got a solid `bg-panel` background (it turned see-through when `bg-card` became translucent in 11a) and sits clear of the new bottom nav; it's replaced by `Sheet` in 11d
 
 ### 11d — Rebuild the pages
 - Oppskrifter, Oppskrift, Ukesmeny (day picker, colour strip, måltid sheet / side panel), Handleliste, Butikkvarer, Login

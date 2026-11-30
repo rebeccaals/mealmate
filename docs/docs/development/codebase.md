@@ -378,12 +378,24 @@ Small components that every page builds on, so a button or text field looks the 
 
 ### `components/layout/Layout.tsx`
 
-The app shell that wraps all authenticated pages. Renders:
-- A **header** at the top with the app name, a shop icon linking to Butikkvarer, and a logout button
-- A **`<main>`** area in the middle where the current page renders (via `<Outlet />`)
-- A **bottom navigation bar** with links to Oppskrifter, Ukesmeny, and Handleliste
+The app shell that wraps all authenticated pages. It looks different on a phone and on a wider screen (Tailwind's `md` breakpoint, 768 px):
 
-The bottom nav is styled for mobile — this is what makes the app feel like an iPhone app.
+**Phone**
+- A navy **top bar** with the "mealmate" wordmark and a **"⋯" button**. The button opens a menu (a `Sheet`) with Butikkvarer and Logg ut — the things you rarely need. Kategorier will be added there in step 11e.
+- A **`<main>`** area where the current page renders (via `<Outlet />`). It has extra padding at the bottom so nothing hides behind the bottom nav.
+- A **bottom nav** fixed to the bottom of the screen with Oppskrifter, Ukesmeny and Handleliste. The active page gets a light blue pill behind its icon. `safe-area-bottom` keeps it above the iPhone home indicator.
+
+**Wider screens**
+- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the three main pages, and Butikkvarer + Logg ut at the bottom. It stays put while the page scrolls.
+- The page content is centred with a maximum width so lines don't get too long on a big screen.
+
+The three main pages are listed once in `HOVEDSIDER` and used by both navs, so adding a page is a one-line change.
+
+---
+
+### `components/layout/PageHeader.tsx`
+
+The top of a page: a big title, optional buttons on the right (`actions`) and optional content underneath (`children`, e.g. a search field). On a phone it's a navy band with rounded bottom corners that continues seamlessly from the top bar — it uses negative margins to cancel `<main>`'s padding so it reaches the screen edges. On wider screens it's just the title on the gradient, because the sidebar already frames the page.
 
 ---
 
