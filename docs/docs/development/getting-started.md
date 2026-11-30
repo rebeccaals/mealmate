@@ -64,3 +64,15 @@ dotnet ef database update
 | `Jwt__Key` | JWT signing secret | dev placeholder (change in prod!) |
 | `Jwt__Issuer` | JWT issuer | `mealmate` |
 | `Jwt__Audience` | JWT audience | `mealmate` |
+
+## Test data
+
+To get nine test oppskrifter into your local database (once, by hand):
+
+```
+docker compose build backend
+docker compose run --rm backend --seed-testoppskrifter
+```
+
+It only adds oppskrifter whose title doesn't exist yet, and refuses to run outside Development. See `Data/Testoppskrifter.cs` in the [codebase guide](codebase.md).
+

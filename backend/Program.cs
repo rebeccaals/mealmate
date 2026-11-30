@@ -96,6 +96,26 @@ using (var scope = app.Services.CreateScope())
 
     var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
     await DataSeeder.SeedUsersAsync(userManager, app.Configuration);
+
+    // One-off command for local test data: adds Testoppskrifter and exits instead of starting the API.
+    //   docker compose run --rm backend --seed-testoppskrifter
+    //   dotnet run -- --seed-testoppskrifter
+    if (args.Contains("--seed-testoppskrifter"))
+    {
+        if (!app.Environment.IsDevelopment())
+        {
+            Console.Error.WriteLine("--seed-testoppskrifter only runs with ASPNETCORE_ENVIRONMENT=Development.");
+            return 1;
+        }
+
+        var rebecca = await userManager.FindByEmailAsync("rebecca_div@outlook.com")
+            ?? throw new InvalidOperationException("Rebecca's user must exist before seeding oppskrifter.");
+        var lagtTil = await Testoppskrifter.SeedAsync(db, rebecca);
+        Console.WriteLine(lagtTil.Count == 0
+            ? "All test oppskrifter already exist — nothing added."
+            : $"Added {lagtTil.Count} test oppskrifter: {string.Join(", ", lagtTil)}");
+        return 0;
+    }
 }
 
 if (app.Environment.IsDevelopment())
@@ -110,3 +130,4 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+return 0;

@@ -22,7 +22,7 @@ It does four things in order:
 
 1. **Registers services** — tells ASP.NET what's available for injection. This includes the database (`AppDbContext`), Identity (user/password management), JWT authentication, FluentValidation, Swagger, and CORS (which allows the frontend on port 3000 to talk to the backend on port 5001).
 2. **Builds the app** — once all services are registered, `builder.Build()` locks them in.
-3. **Migrates and seeds the database** — applies any pending EF Core migrations (`db.Database.MigrateAsync()`), so a fresh or empty database gets its tables automatically, then runs `DataSeeder`, creating Rebecca and Nicolay's accounts if they don't exist yet.
+3. **Migrates and seeds the database** — applies any pending EF Core migrations (`db.Database.MigrateAsync()`), so a fresh or empty database gets its tables automatically, then runs `DataSeeder`, creating Rebecca and Nicolay's accounts if they don't exist yet. Started with `--seed-testoppskrifter` (Development only), it adds `Testoppskrifter` and exits instead of starting the API.
 4. **Configures the middleware pipeline** — the order here matters. Every HTTP request passes through: CORS → Authentication → Authorization → Controllers.
 
 You rarely need to touch this file except when adding a new service or changing the pipeline.
@@ -247,6 +247,21 @@ The `OnModelCreating` method configures the many-to-many join table between opps
 Runs once on startup. Creates Rebecca and Nicolay's accounts if they don't already exist. Safe to run repeatedly — it checks first.
 
 This is how both users got into the database without a registration flow. The passwords come from configuration (`SeedPasswords:Rebecca` / `SeedPasswords:Nicolay`): `Mealmate1` locally via `appsettings.Development.json`, and real passwords from Railway env vars in production. If a password is missing or rejected by Identity's rules, startup fails with a clear error instead of silently skipping the user.
+
+---
+
+### `Data/Testoppskrifter.cs`
+
+Nine realistic test oppskrifter (frokost, lunsj, middag, kvelds) for **local development only**. They're added by a one-off command, not on startup:
+
+```
+docker compose run --rm backend --seed-testoppskrifter    # with Docker (build the backend image first)
+dotnet run -- --seed-testoppskrifter                      # without Docker, from backend/
+```
+
+`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer and kategorier are reused by name.
+
+The set is chosen to exercise the handleliste: butikkvarer shared between oppskrifter (løk, hvitløk, kjøttdeig, smør, melk, egg), units that convert (g/kg, dl/ml) and ones that don't (fedd, boks, pakke), ingredienser without an amount, merknader, and most avdelinger.
 
 ---
 
