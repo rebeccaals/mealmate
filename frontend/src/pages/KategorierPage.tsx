@@ -148,7 +148,7 @@ export default function KategorierPage() {
   }
 
   return (
-    <div className="md:max-w-2xl">
+    <div className="mx-auto md:max-w-2xl">
       <PageHeader title="Kategorier">
         <p className="text-sm leading-relaxed text-muted-foreground">
           Fargen brukes på oppskriftskortene og i ukesmenyen. Trykk på fargen for å bytte. Dere kan ha opptil {MAKS_KATEGORIER} kategorier, og hver farge kan brukes av én av dem.

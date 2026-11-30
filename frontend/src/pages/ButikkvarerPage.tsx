@@ -239,7 +239,7 @@ export default function ButikkvarerPage() {
   }
 
   return (
-    <div>
+    <div className="mx-auto md:max-w-4xl">
       <PageHeader title="Butikkvarer">
         <SearchInput
           value={søk}

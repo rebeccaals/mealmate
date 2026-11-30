@@ -44,7 +44,7 @@ export default function KontoPage() {
   }
 
   return (
-    <div className="md:max-w-xl">
+    <div className="mx-auto md:max-w-xl">
       <PageHeader title="Konto">
         {user && (
           <div className="flex flex-col">
