@@ -205,17 +205,14 @@ export default function UkesmenyPage() {
             }))}
           />
         </div>
-        {/* Wide screen: the count, and the colour legend on its own line (the grid shows the rest) */}
-        <div className="hidden flex-col gap-1.5 text-sm md:flex">
-          <span className="font-bold">{antallTekst}</span>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-primary">
-            {forklaring.map((f) => (
-              <span key={f.navn} className="flex items-center gap-1.5">
-                <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
-                {f.navn}
-              </span>
-            ))}
-          </div>
+        {/* Wide screen: the colour legend (the count sits under the week grid) */}
+        <div className="hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-primary md:flex">
+          {forklaring.map((f) => (
+            <span key={f.navn} className="flex items-center gap-1.5">
+              <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
+              {f.navn}
+            </span>
+          ))}
         </div>
       </PageHeader>
 
@@ -345,6 +342,7 @@ export default function UkesmenyPage() {
               ))}
             </div>
           </div>
+          <p className="mt-3 hidden text-sm font-bold md:block">{antallTekst}</p>
         </>
       )}
 

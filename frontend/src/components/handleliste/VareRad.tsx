@@ -56,7 +56,9 @@ export default function VareRad({ vare }: { vare: Vare }) {
           role="checkbox"
           aria-checked={vare.avkrysset}
           onClick={() => kryssAv({ id: vare.id, avkrysset: !vare.avkrysset, kjøptMengde: vare.avkrysset ? null : mengde })}
-          className="flex min-h-14 flex-1 cursor-pointer items-center gap-3 py-2 text-left"
+          // min-w-0 lets the row shrink, so a long kilde line is cut off with "…" instead of
+          // pushing the amount out of the card
+          className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-left"
         >
           <Checkbox checked={vare.avkrysset} />
           <span className={cn('flex min-w-0 flex-1 flex-col gap-px', vare.avkrysset && 'opacity-50')}>
@@ -74,7 +76,7 @@ export default function VareRad({ vare }: { vare: Vare }) {
             )}
           </span>
           {visMengde && (
-            <span className={cn('text-sm text-muted-foreground tabular-nums', vare.avkrysset && 'line-through opacity-50')}>
+            <span className={cn('shrink-0 text-sm text-muted-foreground tabular-nums', vare.avkrysset && 'line-through opacity-50')}>
               {visMengde}
             </span>
           )}

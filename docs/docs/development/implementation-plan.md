@@ -422,6 +422,9 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - **Handleliste and Butikkvarer on wide screens:** cards stack in CSS columns (newspaper style) instead of a grid with rows, so cards of different heights leave no gaps. The order reads down each column
 - **Drag and drop avdelinger** on the Butikkvarer page with `@dnd-kit` (mouse, touch and keyboard, Norwegian screen reader texts). The order is the household's avdelingsrekkefølge — the same as the handleliste — so it's saved with the existing endpoint, optimistically (the box stays where it's dropped, and moves back if saving fails). The up/down arrows on the handleliste stay as a second way
 - The JS bundle grew to ~565 kB with `@dnd-kit`; code-splitting is still a later improvement
+- Follow-up from a screenshot: a long kilde line ("Lunsj (tir), Frokost (ons), …") pushed the amount out of its card and over the next one. The vare row couldn't shrink (a flex item's default `min-width: auto`); `min-w-0` lets the line be cut off with "…" instead
+- Måltid kilder now name their oppskrift: a måltid kilde is summed over the whole måltid, so the API names the oppskrift(er) in the måltid that use the butikkvare ("Kyllinggryte (man)") instead of just "Middag (man)"
+- "7 måltider planlagt" moved under the week: under the week grid on wide screens, under the colour strip (next to ⓘ) on phones
 
 ---
 

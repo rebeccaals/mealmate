@@ -145,7 +145,9 @@ The one shared handleliste (ADR-006). Every endpoint returns the **whole list**,
 - `PATCH /api/handleliste/varer/{id}` `{ avkrysset, kjøptMengde }` — check/uncheck; records who and when
 - `DELETE /api/handleliste/varer/{id}` — remove a vare
 - `POST /api/handleliste/fjern-avkryssede` — "Fjern handlede varer"
-- `PUT /api/handleliste/avdelingsrekkefolge` — the order of avdelinger
+- `PUT /api/handleliste/avdelingsrekkefolge` — the order of avdelinger (set by dragging on the Butikkvarer page or with the arrows on the handleliste)
+
+A måltid kilde is summed over the whole måltid, so it has no oppskrift of its own. `OppskrifterIMåltidet` fills in the oppskrift tittel anyway: the oppskrift(er) in that måltid that use the vare's butikkvare, e.g. "Kyllinggryte" or "Kyllinggryte, Ris".
 
 ---
 
@@ -422,7 +424,7 @@ RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's mål
 
 The weekly meal planner. It shows the week differently on a phone and on a wide screen; both share the same data and the same two sheets.
 
-**Top (`PageHeader`):** "Ukesmeny" with prev/next week buttons. On a phone it holds the `Fargestripe` (the week at a glance); on a wide screen the week label, "Legg uken i handlelisten", the count ("7 måltider planlagt") and, on its own line under it, the colour legend.
+**Top (`PageHeader`):** "Ukesmeny" with prev/next week buttons. On a phone it holds the `Fargestripe` (the week at a glance); on a wide screen the week label, "Legg uken i handlelisten" and the colour legend. The count ("7 måltider planlagt") sits under the week grid.
 
 **Phone — one day at a time**
 - A row of seven day buttons (Ma 23 … Sø 29). The chosen day is light blue, today has a light blue outline. It opens on today.
@@ -440,7 +442,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 ### `components/ukesmeny/Fargestripe.tsx`
 
-The week at a glance on a phone, inside the page header: for each day a little column of four bars (Frokost at the top, Kvelds at the bottom). A planned måltid's bar has its kategori colour; an empty måltid or a notat is a faint bar. Above it: the week ("23.–29. november") and "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
+The week at a glance on a phone, inside the page header: for each day a little column of four bars (Frokost at the top, Kvelds at the bottom). A planned måltid's bar has its kategori colour; an empty måltid or a notat is a faint bar. Above it the week ("23.–29. november"); under it "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
 
 ---
 
@@ -598,7 +600,7 @@ Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't v
 ### `components/handleliste/VareRad.tsx`
 
 One vare as a row: a square `Checkbox`, the name, and the amount on the right in muted text. Tap anywhere except the arrow to tick it (the current amount is saved as `kjøptMengde`).
-- Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). A måltid kilde without an oppskrift title shows the måltidstype instead ("Middag (tir)"); manual ones say "Lagt til av Nicolay".
+- Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
 - Avkryssede varer are faded and crossed out, show what was bought and "Handlet av …". If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
 - The arrow opens the details: each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
 

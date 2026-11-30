@@ -116,6 +116,18 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
         return Ok(await HentAsync());
     }
 
+    // A måltid kilde is summed over all the måltid's oppskrifter, so it has no single oppskrift.
+    // Name the ones in the måltid that use this butikkvare instead, e.g. "Kyllinggryte, Ris".
+    private static string? OppskrifterIMåltidet(Kilde kilde, Guid butikkvareId)
+    {
+        if (kilde.Måltid is null) return null;
+        var titler = kilde.Måltid.Oppskrifter
+            .Where(o => o.Ingredienser.Any(i => i.ButikkvareId == butikkvareId))
+            .Select(o => o.Tittel)
+            .ToList();
+        return titler.Count > 0 ? string.Join(", ", titler) : null;
+    }
+
     private async Task<HandlelisteDto> HentAsync()
     {
         var lagret = await db.AvdelingPosisjoner.OrderBy(a => a.Posisjon).Select(a => a.Avdeling).ToListAsync();
@@ -127,6 +139,8 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
             .Include(v => v.Butikkvare)
             .Include(v => v.AvkryssetAv)
             .Include(v => v.Kilder).ThenInclude(k => k.Måltid!).ThenInclude(m => m.Ukesmeny)
+            // To name the oppskrift(er) behind a måltid kilde ("Kyllinggryte (man)")
+            .Include(v => v.Kilder).ThenInclude(k => k.Måltid!).ThenInclude(m => m.Oppskrifter).ThenInclude(o => o.Ingredienser)
             .Include(v => v.Kilder).ThenInclude(k => k.Oppskrift)
             .Include(v => v.Kilder).ThenInclude(k => k.LagtTilAv)
             .AsSplitQuery()
@@ -153,7 +167,7 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
                     k.Måltid?.Dag,
                     k.Måltid?.Måltidstype,
                     k.OppskriftId,
-                    k.Oppskrift?.Tittel,
+                    k.Oppskrift?.Tittel ?? OppskrifterIMåltidet(k, v.ButikkvareId),
                     k.LagtTilAv?.DisplayName))
                 .ToList())).ToList());
     }

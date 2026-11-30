@@ -26,21 +26,7 @@ export function Fargestripe({ ukeLabel, antallTekst, dager, forklaring }: Props)
 
   return (
     <div className="relative flex flex-col gap-2">
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-bold">{ukeLabel}</span>
-        <span className="flex items-center text-muted-foreground">
-          {antallTekst}
-          <button
-            type="button"
-            onClick={() => setVisForklaring((v) => !v)}
-            aria-label="Hva betyr fargene?"
-            aria-expanded={visForklaring}
-            className="-my-2 -mr-2.5 flex size-10 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent"
-          >
-            <Info size={18} aria-hidden />
-          </button>
-        </span>
-      </div>
+      <span className="text-sm font-bold">{ukeLabel}</span>
 
       <div className="grid grid-cols-7 gap-1.5" aria-hidden>
         {dager.map((d) => (
@@ -53,11 +39,25 @@ export function Fargestripe({ ukeLabel, antallTekst, dager, forklaring }: Props)
         ))}
       </div>
 
+      {/* Under the strip: how many måltider are planned, and ⓘ for what the colours mean */}
+      <div className="flex items-center justify-end text-sm text-muted-foreground">
+        {antallTekst}
+        <button
+          type="button"
+          onClick={() => setVisForklaring((v) => !v)}
+          aria-label="Hva betyr fargene?"
+          aria-expanded={visForklaring}
+          className="-my-2 -mr-2.5 flex size-10 cursor-pointer items-center justify-center rounded-full text-primary hover:bg-accent"
+        >
+          <Info size={18} aria-hidden />
+        </button>
+      </div>
+
       {visForklaring && (
         <div
           role="dialog"
           aria-label="Hva betyr fargene?"
-          className="absolute top-9 right-0 z-10 flex w-64 flex-col gap-2 rounded-2xl border border-white/16 bg-[#2D3478] py-3.5 pr-3.5 pl-4 shadow-[0_10px_30px_rgba(10,12,40,0.5)]"
+          className="absolute top-full right-0 z-10 mt-1 flex w-64 flex-col gap-2 rounded-2xl border border-white/16 bg-[#2D3478] py-3.5 pr-3.5 pl-4 shadow-[0_10px_30px_rgba(10,12,40,0.5)]"
         >
           <span aria-hidden className="absolute -top-[7px] right-3 size-3 rotate-45 border-t border-l border-white/16 bg-[#2D3478]" />
           <div className="flex items-center justify-between">
