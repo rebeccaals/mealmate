@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
+/* The app has a single theme, "Natt", which is dark. dark: variants therefore always apply. */
+@custom-variant dark (&:where(*));
 
 @theme inline {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -16,51 +20,82 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --color-toppfelt: var(--toppfelt);
+  --color-panel: var(--panel);
+
+  /* Category colours: each kategori picks one of these. Use them as pairs, e.g.
+     bg-kategori-gronnteal text-kategori-gronnteal-foreground */
+  --color-kategori-gronnteal: var(--kategori-gronnteal);
+  --color-kategori-gronnteal-foreground: var(--kategori-gronnteal-foreground);
+  --color-kategori-blateal: var(--kategori-blateal);
+  --color-kategori-blateal-foreground: var(--kategori-blateal-foreground);
+  --color-kategori-rosa: var(--kategori-rosa);
+  --color-kategori-rosa-foreground: var(--kategori-rosa-foreground);
+  --color-kategori-bla: var(--kategori-bla);
+  --color-kategori-bla-foreground: var(--kategori-bla-foreground);
+  --color-kategori-gul: var(--kategori-gul);
+  --color-kategori-gul-foreground: var(--kategori-gul-foreground);
+  --color-kategori-lilla: var(--kategori-lilla);
+  --color-kategori-lilla-foreground: var(--kategori-lilla-foreground);
+  --color-kategori-sjoglass: var(--kategori-sjoglass);
+  --color-kategori-sjoglass-foreground: var(--kategori-sjoglass-foreground);
+  --color-kategori-lavendel: var(--kategori-lavendel);
+  --color-kategori-lavendel-foreground: var(--kategori-lavendel-foreground);
+
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 8px);
 }
 
+/* The "Natt" palette. Text on every colour here meets WCAG AA contrast (4.5:1). */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --radius: 0.625rem;
-}
+  --natt: #1B1E48;
+  --natt-gradient: linear-gradient(170deg, #1B1E48 0%, #26306A 45%, #3D5F9C 85%, #4C7FB3 100%);
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: var(--natt);
+  --foreground: #FFFFFF;
+  --card: rgb(255 255 255 / 0.08);
+  --card-foreground: #FFFFFF;
+  --primary: #D3DCF5;
+  --primary-foreground: var(--natt);
+  --secondary: rgb(255 255 255 / 0.12);
+  --secondary-foreground: #FFFFFF;
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: #B9C0E6;
+  --accent: rgb(255 255 255 / 0.12);
+  --accent-foreground: #FFFFFF;
+  --destructive: #F4A6B8;
+  --destructive-foreground: var(--natt);
+  --border: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.16);
+  --ring: #D3DCF5;
+  --toppfelt: var(--natt);
+  --panel: #20255A;
+  --radius: 1.25rem;
+
+  --kategori-gronnteal: #367F70;
+  --kategori-gronnteal-foreground: #FFFFFF;
+  --kategori-blateal: #106193;
+  --kategori-blateal-foreground: #FFFFFF;
+  --kategori-rosa: #F3C6F0;
+  --kategori-rosa-foreground: #8A2A93;
+  --kategori-bla: #4A6CCB;
+  --kategori-bla-foreground: #FFFFFF;
+  --kategori-gul: #FFF1B8;
+  --kategori-gul-foreground: var(--natt);
+  --kategori-lilla: #7A4D9C;
+  --kategori-lilla-foreground: #FFFFFF;
+  --kategori-sjoglass: #7FC4C9;
+  --kategori-sjoglass-foreground: var(--natt);
+  --kategori-lavendel: #E2D9F3;
+  --kategori-lavendel-foreground: var(--natt);
+
+  color-scheme: dark;
 }
 
 * {
@@ -69,8 +104,19 @@
 
 body {
   margin: 0;
+  min-height: 100dvh;
   background-color: var(--background);
+  background-image: var(--natt-gradient);
+  background-attachment: fixed;
   color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
 }
 
 /* Keeps the bottom nav clear of the iPhone home indicator when installed as a PWA (needs viewport-fit=cover) */

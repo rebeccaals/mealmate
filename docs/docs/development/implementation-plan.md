@@ -336,7 +336,44 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 
 **Done when:** you plan the week, tap "Legg uken i handlelisten", and in the store you both see one list grouped by avdeling that stays in sync.
 
-## Step 11 — Polish & quality of life
+## Step 11 — Redesign: "Natt"
+
+> **Planned 2026-11-30** after several rounds of clickable sketches on a Design canvas ([sketches](https://claude.ai/artifact/TVNXHYgCQqwFo3SzDLSJTs) — "C v2 · Natt" for mobile, "C v2 · Natt på PC" for desktop, and the "Natt-paletten" board). Before this, the frontend used shadcn's default grey theme with no visual identity.
+
+**Design decisions:**
+- One dark theme, **Natt**: navy gradient background (`#1B1E48` → `#4C7FB3`), light blue `#D3DCF5` with navy text for main buttons, active tab and checked boxes, translucent white cards, muted text `#B9C0E6`
+- Fonts: Bricolage Grotesque for headings, DM Sans for everything else
+- Layout: a navy top band on each page, rounded recipe cards with a colour block on top (stands in for photos), "Ny oppskrift" as a floating button bottom right. Bottom nav on mobile, sidebar on desktop
+- Kategori colours from a fixed palette of eight pairs (grønn-teal, blå-teal, rosa, blå, smørgul, lilla, sjøglass, lavendel), one colour per kategori. Default: Hverdagsmiddag grønn-teal, Vegetar blå-teal, Rask rosa, Helg blå, Frokost smørgul
+- Ukesmeny (mobile): Ma–Sø day picker; the chosen day's måltider are equal size in order Frokost, Lunsj, Middag, Kvelds; "+ Måltid" asks for måltidstype first. A colour strip at the top shows one bar per måltid in the oppskrift's kategori colour (notat and empty are faint); the legend sits behind an ⓘ speech bubble
+- Ukesmeny (desktop): the whole week as seven columns, måltider open in a side panel
+- Handleliste: square checkboxes, amount right-aligned in muted colour, kilde always written "Rett (dag)"
+- Oppskrift: ingredients can be ticked off while cooking, porsjoner can be scaled, Slett moved behind a "⋯" menu
+- Touch targets at least 44 px; all text/background pairs meet WCAG AA contrast
+
+### 11a — Design tokens ✅ Done
+- `index.css` holds the Natt palette, kategori colour pairs (`bg-kategori-gronnteal` + `text-kategori-gronnteal-foreground` etc.), fonts and radius; the unused light/dark theme split is gone and `dark:` variants always apply
+- Fonts loaded from Google Fonts in `index.html`; theme colour in `index.html` and the PWA manifest is navy
+- Fixed the missing `destructive-foreground` token (Slett buttons had invisible text on hover)
+
+### 11b — Shared UI components
+- `components/ui/`: `Button`, `Input`, `Chip`, `Card`, `Checkbox`, `BottomSheet` with `class-variance-authority` (already installed), so styles live in one place instead of copied class strings
+- Skeletons instead of "Laster…" text
+
+### 11c — New layout
+- Top band + bottom nav (mobile), sidebar (desktop). "⋯" menu with Kategorier, Butikkvarer, Logg ut
+
+### 11d — Rebuild the pages
+- Oppskrifter, Oppskrift, Ukesmeny (day picker, colour strip, måltid sheet / side panel), Handleliste, Butikkvarer, Login
+
+### 11e — User-defined kategori colours
+- Backend: `Farge` on `Kategori` (one of the eight palette ids), unique per household
+- Frontend: Kategorier page to rename, pick colour, add and delete. Decide what happens to oppskrifter when a kategori in use is deleted
+- New app icon in the Natt colours
+
+**Done when:** the app looks and works like the "C v2 · Natt" sketches on both phone and desktop, and kategorier with colours can be managed in the app.
+
+## Step 12 — Polish & quality of life
 
 - Change password
 - Recipe search/filter by kategori or title

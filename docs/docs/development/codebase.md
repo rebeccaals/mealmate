@@ -309,7 +309,17 @@ Defines the app's route structure. Two key things:
 
 ### `index.css`
 
-Global styles. Mostly Tailwind CSS setup and shadcn/ui CSS variables for theming (colors, border radius, etc.). You shouldn't need to touch this often.
+Global styles and the app's **design tokens** — the one place colours, fonts and corner radius are defined. Components use the tokens through Tailwind classes (`bg-primary`, `text-muted-foreground`, …), so changing a colour here changes it everywhere.
+
+The app has a single dark theme called **Natt**:
+- **Background:** a navy gradient (`--natt-gradient`, from `#1B1E48` to `#4C7FB3`) set on `body`. `bg-toppfelt` is the solid navy used for the top band on each page, `bg-panel` for sheets and side panels.
+- **Primary (`bg-primary`):** light blue `#D3DCF5` with navy text — used for main buttons, the active tab and checked boxes.
+- **Cards and inputs:** translucent white (`bg-card`, `border-border`), so the gradient shows through.
+- **Muted text (`text-muted-foreground`):** `#B9C0E6`.
+- **Kategori colours:** eight fixed pairs (`bg-kategori-gronnteal` + `text-kategori-gronnteal-foreground`, and likewise `blateal`, `rosa`, `bla`, `gul`, `lilla`, `sjoglass`, `lavendel`). A kategori picks one of them. Every pair has readable contrast.
+- **Fonts:** `font-sans` is DM Sans, `font-display` is Bricolage Grotesque (used automatically for `h1`–`h3`). Both are loaded from Google Fonts in `index.html`.
+
+Because there is only a dark theme, `dark:` variants always apply. The `safe-area-bottom` utility keeps the bottom nav above the iPhone home indicator.
 
 ---
 
@@ -499,7 +509,7 @@ Norwegian day names for .NET's English `DayOfWeek` (`DAGNAVN`), and `ukenummer()
 
 ### `frontend/public/manifest.webmanifest` and icons
 
-Makes the app installable as a PWA: name, start URL, `display: standalone` (opens without Safari's address bar) and theme colour. The icons are `icon-192.png` / `icon-512.png` (manifest), `apple-touch-icon.png` (180×180, what iOS uses on the home screen) and `favicon.svg` (browser tab). `index.html` links them and sets `viewport-fit=cover` so the app can use the whole iPhone screen; the `safe-area-bottom` utility in `index.css` keeps the bottom nav above the home indicator.
+Makes the app installable as a PWA: name, start URL, `display: standalone` (opens without Safari's address bar) and theme colour. The icons are `icon-192.png` / `icon-512.png` (manifest), `apple-touch-icon.png` (180×180, what iOS uses on the home screen) and `favicon.svg` (browser tab). `index.html` links them, loads the fonts, sets the navy theme colour (`#1B1E48`) and sets `viewport-fit=cover` so the app can use the whole iPhone screen; the `safe-area-bottom` utility in `index.css` keeps the bottom nav above the home indicator.
 
 ---
 
