@@ -60,7 +60,7 @@ Validates the login request — email must be a valid format, password must not 
 
 ### `Validators/KategoriRequestValidator.cs`
 
-Validates kategori create/update requests — `Navn` must not be empty and must be under 100 characters.
+Validates kategori create/update requests — `Navn` must not be empty and must be under 100 characters, and `Farge` (optional) must be one of the palette colours.
 
 ---
 
@@ -92,7 +92,10 @@ Data shapes for the ukesmeny API: `UkesmenyDto` (the full week with its måltide
 
 ### `DTOs/KategoriDtos.cs`
 
-Data shapes for the kategorier API: `KategoriDto` (what the API returns) and `KategoriRequest` (what the API accepts). Kept separate from the controller so they can be shared — `KategoriDto` is used by both `KategorierController` and `OppskrifterController`.
+Data shapes for the kategorier API:
+- `KategoriDto` — id, navn and farge; used inside oppskrifter (by `OppskrifterController`).
+- `KategoriListeDto` — the same plus `AntallOppskrifter`; returned by `GET /api/kategorier`, so the frontend can say how many oppskrifter lose the label if a kategori is deleted.
+- `KategoriRequest` — what the API accepts: `Navn` and an optional `Farge`. Leaving `Farge` out means "pick the first free colour" when creating and "keep the colour" when updating.
 
 ---
 
@@ -113,10 +116,10 @@ Data shapes for the butikkvarer API: `ButikkvareDto` (incl. `AntallOppskrifter` 
 ### `Controllers/KategorierController.cs`
 
 Full CRUD for kategorier, all endpoints requiring a valid JWT:
-- `GET /api/kategorier` — returns all kategorier sorted alphabetically
-- `POST /api/kategorier` — creates a kategori; validates navn via FluentValidation
-- `PUT /api/kategorier/{id}` — renames a kategori; returns 404 if not found
-- `DELETE /api/kategorier/{id}` — deletes a kategori; returns 409 Conflict if any oppskrifter use it
+- `GET /api/kategorier` — all kategorier sorted alphabetically, with farge and how many oppskrifter use each
+- `POST /api/kategorier` — creates a kategori. Without a `Farge` it gets the first colour no other kategori uses; returns 409 Conflict if the chosen colour is taken or all eight are in use
+- `PUT /api/kategorier/{id}` — renames and/or changes colour; 409 if the new colour belongs to another kategori, 404 if not found
+- `DELETE /api/kategorier/{id}` — deletes a kategori. If oppskrifter use it, they just lose the label (the oppskrifter themselves are kept); the frontend asks for confirmation first
 
 ---
 
@@ -218,7 +221,9 @@ There's no `Handleliste` table — there's only one list, so it *is* all the `Va
 
 ### `Models/Kategori.cs`
 
-A label that can be applied to oppskrifter (e.g. "Vegetar", "Rask", "Pasta"). Has only a `Navn`. Oppskrifter and kategorier have a many-to-many relationship — one oppskrift can have many kategorier, and one kategori can belong to many oppskrifter.
+A label that can be applied to oppskrifter (e.g. "Vegetar", "Rask", "Pasta"). Has a `Navn` and a `Farge`. Oppskrifter and kategorier have a many-to-many relationship — one oppskrift can have many kategorier, and one kategori can belong to many oppskrifter.
+
+`Farge` is one of eight fixed palette colours (the `KategoriFarge` enum: Grønnteal, Blåteal, Rosa, Blå, Smørgul, Lilla, Sjøglass, Lavendel), stored as text. Each colour belongs to at most one kategori, which also caps the number of kategorier at eight. The real colour values live in the frontend; the backend only knows the names. `KategoriFarger.FørsteLedige` finds the first unused colour for a new kategori.
 
 ---
 
@@ -259,7 +264,7 @@ docker compose run --rm backend --seed-testoppskrifter    # with Docker (build t
 dotnet run -- --seed-testoppskrifter                      # without Docker, from backend/
 ```
 
-`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer and kategorier are reused by name.
+`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer and kategorier are reused by name; a new kategori gets the first free colour.
 
 The set is chosen to exercise the handleliste: butikkvarer shared between oppskrifter (løk, hvitløk, kjøttdeig, smør, melk, egg), units that convert (g/kg, dl/ml) and ones that don't (fedd, boks, pakke), ingredienser without an amount, merknader, and most avdelinger.
 
@@ -281,7 +286,7 @@ Builds the backend in two stages: the .NET SDK image compiles and publishes the 
 
 Auto-generated files created by the `dotnet ef migrations add` command. You never edit these by hand. Each migration file describes exactly what SQL to run to update the database schema.
 
-Usually you never edit these by hand — but a generated migration can lose data when it restructures tables. `MaltidMedFlereOppskrifter` was edited on purpose: it copies each måltid's old single `OppskriftId` into the new `MåltidOppskrift` table *before* dropping the column, and gives existing måltider 2 porsjoner instead of 0. `Butikkvarer` was edited the same way: it creates one butikkvare per distinct ingredient name, links every ingrediens to it, translates free-text units ("gram", "båter") to the fixed enheter (unknown ones become stk with the original text as merknad), and adds a case-insensitive unique index with raw SQL. Always read the generated migration when EF warns "may result in the loss of data".
+Usually you never edit these by hand — but a generated migration can lose data when it restructures tables. `MaltidMedFlereOppskrifter` was edited on purpose: it copies each måltid's old single `OppskriftId` into the new `MåltidOppskrift` table *before* dropping the column, and gives existing måltider 2 porsjoner instead of 0. `Butikkvarer` was edited the same way: it creates one butikkvare per distinct ingredient name, links every ingrediens to it, translates free-text units ("gram", "båter") to the fixed enheter (unknown ones become stk with the original text as merknad), and adds a case-insensitive unique index with raw SQL. `KategoriFarge` adds the `Farge` column and gives existing kategorier a colour with SQL: Hverdagsmiddag, Vegetar, Rask, Helg and Frokost get the colours chosen in the redesign, others get the remaining colours alphabetically (and Grønnteal once all eight are used). Always read the generated migration when EF warns "may result in the loss of data".
 
 `AppDbContextModelSnapshot.cs` is a snapshot of the current schema — EF Core uses it to figure out what's changed since the last migration.
 
@@ -344,7 +349,7 @@ Two typed wrappers around Redux's `useSelector` and `useDispatch`. Using `useApp
 The foundation for all API calls in the app. Creates an RTK Query API with:
 - `baseUrl: '/api'` — all requests go to `/api/...`, which Vite proxies to the backend in development
 - `prepareHeaders` — attaches the JWT token to every request automatically if one exists in state
-- `tagTypes` — the list of cache tags RTK Query uses to know when to refetch data (e.g. when you add an oppskrift, the `Oppskrift` tag is invalidated and the list refetches). Tags: `Oppskrift`, `Kategori`, `Ukesmeny`
+- `tagTypes` — the list of cache tags RTK Query uses to know when to refetch data (e.g. when you add an oppskrift, the `Oppskrift` tag is invalidated and the list refetches). Tags: `Oppskrift`, `Kategori`, `Ukesmeny`, `Butikkvare`, `Handleliste`
 - `baseQueryWithReauth` — a wrapper around the base query that catches 401 responses, dispatches `logout()`, and redirects to `/login`. This is also where a refresh-token flow would plug in later.
 
 Individual feature APIs (like `authApi`, `oppskrifterApi`) are injected into this base.
@@ -381,12 +386,12 @@ Small components that every page builds on, so a button or text field looks the 
 The app shell that wraps all authenticated pages. It looks different on a phone and on a wider screen (Tailwind's `md` breakpoint, 768 px):
 
 **Phone**
-- A navy **top bar** with the "mealmate" wordmark and a **"⋯" button**. The button opens a menu (a `Sheet`) with Butikkvarer and Logg ut — the things you rarely need. Kategorier will be added there in step 11e.
+- A navy **top bar** with the "mealmate" wordmark and a **"⋯" button**. The button opens a menu (a `Sheet`) with Kategorier, Butikkvarer and Logg ut — the things you rarely need (listed once in `INNSTILLINGER`).
 - A **`<main>`** area where the current page renders (via `<Outlet />`). It has extra padding at the bottom so nothing hides behind the bottom nav.
 - A **bottom nav** fixed to the bottom of the screen with Oppskrifter, Ukesmeny and Handleliste. The active page gets a light blue pill behind its icon. `safe-area-bottom` keeps it above the iPhone home indicator.
 
 **Wider screens**
-- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the three main pages, and Butikkvarer + Logg ut at the bottom. It stays put while the page scrolls.
+- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the three main pages, and Kategorier, Butikkvarer + Logg ut at the bottom. It stays put while the page scrolls.
 - The page content is centred with a maximum width so lines don't get too long on a big screen.
 
 The three main pages are listed once in `HOVEDSIDER` and used by both navs, so adding a page is a one-line change.
@@ -473,8 +478,10 @@ RTK Query endpoints for oppskrifter. Provides hooks for every operation:
 RTK Query endpoints for kategorier. Provides four hooks used by the oppskrift form:
 - `useGetKategorierQuery` — fetches all kategorier, sorted alphabetically
 - `useCreateKategoriMutation` — creates a new kategori
-- `useUpdateKategoriMutation` — renames a kategori
-- `useDeleteKategoriMutation` — deletes a kategori (the backend rejects this if any oppskrifter use it)
+- `useUpdateKategoriMutation` — renames a kategori and/or changes its colour
+- `useDeleteKategoriMutation` — deletes a kategori (oppskrifter that used it just lose the label)
+
+All mutations invalidate the `Kategori` cache tag, so any component using `useGetKategorierQuery` automatically refetches after a change. Renaming, recolouring and deleting also invalidate `Oppskrift`, since oppskrifter show the kategori's name and colour.
 
 ---
 
@@ -482,9 +489,7 @@ RTK Query endpoints for kategorier. Provides four hooks used by the oppskrift fo
 
 A hook that answers "which colour does this kategori have?". It returns a function: give it a kategori id and you get the palette colour and the Tailwind classes for it (`bg-kategori-… text-kategori-…-foreground`); give it nothing (an oppskrift with no kategori) and you get a neutral grey.
 
-**Temporary:** kategorier don't store a colour yet, so the colour comes from the kategori's place in the (alphabetical) list — the first gets grønn-teal, the second blå-teal, and so on (`fargeEtterPlass` in `lib/kategoriFarger.ts`). That means adding a kategori can shift the others' colours. Step 11e adds a stored `Farge` and only this hook needs to change.
-
-All mutations invalidate the `Kategori` cache tag, so any component using `useGetKategorierQuery` automatically refetches after a change.
+It looks the colour up in the list of kategorier (each kategori stores its own `farge`), so a colour changed on the Kategorier page shows everywhere at once.
 
 ---
 
@@ -529,6 +534,18 @@ Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" b
 ### `components/oppskrifter/IngrediensLinje.tsx`
 
 One ingredient line in the form. You type "2 ss smør, myk" and right below it the app shows what it understood as small `Tag`s: **2** · **ss** · **Smør ✓** (light blue when it's a known butikkvare) · *myk*. If the name doesn't match a butikkvare exactly, it shows "Ny vare: «…»" with an avdeling picker, and "Mente du:" buttons for close matches — tapping one swaps the name but keeps amount, enhet and merknad. Handles Enter (new line) and multi-line paste (handed back to the form to split into rows).
+
+---
+
+### `pages/KategorierPage.tsx`
+
+Where you set up your own kategorier, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). Each kategori is a card with:
+- a **colour square** — tap it to open the eight palette colours; colours another kategori uses are faded and can't be picked
+- the **name**, edited in place and saved when you leave the field or press Enter
+- a **delete** button. If oppskrifter use the kategori, the confirmation says how many will lose the label; the oppskrifter themselves are kept
+- "Brukes av 3 oppskrifter" underneath
+
+At the bottom, "Ny kategori" + "Legg til" creates one with the first free colour (the backend picks it). Since each colour can only be used once, there's room for eight; the text under the field says how many are left, and the field is disabled when all are used. Error messages from the backend (409, e.g. "the colour is taken") are shown under the card.
 
 ---
 
@@ -589,15 +606,15 @@ Norwegian day names for .NET's English `DayOfWeek` (`DAGNAVN`), and `ukenummer()
 
 ### `lib/kategoriFarger.ts`
 
-The fixed palette a kategori picks its colour from (`gronnteal`, `blateal`, `rosa`, `bla`, `gul`, `lilla`, `sjoglass`, `lavendel`). For each colour it holds the Norwegian name shown to the user and the Tailwind classes for background + readable text colour. The class names are written out in full on purpose: Tailwind only generates classes it can find as plain text in the code, so building them like `` `bg-kategori-${farge}` `` would not work. The colour values themselves live in `index.css`.
+The Tailwind classes for each kategori colour. The colours themselves are named in `packages/schemas` (`Grønnteal`, `Blåteal`, `Rosa`, `Blå`, `Smørgul`, `Lilla`, `Sjøglass`, `Lavendel` — the same names the backend uses). For each colour this file holds the Norwegian name shown to the user and the Tailwind classes for background + readable text colour. The class names are written out in full on purpose: Tailwind only generates classes it can find as plain text in the code, so building them like `` `bg-kategori-${farge}` `` would not work. The colour values themselves live in `index.css`.
 
-`fargeEtterPlass` is a stand-in until kategorier store their own colour (step 11e): it hands out the palette in order by the kategori's position in the list. Pages don't call it directly — they use `useKategoriFarge`.
+Pages don't use it directly for a kategori — they ask `useKategoriFarge`.
 
 ---
 
 ### `frontend/public/manifest.webmanifest` and icons
 
-Makes the app installable as a PWA: name, start URL, `display: standalone` (opens without Safari's address bar) and theme colour. The icons are `icon-192.png` / `icon-512.png` (manifest), `apple-touch-icon.png` (180×180, what iOS uses on the home screen) and `favicon.svg` (browser tab). `index.html` links them, loads the fonts, sets the navy theme colour (`#1B1E48`) and sets `viewport-fit=cover` so the app can use the whole iPhone screen; the `safe-area-bottom` utility in `index.css` keeps the bottom nav above the home indicator.
+Makes the app installable as a PWA: name, start URL, `display: standalone` (opens without Safari's address bar) and theme colour. The icons are `icon-192.png` / `icon-512.png` (manifest), `apple-touch-icon.png` (180×180, what iOS uses on the home screen) and `favicon.svg` (browser tab). The icon is a steaming bowl: light blue on the Natt gradient, with steam in the kategori colours rosa, smørgul and sjøglass. The PNGs were made from `favicon.svg` (rendered with headless Chrome at 512 px, then scaled down with macOS `sips`) — regenerate them the same way if the SVG changes. `index.html` links them, loads the fonts, sets the navy theme colour (`#1B1E48`) and sets `viewport-fit=cover` so the app can use the whole iPhone screen; the `safe-area-bottom` utility in `index.css` keeps the bottom nav above the home indicator.
 
 ---
 
@@ -617,7 +634,7 @@ See [Deploy to Railway](deploy-railway.md) for the production setup.
 
 ### `packages/schemas/src/kategori.ts`
 
-Zod schemas for kategorier. `KategoriSchema` is the shape of a kategori returned from the API. `KategoriRequestSchema` validates the navn field when creating or renaming a kategori (not empty, max 100 characters).
+Zod schemas for kategorier. `KATEGORI_FARGER` lists the eight palette colours in the order new kategorier get them, and `KategoriFargeSchema` validates one. `KategoriSchema` is a kategori as part of an oppskrift (id, navn, farge); `KategoriListeItemSchema` adds `antallOppskrifter` for the list of all kategorier. `KategoriRequestSchema` validates creating or updating one: navn (not empty, max 100 characters) and an optional farge.
 
 ---
 

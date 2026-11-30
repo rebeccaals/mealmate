@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, NavLink, Link } from 'react-router-dom'
-import { BookOpen, CalendarDays, ShoppingCart, LogOut, Store, MoreHorizontal, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, ShoppingCart, LogOut, Store, Tags, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { useAppDispatch } from '@/app/hooks'
 import { logout } from '@/features/auth/authSlice'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,12 @@ const HOVEDSIDER: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/oppskrifter', label: 'Oppskrifter', icon: BookOpen },
   { to: '/ukesmeny', label: 'Ukesmeny', icon: CalendarDays },
   { to: '/handleliste', label: 'Handleliste', icon: ShoppingCart },
+]
+
+// Pages you rarely need: in the "⋯" menu on a phone, at the bottom of the sidebar on wider screens
+const INNSTILLINGER: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/kategorier', label: 'Kategorier', icon: Tags },
+  { to: '/butikkvarer', label: 'Butikkvarer', icon: Store },
 ]
 
 function Wordmark({ className }: { className?: string }) {
@@ -53,18 +59,21 @@ export default function Layout() {
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-1 border-t pt-4">
-          <NavLink
-            to="/butikkvarer"
-            className={({ isActive }) =>
-              cn(
-                'flex h-11 items-center gap-3 rounded-2xl px-3.5 text-sm transition-colors',
-                isActive ? 'bg-primary/15 font-bold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )
-            }
-          >
-            <Store size={18} aria-hidden />
-            Butikkvarer
-          </NavLink>
+          {INNSTILLINGER.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  'flex h-11 items-center gap-3 rounded-2xl px-3.5 text-sm transition-colors',
+                  isActive ? 'bg-primary/15 font-bold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                )
+              }
+            >
+              <Icon size={18} aria-hidden />
+              {label}
+            </NavLink>
+          ))}
           <button
             type="button"
             onClick={() => dispatch(logout())}
@@ -128,17 +137,20 @@ export default function Layout() {
         </nav>
       </div>
 
-      {/* "⋯" menu (phone). Kategorier is added here in step 11e */}
+      {/* "⋯" menu (phone) */}
       <Sheet open={menyÅpen} onClose={lukkMeny} title="Meny">
         <div className="flex flex-col gap-2">
-          <Link
-            to="/butikkvarer"
-            onClick={lukkMeny}
-            className={cn(cardVariants({ interactive: true }), 'flex h-14 items-center gap-3.5 px-4 font-bold')}
-          >
-            <Store size={20} aria-hidden />
-            Butikkvarer
-          </Link>
+          {INNSTILLINGER.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              onClick={lukkMeny}
+              className={cn(cardVariants({ interactive: true }), 'flex h-14 items-center gap-3.5 px-4 font-bold')}
+            >
+              <Icon size={20} aria-hidden />
+              {label}
+            </Link>
+          ))}
           <button
             type="button"
             onClick={() => {

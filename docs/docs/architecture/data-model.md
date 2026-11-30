@@ -32,6 +32,7 @@ Butikkvare
 
 Kategori
   id, navn
+  farge (enum KategoriFarge: Grønnteal | Blåteal | Rosa | Blå | Smørgul | Lilla | Sjøglass | Lavendel — each used by at most one kategori)
   oppskrifter[] ↔ Oppskrift
 
 Ukesmeny

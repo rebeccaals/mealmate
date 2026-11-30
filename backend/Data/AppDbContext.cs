@@ -25,6 +25,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             .HasMany(o => o.Kategorier)
             .WithMany(k => k.Oppskrifter);
 
+        builder.Entity<Kategori>(k => k.Property(x => x.Farge).HasConversion<string>().HasMaxLength(20));
+
         // Butikkvare names are unique ignoring case — enforced by a lower("Navn") index created in the
         // migration (EF can't express expression indexes), and by the controllers comparing lowercase.
         builder.Entity<Butikkvare>(b =>

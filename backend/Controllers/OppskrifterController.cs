@@ -27,7 +27,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
                 o.Porsjoner,
                 o.ForberedelsestidMinutter,
                 o.TilberedningstidMinutter,
-                o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn)).ToList()))
+                o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList()))
             .ToListAsync();
 
         return Ok(oppskrifter);
@@ -185,5 +185,5 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             .OrderBy(i => i.Rekkefølge)
             .Select(i => new IngrediensDto(i.Id, i.ButikkvareId, i.Butikkvare.Navn, i.Butikkvare.Avdeling, i.Mengde, i.Enhet, i.Merknad))
             .ToList(),
-        oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn)).ToList());
+        oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList());
 }

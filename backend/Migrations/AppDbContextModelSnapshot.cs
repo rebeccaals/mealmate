@@ -182,6 +182,11 @@ namespace Mealmate.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Farge")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Navn")
                         .IsRequired()
                         .HasColumnType("text");

@@ -1,10 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#2f5d46"/>
-  <g fill="none" stroke="#f6efe3" stroke-width="22" stroke-linecap="round">
-    <path d="M206 112c-18 22 18 40 0 62"/>
-    <path d="M256 96c-18 26 18 48 0 78"/>
-    <path d="M306 112c-18 22 18 40 0 62"/>
+  <defs>
+    <linearGradient id="natt" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#1B1E48"/>
+      <stop offset="0.55" stop-color="#26306A"/>
+      <stop offset="1" stop-color="#3D5F9C"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#natt)"/>
+  <g fill="none" stroke-width="22" stroke-linecap="round">
+    <path d="M206 112c-18 22 18 40 0 62" stroke="#F3C6F0"/>
+    <path d="M256 96c-18 26 18 48 0 78" stroke="#FFF1B8"/>
+    <path d="M306 112c-18 22 18 40 0 62" stroke="#7FC4C9"/>
   </g>
-  <path d="M104 236h304c0 92-68 160-152 160S104 328 104 236z" fill="#f6efe3"/>
-  <rect x="176" y="404" width="160" height="22" rx="11" fill="#f6efe3"/>
+  <path d="M104 236h304c0 92-68 160-152 160S104 328 104 236z" fill="#D3DCF5"/>
+  <rect x="176" y="404" width="160" height="22" rx="11" fill="#D3DCF5"/>
 </svg>

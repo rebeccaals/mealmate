@@ -336,7 +336,7 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 
 **Done when:** you plan the week, tap "Legg uken i handlelisten", and in the store you both see one list grouped by avdeling that stays in sync.
 
-## Step 11 — Redesign: "Natt"
+## Step 11 — Redesign: "Natt" ✅ Done
 
 > **Planned 2026-11-30** after several rounds of clickable sketches on a Design canvas ([sketches](https://claude.ai/artifact/TVNXHYgCQqwFo3SzDLSJTs) — "C v2 · Natt" for mobile, "C v2 · Natt på PC" for desktop, and the "Natt-paletten" board). Before this, the frontend used shadcn's default grey theme with no visual identity.
 
@@ -389,10 +389,17 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - Handleliste: kilde always written "Rett (dag)"; a måltid kilde without an oppskrift title falls back to the måltidstype ("Middag (tir)"). The avdeling order moved into a sheet
 - The JS bundle is now just over Vite's 500 kB warning — consider code-splitting the pages later
 
-### 11e — User-defined kategori colours
-- Backend: `Farge` on `Kategori` (one of the eight palette ids), unique per household
-- Frontend: Kategorier page to rename, pick colour, add and delete. Decide what happens to oppskrifter when a kategori in use is deleted
-- New app icon in the Natt colours
+### 11e — User-defined kategori colours ✅ Done
+
+**Decisions made:**
+- `Kategori.Farge` is an enum `KategoriFarge` (Grønnteal, Blåteal, Rosa, Blå, Smørgul, Lilla, Sjøglass, Lavendel) stored as text, like `Avdeling`. The colour values live only in the frontend
+- Each colour belongs to at most one kategori — checked in the controller (409), not a database constraint, so old data with more than eight kategorier still migrates. This caps kategorier at eight
+- A new kategori without a chosen colour gets the first free one; an update without a colour keeps it
+- **Deleting a kategori in use is now allowed** (was 409): the oppskrifter just lose the label. The frontend confirms first and says how many oppskrifter are affected — `GET /api/kategorier` returns `antallOppskrifter` for that
+- The migration gives Hverdagsmiddag, Vegetar, Rask, Helg and Frokost the colours chosen in the sketches; other kategorier get the remaining colours alphabetically. Tested up and down against a throwaway Postgres with ten kategorier
+- Kategori changes invalidate the `Oppskrift` cache (names and colours show on oppskrifter), and oppskrift changes invalidate `Kategori` (the counts)
+- Kategorier page in the "⋯" menu / sidebar: colour square opens the palette, name edited in place, delete with confirmation, "Ny kategori" with room for eight
+- New app icon: the same steaming bowl in light blue on the Natt gradient, steam in rosa, smørgul and sjøglass
 
 **Done when:** the app looks and works like the "C v2 · Natt" sketches on both phone and desktop, and kategorier with colours can be managed in the app.
 

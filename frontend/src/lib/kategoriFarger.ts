@@ -1,25 +1,17 @@
-// The fixed palette a kategori picks its colour from. Each colour has a
-// background and a text colour with readable contrast; the values live in
-// index.css. Class names are written out in full so Tailwind can find them.
+import type { KategoriFarge } from '@mealmate/schemas'
 
-export const KATEGORI_FARGER = {
-  gronnteal: { navn: 'Grønn-teal', className: 'bg-kategori-gronnteal text-kategori-gronnteal-foreground' },
-  blateal: { navn: 'Blå-teal', className: 'bg-kategori-blateal text-kategori-blateal-foreground' },
-  rosa: { navn: 'Rosa', className: 'bg-kategori-rosa text-kategori-rosa-foreground' },
-  bla: { navn: 'Blå', className: 'bg-kategori-bla text-kategori-bla-foreground' },
-  gul: { navn: 'Smørgul', className: 'bg-kategori-gul text-kategori-gul-foreground' },
-  lilla: { navn: 'Lilla', className: 'bg-kategori-lilla text-kategori-lilla-foreground' },
-  sjoglass: { navn: 'Sjøglass', className: 'bg-kategori-sjoglass text-kategori-sjoglass-foreground' },
-  lavendel: { navn: 'Lavendel', className: 'bg-kategori-lavendel text-kategori-lavendel-foreground' },
-} as const
-
-export type KategoriFarge = keyof typeof KATEGORI_FARGER
-
-// Order used to hand out colours until a kategori stores its own (step 11e)
-const REKKEFØLGE: KategoriFarge[] = ['gronnteal', 'blateal', 'rosa', 'bla', 'gul', 'lilla', 'sjoglass', 'lavendel']
-
-/** Temporary: a kategori's colour from its position in the list of all kategorier. */
-export function fargeEtterPlass(id: string, alleIder: string[]): KategoriFarge {
-  const plass = alleIder.indexOf(id)
-  return REKKEFØLGE[(plass < 0 ? 0 : plass) % REKKEFØLGE.length]
+// For each colour in the kategori palette: the name shown to the user and the Tailwind classes
+// for background + readable text colour (the values live in index.css). The class names are
+// written out in full so Tailwind can find them — building them from a variable wouldn't work.
+export const KATEGORI_FARGER: Record<KategoriFarge, { navn: string; className: string }> = {
+  Grønnteal: { navn: 'Grønn-teal', className: 'bg-kategori-gronnteal text-kategori-gronnteal-foreground' },
+  Blåteal: { navn: 'Blå-teal', className: 'bg-kategori-blateal text-kategori-blateal-foreground' },
+  Rosa: { navn: 'Rosa', className: 'bg-kategori-rosa text-kategori-rosa-foreground' },
+  Blå: { navn: 'Blå', className: 'bg-kategori-bla text-kategori-bla-foreground' },
+  Smørgul: { navn: 'Smørgul', className: 'bg-kategori-gul text-kategori-gul-foreground' },
+  Lilla: { navn: 'Lilla', className: 'bg-kategori-lilla text-kategori-lilla-foreground' },
+  Sjøglass: { navn: 'Sjøglass', className: 'bg-kategori-sjoglass text-kategori-sjoglass-foreground' },
+  Lavendel: { navn: 'Lavendel', className: 'bg-kategori-lavendel text-kategori-lavendel-foreground' },
 }
+
+export type { KategoriFarge }

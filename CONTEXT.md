@@ -11,7 +11,7 @@ A saved description of a dish: ingredienser, steps, and the number of portions i
 _Avoid_: Rett, matrett
 
 **Kategori**:
-A label for grouping oppskrifter, e.g. "Vegetar" or "Hverdagsmiddag". An oppskrift can have several.
+A label for grouping oppskrifter, e.g. "Vegetar" or "Hverdagsmiddag". An oppskrift can have several. Each kategori has its own farge from a fixed palette of eight, used on oppskrift cards and in the ukesmeny; no two kategorier share a farge. The household sets up its own kategorier. Deleting one only removes the label from its oppskrifter.
 _Avoid_: Tag, avdeling
 
 **Ingrediens**:

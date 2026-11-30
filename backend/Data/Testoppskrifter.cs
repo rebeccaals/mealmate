@@ -150,7 +150,9 @@ public static class Testoppskrifter
                 {
                     if (!kategorier.TryGetValue(navn.ToLowerInvariant(), out var kategori))
                     {
-                        kategori = new Kategori { Navn = navn };
+                        // First free colour; if all eight are taken, reuse the first
+                        var farge = KategoriFarger.FørsteLedige(kategorier.Values.Select(k => k.Farge)) ?? KategoriFarge.Grønnteal;
+                        kategori = new Kategori { Navn = navn, Farge = farge };
                         kategorier[navn.ToLowerInvariant()] = kategori;
                     }
                     return kategori;

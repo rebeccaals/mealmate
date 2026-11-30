@@ -17,7 +17,7 @@ public class KategorierController(AppDbContext db) : ControllerBase
     {
         var kategorier = await db.Kategorier
             .OrderBy(k => k.Navn)
-            .Select(k => new KategoriDto(k.Id, k.Navn))
+            .Select(k => new KategoriListeDto(k.Id, k.Navn, k.Farge, k.Oppskrifter.Count))
             .ToListAsync();
 
         return Ok(kategorier);
@@ -26,11 +26,29 @@ public class KategorierController(AppDbContext db) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateKategori([FromBody] KategoriRequest request)
     {
-        var kategori = new Kategori { Navn = request.Navn.Trim() };
+        var brukte = await db.Kategorier.Select(k => k.Farge).ToListAsync();
+
+        KategoriFarge farge;
+        if (request.Farge is { } valgt)
+        {
+            if (brukte.Contains(valgt))
+                return Conflict("Fargen brukes allerede av en annen kategori.");
+            farge = valgt;
+        }
+        else if (KategoriFarger.FørsteLedige(brukte) is { } ledig)
+        {
+            farge = ledig;
+        }
+        else
+        {
+            return Conflict("Alle fargene er i bruk. Slett en kategori for å lage en ny.");
+        }
+
+        var kategori = new Kategori { Navn = request.Navn.Trim(), Farge = farge };
         db.Kategorier.Add(kategori);
         await db.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetKategorier), new KategoriDto(kategori.Id, kategori.Navn));
+        return CreatedAtAction(nameof(GetKategorier), new KategoriListeDto(kategori.Id, kategori.Navn, kategori.Farge, 0));
     }
 
     [HttpPut("{id:guid}")]
@@ -40,12 +58,22 @@ public class KategorierController(AppDbContext db) : ControllerBase
         if (kategori is null)
             return NotFound();
 
+        if (request.Farge is { } farge && farge != kategori.Farge)
+        {
+            if (await db.Kategorier.AnyAsync(k => k.Id != id && k.Farge == farge))
+                return Conflict("Fargen brukes allerede av en annen kategori.");
+            kategori.Farge = farge;
+        }
+
         kategori.Navn = request.Navn.Trim();
         await db.SaveChangesAsync();
 
-        return Ok(new KategoriDto(kategori.Id, kategori.Navn));
+        var antall = await db.Oppskrifter.CountAsync(o => o.Kategorier.Any(k => k.Id == id));
+        return Ok(new KategoriListeDto(kategori.Id, kategori.Navn, kategori.Farge, antall));
     }
 
+    // Deleting a kategori in use only removes the label from those oppskrifter — the oppskrifter
+    // themselves are kept. The frontend asks for confirmation first, showing how many are affected.
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteKategori(Guid id)
     {
@@ -56,9 +84,7 @@ public class KategorierController(AppDbContext db) : ControllerBase
         if (kategori is null)
             return NotFound();
 
-        if (kategori.Oppskrifter.Count > 0)
-            return Conflict("Kategorien brukes av én eller flere oppskrifter.");
-
+        kategori.Oppskrifter.Clear();
         db.Kategorier.Remove(kategori);
         await db.SaveChangesAsync();
 
