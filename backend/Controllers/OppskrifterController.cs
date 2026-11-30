@@ -12,7 +12,7 @@ namespace Mealmate.Api.Controllers;
 [ApiController]
 [Route("api/oppskrifter")]
 [Authorize]
-public class OppskrifterController(AppDbContext db) : ControllerBase
+public class OppskrifterController(AppDbContext db, HandlelisteService handleliste) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetOppskrifter()
@@ -102,6 +102,9 @@ public class OppskrifterController(AppDbContext db) : ControllerBase
 
         await db.SaveChangesAsync();
 
+        // Måltider in the handleliste that use this oppskrift need their varer recalculated
+        await handleliste.SynkMåltiderAsync(await MåltiderIHandlelistenMed(id));
+
         return Ok(ToDetailDto(oppskrift));
     }
 
@@ -112,6 +115,8 @@ public class OppskrifterController(AppDbContext db) : ControllerBase
         if (oppskrift is null)
             return NotFound();
 
+        var påvirkedeMåltider = await MåltiderIHandlelistenMed(id);
+
         db.Oppskrifter.Remove(oppskrift);
         await db.SaveChangesAsync();
 
@@ -120,8 +125,18 @@ public class OppskrifterController(AppDbContext db) : ControllerBase
             .Where(m => m.Notat == null && !m.Oppskrifter.Any())
             .ExecuteDeleteAsync();
 
+        // The remaining måltider lost this oppskrift's varer; deleted måltider took their kilder with them
+        await handleliste.SynkMåltiderAsync(påvirkedeMåltider);
+        await handleliste.RyddTommeVarerAsync();
+
         return NoContent();
     }
+
+    private Task<List<Guid>> MåltiderIHandlelistenMed(Guid oppskriftId) =>
+        db.Måltider
+            .Where(m => m.IHandlelisten && m.Oppskrifter.Any(o => o.Id == oppskriftId))
+            .Select(m => m.Id)
+            .ToListAsync();
 
     // Looks up each butikkvare by name (ignoring case) and creates the ones that don't exist yet.
     // The new butikkvarer are tracked by the DbContext and saved together with the oppskrift.

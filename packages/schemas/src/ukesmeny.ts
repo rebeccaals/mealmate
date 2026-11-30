@@ -29,6 +29,8 @@ export const MåltidResponseSchema = z.object({
   måltidstype: MåltidstypeSchema,
   porsjoner: z.number(),
   notat: z.string().nullable(),
+  /** Added to the handleliste — the list follows changes to it */
+  iHandlelisten: z.boolean(),
   oppskrifter: z.array(z.object({
     id: z.string().uuid(),
     tittel: z.string(),

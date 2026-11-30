@@ -1,0 +1,85 @@
+import type { Avdeling, Handleliste, LeggTilVareRequest } from '@mealmate/schemas'
+import { baseApi } from '@/features/api/baseApi'
+
+// Every mutation returns the whole handleliste, which is written straight into the cache
+// (no extra GET). The ukesmeny is refetched when måltider are added/removed, since their
+// "in the handleliste" mark changes.
+const oppdaterCache = {
+  async onQueryStarted(_arg: unknown, { dispatch, queryFulfilled }: { dispatch: (a: unknown) => unknown; queryFulfilled: Promise<{ data: Handleliste }> }) {
+    try {
+      const { data } = await queryFulfilled
+      dispatch(handlelisteApi.util.upsertQueryData('getHandleliste', undefined, data))
+    } catch {
+      // The error is shown by the component that triggered the mutation
+    }
+  },
+}
+
+export const handlelisteApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getHandleliste: builder.query<Handleliste, void>({
+      query: () => 'handleliste',
+      providesTags: ['Handleliste'],
+    }),
+    leggTilMåltider: builder.mutation<Handleliste, string[]>({
+      query: (måltidIder) => ({ url: 'handleliste/maltider', method: 'POST', body: { måltidIder } }),
+      invalidatesTags: ['Ukesmeny'],
+      ...oppdaterCache,
+    }),
+    fjernMåltid: builder.mutation<Handleliste, string>({
+      query: (måltidId) => ({ url: `handleliste/maltider/${måltidId}`, method: 'DELETE' }),
+      invalidatesTags: ['Ukesmeny'],
+      ...oppdaterCache,
+    }),
+    leggTilOppskrift: builder.mutation<Handleliste, { oppskriftId: string; porsjoner: number }>({
+      query: (body) => ({ url: 'handleliste/oppskrift', method: 'POST', body }),
+      ...oppdaterCache,
+    }),
+    leggTilVare: builder.mutation<Handleliste, LeggTilVareRequest>({
+      query: (body) => ({ url: 'handleliste/varer', method: 'POST', body }),
+      // May have created a new butikkvare
+      invalidatesTags: ['Butikkvare'],
+      ...oppdaterCache,
+    }),
+    kryssAv: builder.mutation<Handleliste, { id: string; avkrysset: boolean; kjøptMengde: string | null }>({
+      query: ({ id, ...body }) => ({ url: `handleliste/varer/${id}`, method: 'PATCH', body }),
+      // Tick immediately; the server's answer replaces it, and a failure rolls it back
+      async onQueryStarted({ id, avkrysset }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(handlelisteApi.util.updateQueryData('getHandleliste', undefined, (liste) => {
+          const vare = liste.varer.find((v) => v.id === id)
+          if (vare) vare.avkrysset = avkrysset
+        }))
+        try {
+          const { data } = await queryFulfilled
+          dispatch(handlelisteApi.util.upsertQueryData('getHandleliste', undefined, data))
+        } catch {
+          patch.undo()
+        }
+      },
+    }),
+    fjernVare: builder.mutation<Handleliste, string>({
+      query: (id) => ({ url: `handleliste/varer/${id}`, method: 'DELETE' }),
+      ...oppdaterCache,
+    }),
+    fjernAvkryssede: builder.mutation<Handleliste, void>({
+      query: () => ({ url: 'handleliste/fjern-avkryssede', method: 'POST' }),
+      ...oppdaterCache,
+    }),
+    setAvdelingsrekkefølge: builder.mutation<Handleliste, Avdeling[]>({
+      query: (body) => ({ url: 'handleliste/avdelingsrekkefolge', method: 'PUT', body }),
+      ...oppdaterCache,
+    }),
+  }),
+})
+
+export const {
+  useGetHandlelisteQuery,
+  useLeggTilMåltiderMutation,
+  useFjernMåltidMutation,
+  useLeggTilOppskriftMutation,
+  useLeggTilVareMutation,
+  useKryssAvMutation,
+  useFjernVareMutation,
+  useFjernAvkryssedeMutation,
+  useSetAvdelingsrekkefølgeMutation,
+} = handlelisteApi

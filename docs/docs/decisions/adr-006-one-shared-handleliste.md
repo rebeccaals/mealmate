@@ -33,3 +33,11 @@ Other clients see changes by polling every 5 seconds while the handleliste is op
 
 - The list can change while someone is in the store (only for varer not yet avkrysset). This is surprising unless you know it's deliberate.
 - Summing and subtracting needs unit conversion within a kind (g/kg, ml/dl/l); different kinds stay side by side.
+
+## Implementation notes (step 10)
+
+- A måltid has an `IHandlelisten` flag rather than "is in the list if it has kilder": after "fjern handlede varer" the kilder are gone, but the måltid must still count as added, or adding the week again would buy everything twice.
+- Kilder on avkryssede varer *are* recalculated; what's never touched is the vare's avkrysset state and `KjøptMengde` (the amount as displayed when ticked). The warning "trenger nå …" compares the two.
+- An oppskrift added directly is a one-off: its kilder are a snapshot, not synced when the oppskrift changes.
+- Removing a vare by hand also removes its måltid kilder; if that måltid changes later, the vare comes back.
+

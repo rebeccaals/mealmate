@@ -1,22 +1,14 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, Users } from 'lucide-react'
-import { STANDARD_PORSJONER, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
+import { AlertTriangle, ChevronLeft, ChevronRight, Plus, ShoppingCart, Users } from 'lucide-react'
+import { harAvvik, STANDARD_PORSJONER, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
 import { useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
+import { useGetHandlelisteQuery, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
+import { DAGNAVN } from '@/lib/dager'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import MåltidPanel from '@/components/ukesmeny/MåltidPanel'
 
 const DAGER: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const MÅLTIDSTYPER: Måltidstype[] = ['Frokost', 'Lunsj', 'Middag', 'Kvelds']
-
-const DAGNAVN: Record<DayOfWeek, string> = {
-  Monday: 'Mandag',
-  Tuesday: 'Tirsdag',
-  Wednesday: 'Onsdag',
-  Thursday: 'Torsdag',
-  Friday: 'Fredag',
-  Saturday: 'Lørdag',
-  Sunday: 'Søndag',
-}
 
 function getMandagIUken(dato: Date): Date {
   const d = new Date(dato)
@@ -41,9 +33,11 @@ function formatUkeLabel(mandag: Date): string {
   return `${mandag.toLocaleDateString('nb-NO', opts)} – ${søndag.toLocaleDateString('nb-NO', opts)}`
 }
 
-// What a filled måltid shows in the grid: first oppskrift (+ how many more), or the notat
-function MåltidInnhold({ måltid }: { måltid: MåltidResponse }) {
+// What a filled måltid shows in the grid: first oppskrift (+ how many more), or the notat,
+// and whether it's in the handleliste (⚠ if something already bought no longer matches)
+function MåltidInnhold({ måltid, avvik }: { måltid: MåltidResponse; avvik: boolean }) {
   const [første, ...resten] = måltid.oppskrifter
+  const visPorsjoner = første && måltid.porsjoner !== STANDARD_PORSJONER
   return (
     <span className="block leading-tight">
       {første ? (
@@ -51,10 +45,16 @@ function MåltidInnhold({ måltid }: { måltid: MåltidResponse }) {
       ) : (
         <span className="line-clamp-2 italic text-muted-foreground">{måltid.notat}</span>
       )}
-      {(resten.length > 0 || (første && måltid.porsjoner !== STANDARD_PORSJONER)) && (
+      {(resten.length > 0 || visPorsjoner || måltid.iHandlelisten) && (
         <span className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
           {resten.length > 0 && <span>+{resten.length}</span>}
-          {første && måltid.porsjoner !== STANDARD_PORSJONER && (
+          {måltid.iHandlelisten && (
+            <span className={`flex items-center ${avvik ? 'text-amber-600 dark:text-amber-400' : ''}`} title={avvik ? 'Noe som er kjøpt stemmer ikke lenger' : 'I handlelisten'}>
+              <ShoppingCart size={9} />
+              {avvik && <AlertTriangle size={9} />}
+            </span>
+          )}
+          {visPorsjoner && (
             <span className="flex items-center gap-0.5">
               <Users size={9} />
               {måltid.porsjoner}
@@ -71,10 +71,28 @@ type ValgtMåltid = { dag: DayOfWeek; måltidstype: Måltidstype }
 export default function UkesmenyPage() {
   const [ukeMandag, setUkeMandag] = useState(() => getMandagIUken(new Date()))
   const [valgt, setValgt] = useState<ValgtMåltid | null>(null)
+  // Days picked by tapping their headers; none picked = the whole week
+  const [valgteDager, setValgteDager] = useState<DayOfWeek[]>([])
 
   const ukestart = formatUkestart(ukeMandag)
   const { data: ukesmeny, isLoading } = useGetUkesmenyQuery(ukestart)
   const { data: oppskrifter = [] } = useGetOppskrifterQuery()
+  const { data: handleliste } = useGetHandlelisteQuery()
+  const [leggTilMåltider, { isLoading: leggerTil }] = useLeggTilMåltiderMutation()
+
+  // Måltider with an avkrysset vare whose need has changed since it was bought
+  const måltiderMedAvvik = useMemo(() => {
+    const ider = new Set<string>()
+    handleliste?.varer.filter(harAvvik).forEach((v) => v.kilder.forEach((k) => k.måltidId && ider.add(k.måltidId)))
+    return ider
+  }, [handleliste])
+
+  // What "Legg i handlelisten" would add: måltider in the chosen days that have oppskrifter and aren't added yet
+  const åLeggeTil = (ukesmeny?.måltider ?? []).filter((m) =>
+    (valgteDager.length === 0 || valgteDager.includes(m.dag)) && m.oppskrifter.length > 0 && !m.iHandlelisten)
+
+  const toggleDag = (dag: DayOfWeek) =>
+    setValgteDager((d) => (d.includes(dag) ? d.filter((x) => x !== dag) : [...d, dag]))
 
   const måltidMap = useMemo(() => {
     const map = new Map<string, MåltidResponse>()
@@ -86,8 +104,15 @@ export default function UkesmenyPage() {
     ? måltidMap.get(`${valgt.dag}-${valgt.måltidstype}`)
     : undefined
 
-  const flyttUke = (dager: number) =>
+  const flyttUke = (dager: number) => {
     setUkeMandag((d) => { const n = new Date(d); n.setDate(n.getDate() + dager); return n })
+    setValgteDager([])
+  }
+
+  const handleLeggTil = async () => {
+    await leggTilMåltider(åLeggeTil.map((m) => m.id)).unwrap()
+    setValgteDager([])
+  }
 
   return (
     <div className="space-y-4">
@@ -120,8 +145,17 @@ export default function UkesmenyPage() {
               <tr>
                 <th className="w-16" />
                 {DAGER.map((dag) => (
-                  <th key={dag} className="text-center font-medium text-muted-foreground pb-2 px-1">
-                    {DAGNAVN[dag].slice(0, 3)}
+                  <th key={dag} className="pb-2 px-0.5">
+                    <button
+                      onClick={() => toggleDag(dag)}
+                      aria-pressed={valgteDager.includes(dag)}
+                      title="Velg dagen for handlelisten"
+                      className={`w-full rounded-md py-0.5 font-medium transition-colors ${
+                        valgteDager.includes(dag) ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent'
+                      }`}
+                    >
+                      {DAGNAVN[dag].slice(0, 3)}
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -148,7 +182,7 @@ export default function UkesmenyPage() {
                           }`}
                         >
                           {måltid ? (
-                            <MåltidInnhold måltid={måltid} />
+                            <MåltidInnhold måltid={måltid} avvik={måltiderMedAvvik.has(måltid.id)} />
                           ) : (
                             <Plus size={12} className="text-muted-foreground m-auto" />
                           )}
@@ -160,6 +194,25 @@ export default function UkesmenyPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Legg i handlelisten: the whole week, or the days picked above */}
+      {!isLoading && (
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleLeggTil}
+            disabled={leggerTil || åLeggeTil.length === 0}
+            className="flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+          >
+            <ShoppingCart size={14} />
+            {valgteDager.length === 0
+              ? 'Legg uken i handlelisten'
+              : `Legg ${valgteDager.length === 1 ? DAGNAVN[valgteDager[0]].toLowerCase() : `${valgteDager.length} dager`} i handlelisten`}
+          </button>
+          <span className="text-xs text-muted-foreground">
+            {åLeggeTil.length === 0 ? 'Alt er lagt til' : `${åLeggeTil.length} ${åLeggeTil.length === 1 ? 'måltid' : 'måltider'}`}
+          </span>
         </div>
       )}
 

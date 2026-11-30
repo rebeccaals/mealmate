@@ -106,6 +106,20 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.AvdelingPosisjon", b =>
+                {
+                    b.Property<string>("Avdeling")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("Posisjon")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Avdeling");
+
+                    b.ToTable("AvdelingPosisjoner");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Butikkvare", b =>
                 {
                     b.Property<Guid>("Id")
@@ -177,6 +191,52 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("Kategorier");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.Kilde", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Enhet")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("LagtTilAvId")
+                        .HasColumnType("text");
+
+                    b.Property<decimal?>("Mengde")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid?>("MåltidId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("Opprettet")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OppskriftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("VareId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LagtTilAvId");
+
+                    b.HasIndex("MåltidId");
+
+                    b.HasIndex("OppskriftId");
+
+                    b.HasIndex("VareId");
+
+                    b.ToTable("Kilder");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Måltid", b =>
                 {
                     b.Property<Guid>("Id")
@@ -185,6 +245,9 @@ namespace Mealmate.Api.Migrations
 
                     b.Property<int>("Dag")
                         .HasColumnType("integer");
+
+                    b.Property<bool>("IHandlelisten")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Måltidstype")
                         .HasColumnType("integer");
@@ -259,6 +322,41 @@ namespace Mealmate.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Ukesmenyer");
+                });
+
+            modelBuilder.Entity("Mealmate.Api.Models.Vare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Avkrysset")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("AvkryssetAvId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("AvkryssetTidspunkt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ButikkvareId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("KjøptMengde")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("Opprettet")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AvkryssetAvId");
+
+                    b.HasIndex("ButikkvareId")
+                        .IsUnique();
+
+                    b.ToTable("Varer");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -442,6 +540,38 @@ namespace Mealmate.Api.Migrations
                     b.Navigation("Oppskrift");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.Kilde", b =>
+                {
+                    b.HasOne("Mealmate.Api.Models.AppUser", "LagtTilAv")
+                        .WithMany()
+                        .HasForeignKey("LagtTilAvId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Mealmate.Api.Models.Måltid", "Måltid")
+                        .WithMany()
+                        .HasForeignKey("MåltidId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Mealmate.Api.Models.Oppskrift", "Oppskrift")
+                        .WithMany()
+                        .HasForeignKey("OppskriftId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Mealmate.Api.Models.Vare", "Vare")
+                        .WithMany("Kilder")
+                        .HasForeignKey("VareId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("LagtTilAv");
+
+                    b.Navigation("Måltid");
+
+                    b.Navigation("Oppskrift");
+
+                    b.Navigation("Vare");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Måltid", b =>
                 {
                     b.HasOne("Mealmate.Api.Models.Ukesmeny", "Ukesmeny")
@@ -462,6 +592,24 @@ namespace Mealmate.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("OpprettetAv");
+                });
+
+            modelBuilder.Entity("Mealmate.Api.Models.Vare", b =>
+                {
+                    b.HasOne("Mealmate.Api.Models.AppUser", "AvkryssetAv")
+                        .WithMany()
+                        .HasForeignKey("AvkryssetAvId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Mealmate.Api.Models.Butikkvare", "Butikkvare")
+                        .WithMany()
+                        .HasForeignKey("ButikkvareId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AvkryssetAv");
+
+                    b.Navigation("Butikkvare");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -543,6 +691,11 @@ namespace Mealmate.Api.Migrations
             modelBuilder.Entity("Mealmate.Api.Models.Ukesmeny", b =>
                 {
                     b.Navigation("Måltider");
+                });
+
+            modelBuilder.Entity("Mealmate.Api.Models.Vare", b =>
+                {
+                    b.Navigation("Kilder");
                 });
 #pragma warning restore 612, 618
         }

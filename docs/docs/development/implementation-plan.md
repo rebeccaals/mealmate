@@ -306,7 +306,20 @@ From here on, every model change is a normal EF Core migration — never recreat
 
 **Done when:** writing an oppskrift with 10 ingredients is one paste or ten quick lines, with no dropdowns.
 
-## Step 10 — Handleliste
+## Step 10 — Handleliste ✅ Done
+
+**Decisions made:**
+- No `Handleliste` table — one list means it's just the `Vare` rows; one vare per butikkvare
+- `Måltid.IHandlelisten` flag so a måltid isn't added twice, even after "fjern handlede varer" removed its kilder
+- Avkrysset stores `KjøptMengde` as the displayed string ("500 g"); the warning compares it with the current sum. Kilder keep updating, the vare doesn't
+- Kilder are summed per butikkvare + enhet on the server; converting g/kg, ml/dl/l and ts/ss happens when displaying (`summerMengder`), so the logic lives in one tested place
+- Oppskrift added directly = one-off snapshot, not synced (as decided in the grilling)
+- Every handleliste endpoint returns the whole list; the frontend writes it into the cache. Ticking is optimistic
+- Polling 5 s on the handleliste page only, paused when the tab is hidden
+- Days are selected by tapping the day headers in the ukesmeny; with none selected the button adds the whole week
+- Avdeling order edited with up/down arrows on the handleliste page
+- The sync logic was tested end-to-end (20 scenarios: doubling, scaling, avkrysset kept, oppskrift edit/delete, merge, fjern handlede, avdeling order) against a throwaway backend + Postgres
+
 
 One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 

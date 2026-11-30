@@ -13,6 +13,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Ukesmeny> Ukesmenyer => Set<Ukesmeny>();
     public DbSet<Måltid> Måltider => Set<Måltid>();
     public DbSet<Butikkvare> Butikkvarer => Set<Butikkvare>();
+    public DbSet<Vare> Varer => Set<Vare>();
+    public DbSet<Kilde> Kilder => Set<Kilde>();
+    public DbSet<AvdelingPosisjon> AvdelingPosisjoner => Set<AvdelingPosisjon>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,6 +39,32 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             i.Property(x => x.Merknad).HasMaxLength(200);
             // A butikkvare that is used in an oppskrift can't be deleted (merge it instead)
             i.HasOne(x => x.Butikkvare).WithMany(b => b.Ingredienser).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ── Handleliste ──
+        builder.Entity<Vare>(v =>
+        {
+            v.HasIndex(x => x.ButikkvareId).IsUnique();
+            v.Property(x => x.KjøptMengde).HasMaxLength(100);
+            // Deleting a butikkvare takes its vare off the list
+            v.HasOne(x => x.Butikkvare).WithMany().OnDelete(DeleteBehavior.Cascade);
+            v.HasOne(x => x.AvkryssetAv).WithMany().OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Kilde>(k =>
+        {
+            k.Property(x => x.Type).HasConversion<string>().HasMaxLength(20);
+            k.Property(x => x.Enhet).HasConversion<string>().HasMaxLength(10);
+            k.HasOne(x => x.Vare).WithMany(v => v.Kilder).OnDelete(DeleteBehavior.Cascade);
+            k.HasOne(x => x.Måltid).WithMany().OnDelete(DeleteBehavior.Cascade);
+            k.HasOne(x => x.Oppskrift).WithMany().OnDelete(DeleteBehavior.SetNull);
+            k.HasOne(x => x.LagtTilAv).WithMany().OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<AvdelingPosisjon>(a =>
+        {
+            a.HasKey(x => x.Avdeling);
+            a.Property(x => x.Avdeling).HasConversion<string>().HasMaxLength(30);
         });
 
         // One måltid per dag + måltidstype in an ukesmeny

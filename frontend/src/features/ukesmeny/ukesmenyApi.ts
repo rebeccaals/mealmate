@@ -17,7 +17,8 @@ export const ukesmenyApi = baseApi.injectEndpoints({
         method: 'PUT',
         body,
       }),
-      invalidatesTags: ['Ukesmeny'],
+      // A måltid in the handleliste updates the list when it changes
+      invalidatesTags: ['Ukesmeny', 'Handleliste'],
     }),
   }),
 })

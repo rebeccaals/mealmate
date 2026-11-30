@@ -10,6 +10,7 @@ public record MåltidDto(
     Måltidstype Måltidstype,
     int Porsjoner,
     string? Notat,
+    bool IHandlelisten,
     List<MåltidOppskriftDto> Oppskrifter);
 
 public record MåltidOppskriftDto(Guid Id, string Tittel);

@@ -108,6 +108,25 @@ public class ButikkvarerController(AppDbContext db) : ControllerBase
             .Where(i => i.ButikkvareId == id)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.ButikkvareId, mål.Id));
 
+        // On the handleliste: move the duplicate's kilder onto the target's vare (or just repoint the
+        // vare if the target isn't on the list), so nothing that was needed disappears
+        var kildeVare = await db.Varer.FirstOrDefaultAsync(v => v.ButikkvareId == id);
+        if (kildeVare is not null)
+        {
+            var målVare = await db.Varer.FirstOrDefaultAsync(v => v.ButikkvareId == mål.Id);
+            if (målVare is null)
+            {
+                kildeVare.ButikkvareId = mål.Id;
+            }
+            else
+            {
+                await db.Kilder.Where(k => k.VareId == kildeVare.Id)
+                    .ExecuteUpdateAsync(s => s.SetProperty(k => k.VareId, målVare.Id));
+                db.Varer.Remove(kildeVare);
+            }
+            await db.SaveChangesAsync();
+        }
+
         db.Butikkvarer.Remove(kilde);
         await db.SaveChangesAsync();
 

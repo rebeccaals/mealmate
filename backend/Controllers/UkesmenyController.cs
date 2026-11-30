@@ -1,6 +1,7 @@
 using Mealmate.Api.Data;
 using Mealmate.Api.DTOs;
 using Mealmate.Api.Models;
+using Mealmate.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace Mealmate.Api.Controllers;
 [ApiController]
 [Route("api/ukesmeny")]
 [Authorize]
-public class UkesmenyController(AppDbContext db) : ControllerBase
+public class UkesmenyController(AppDbContext db, HandlelisteService handleliste) : ControllerBase
 {
     private const string UgyldigUkestart = "ukestart må være en mandag på formatet YYYY-MM-DD.";
 
@@ -62,8 +63,10 @@ public class UkesmenyController(AppDbContext db) : ControllerBase
         {
             if (måltid is not null)
             {
+                // Its kilder go with it (cascade); varer left with nothing are removed
                 db.Måltider.Remove(måltid);
                 await db.SaveChangesAsync();
+                await handleliste.RyddTommeVarerAsync();
             }
             return NoContent();
         }
@@ -86,6 +89,9 @@ public class UkesmenyController(AppDbContext db) : ControllerBase
 
         await db.SaveChangesAsync();
 
+        // If the måltid is in the handleliste, the list follows the change (ADR-006)
+        await handleliste.SynkMåltiderAsync([måltid.Id]);
+
         return Ok(ToDto(måltid));
     }
 
@@ -95,6 +101,7 @@ public class UkesmenyController(AppDbContext db) : ControllerBase
         m.Måltidstype,
         m.Porsjoner,
         m.Notat,
+        m.IHandlelisten,
         m.Oppskrifter
             .OrderBy(o => o.Tittel)
             .Select(o => new MåltidOppskriftDto(o.Id, o.Tittel))

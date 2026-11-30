@@ -131,6 +131,27 @@ The butikkvare register:
 
 ---
 
+### `Controllers/HandlelisteController.cs`
+
+The one shared handleliste (ADR-006). Every endpoint returns the **whole list**, so the frontend just replaces its copy:
+- `GET /api/handleliste` — all varer with their kilder (described ready to show: dag, måltidstype, ukestart, oppskrift tittel, who added it) and the avdeling order
+- `POST /api/handleliste/maltider` `{ måltidIder }` — add måltider (whole week / chosen days / one måltid); ones already added are skipped
+- `DELETE /api/handleliste/maltider/{id}` — take a måltid out of the list
+- `POST /api/handleliste/oppskrift` `{ oppskriftId, porsjoner }` — one-off top-up from an oppskrift
+- `POST /api/handleliste/varer` — add a vare by hand (butikkvare by name, created if new)
+- `PATCH /api/handleliste/varer/{id}` `{ avkrysset, kjøptMengde }` — check/uncheck; records who and when
+- `DELETE /api/handleliste/varer/{id}` — remove a vare
+- `POST /api/handleliste/fjern-avkryssede` — "Fjern handlede varer"
+- `PUT /api/handleliste/avdelingsrekkefolge` — the order of avdelinger
+
+---
+
+### `Services/HandlelisteService.cs`
+
+The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
+
+---
+
 ### `Services/ButikkvareNavn.cs`
 
 The name rules for butikkvarer, shared by both controllers: `Pent` ("  smør  usaltet " → "Smør usaltet", how names are stored) and `Normalisert` (lowercase, what names are compared by). They mirror `normaliserNavn` / `storForbokstav` in `packages/schemas/src/ingrediens.ts`, so the frontend and backend agree on when two names are "the same".
@@ -181,6 +202,17 @@ Also defines the `Enhet` enum (g, kg, ml, dl, l, ts, ss, stk, fedd, pakke, boks,
 ### `Models/Butikkvare.cs`
 
 Something you buy, without an amount: `Navn` (unique ignoring case) and `Avdeling` — where in the store it is. Shared by all oppskrifter, and later the handleliste. Also defines the `Avdeling` enum; stored as text in the database.
+
+---
+
+### `Models/Handleliste.cs`
+
+There's no `Handleliste` table — there's only one list, so it *is* all the `Vare` rows:
+- **`Vare`** — a butikkvare on the list (at most one per butikkvare). Its amount isn't stored; it's the sum of its kilder. `Avkrysset`, `KjøptMengde` (the amount as shown when checked, e.g. "500 g"), `AvkryssetAv` and `AvkryssetTidspunkt`.
+- **`Kilde`** — why the vare is there and how much this reason needs: `Type` (Måltid, Oppskrift or Manuell), the `MåltidId`/`OppskriftId` it came from, `Mengde`/`Enhet`, and who added it. Måltid kilder are deleted with their måltid; oppskrift kilder survive the oppskrift being deleted.
+- **`AvdelingPosisjon`** — the household's order of avdelinger.
+
+`Måltid.IHandlelisten` (in `Ukesmeny.cs`) marks a måltid as added; it stays set after "fjern handlede varer" so the same måltid isn't added twice.
 
 ---
 
@@ -315,6 +347,12 @@ The bottom nav is styled for mobile — this is what makes the app feel like an 
 
 ---
 
+### `features/handleliste/handlelisteApi.ts`
+
+RTK Query endpoints for the handleliste. Since every mutation returns the whole list, `oppdaterCache` writes the answer straight into the `getHandleliste` cache instead of refetching. Checking a vare is *optimistic*: the tick appears immediately and is rolled back if the request fails. Adding/removing måltider also invalidates `Ukesmeny` (their 🛒 mark changes); saving a måltid, editing an oppskrift and changing butikkvarer invalidate `Handleliste`.
+
+---
+
 ### `features/ukesmeny/ukesmenyApi.ts`
 
 RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's måltider) and `useSaveMåltidMutation` (save a whole måltid — porsjoner, notat and oppskrifter; returns `null` if the måltid became empty and was removed). Both use the `Ukesmeny` cache tag, so the grid refetches after every save.
@@ -325,7 +363,9 @@ RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's mål
 
 The weekly meal planner. Shows a 7-column (man–søn) × 4-row (Frokost/Lunsj/Middag/Kvelds) grid for the current week. Prev/next buttons navigate between weeks.
 
-Each filled måltid shows (via the small `MåltidInnhold` component) its first oppskrift, "+N" if there are more, and the porsjoner if they differ from 2 — or the notat in italics if there are no oppskrifter. Tapping a måltid opens `MåltidPanel`.
+Each filled måltid shows (via the small `MåltidInnhold` component) its first oppskrift, "+N" if there are more, 🛒 if it's in the handleliste (with ⚠ if something already bought no longer matches), and the porsjoner if they differ from 2 — or the notat in italics if there are no oppskrifter. Tapping a måltid opens `MåltidPanel`.
+
+Tapping day headers selects days; the button below the grid then says "Legg tirsdag i handlelisten" / "Legg 3 dager i handlelisten" (or "Legg uken…" with none selected) and adds those måltider that have oppskrifter and aren't added yet.
 
 The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian for display. Week state is local (not in Redux) — navigating away and back resets to the current week.
 
@@ -338,6 +378,7 @@ The panel at the bottom of the ukesmeny for editing one måltid. There is no sav
 - a − / + stepper for porsjoner
 - a notat field, saved when you leave it or press Enter
 - a search field to add oppskrifter (already chosen ones are hidden)
+- "Legg i handlelisten" / "I handlelisten · Fjern fra handlelisten"
 - "Tøm måltid" to clear everything
 
 Every action sends the whole måltid to `PUT …/maltider/{dag}/{maltidstype}` (built by the `lagre` helper from the current state plus the change). The page gives it a `key` per måltid so its local state (search text, notat being typed) resets when you tap a different måltid.
@@ -375,7 +416,7 @@ The oppskrift list. Shows all oppskrifter as cards (tittel, beskrivelse snippet,
 
 ### `pages/OppskriftDetailPage.tsx`
 
-Full oppskrift view: tittel, beskrivelse, porsjoner, times, kategorier, ingrediensliste (mengde with decimal comma via `formatMengde`, "stk" left out, merknad in grey), and numbered steg ("Fremgangsmåte"). Has Rediger (navigates to `/oppskrifter/:id/rediger`) and Slett (with confirmation dialog) buttons.
+Full oppskrift view: tittel, beskrivelse, porsjoner, times, kategorier, a "Legg i handlelisten" bar with a porsjoner stepper (a one-off top-up, not kept in sync), ingrediensliste (mengde with decimal comma via `formatMengde`, "stk" left out, merknad in grey), and numbered steg ("Fremgangsmåte"). Has Rediger (navigates to `/oppskrifter/:id/rediger`) and Slett (with confirmation dialog) buttons.
 
 ---
 
@@ -419,7 +460,25 @@ On submit it calls the `login` mutation from `authApi`. On success it dispatches
 
 ### `pages/HandlelistePage.tsx`
 
-Placeholder for the handleliste. Will be built in step 10 (see ADR-006).
+The handleliste. At the top `LeggTilVare`; then the unchecked varer grouped by avdeling in the household's order; at the bottom "Handlet (n)" with the avkryssede ones and "Fjern handlede varer". The list icon top right opens a small editor for the avdeling order (up/down arrows). Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
+
+---
+
+### `components/handleliste/VareRad.tsx`
+
+One vare: tap anywhere on the left to tick it (the current amount is saved as `kjøptMengde`). Avkryssede varer show what was bought and who ticked it; if the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger". The arrow shows the kilder ("Tirsdag middag (uke 48) — 400 g", "Lagt til av Nicolay") and "Fjern fra listen".
+
+---
+
+### `components/handleliste/LeggTilVare.tsx`
+
+The input at the top of the handleliste. Same one-line format as ingredienser ("melk", "2 l melk"), with the same match / "Ny vare" + avdeling / suggestions as `IngrediensLinje`.
+
+---
+
+### `lib/dager.ts`
+
+Norwegian day names for .NET's English `DayOfWeek` (`DAGNAVN`), and `ukenummer()` for the ISO week number shown on kilder.
 
 ---
 
@@ -477,6 +536,12 @@ The ingredient "brain", shared by every part of the frontend that deals with ing
 ### `packages/schemas/src/ingrediens.test.ts`
 
 Vitest tests for the parser — every format above, plus "formatting then parsing gives the same result". Run with `pnpm test` from the repo root; CI runs them on every push. This is where to add a case when the parser misreads something you typed.
+
+---
+
+### `packages/schemas/src/handleliste.ts`
+
+Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. Tested in `handleliste.test.ts`.
 
 ---
 

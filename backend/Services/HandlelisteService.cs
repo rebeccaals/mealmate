@@ -1,0 +1,139 @@
+using Mealmate.Api.Data;
+using Mealmate.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Mealmate.Api.Services;
+
+// Keeps the handleliste in step with måltider (ADR-006). Everything that changes what a måltid
+// needs — saving the måltid, editing or deleting an oppskrift in it — calls SynkMåltiderAsync.
+public class HandlelisteService(AppDbContext db)
+{
+    // Recalculates the kilder of every given måltid that is in the handleliste. Kilder on avkryssede
+    // varer are updated too (so the app can show "trenger nå …"), but the vare itself — its
+    // avkrysset state and KjøptMengde — is never touched. Ids of måltider that no longer exist are ignored.
+    public async Task SynkMåltiderAsync(IEnumerable<Guid> måltidIder)
+    {
+        var ider = måltidIder.Distinct().ToList();
+        if (ider.Count == 0) return;
+
+        var måltider = await db.Måltider
+            .Where(m => ider.Contains(m.Id) && m.IHandlelisten)
+            .Include(m => m.Oppskrifter).ThenInclude(o => o.Ingredienser)
+            .ToListAsync();
+        if (måltider.Count == 0) return;
+
+        var synkIder = måltider.Select(m => m.Id).ToList();
+        await db.Kilder.Where(k => k.MåltidId != null && synkIder.Contains(k.MåltidId.Value)).ExecuteDeleteAsync();
+
+        foreach (var måltid in måltider)
+        {
+            var behov = måltid.Oppskrifter.SelectMany(o => Skaler(o, måltid.Porsjoner));
+            foreach (var (butikkvareId, mengde, enhet) in SummerPerButikkvareOgEnhet(behov))
+            {
+                var vare = await FinnEllerOpprettVareAsync(butikkvareId);
+                db.Kilder.Add(new Kilde
+                {
+                    Vare = vare,
+                    Type = KildeType.Måltid,
+                    MåltidId = måltid.Id,
+                    Mengde = mengde,
+                    Enhet = enhet,
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
+        await RyddTommeVarerAsync();
+    }
+
+    // Puts måltider in the handleliste. Måltider that are already there are left alone, so adding a
+    // whole week twice doesn't double anything.
+    public async Task LeggTilMåltiderAsync(IEnumerable<Guid> måltidIder)
+    {
+        var ider = måltidIder.Distinct().ToList();
+        var nye = await db.Måltider.Where(m => ider.Contains(m.Id) && !m.IHandlelisten).ToListAsync();
+        foreach (var m in nye) m.IHandlelisten = true;
+        await db.SaveChangesAsync();
+        await SynkMåltiderAsync(nye.Select(m => m.Id));
+    }
+
+    // Takes a måltid out of the handleliste: its kilder go, and varer left with nothing are removed
+    // (unless avkrysset — those stay and show "trengs ikke lenger").
+    public async Task FjernMåltidAsync(Guid måltidId)
+    {
+        var måltid = await db.Måltider.FindAsync(måltidId);
+        if (måltid is null) return;
+
+        måltid.IHandlelisten = false;
+        await db.SaveChangesAsync();
+        await db.Kilder.Where(k => k.MåltidId == måltidId).ExecuteDeleteAsync();
+        await RyddTommeVarerAsync();
+    }
+
+    // A one-off top-up from an oppskrift, scaled to `porsjoner`. Not kept in sync afterwards.
+    public async Task LeggTilOppskriftAsync(Oppskrift oppskrift, int porsjoner, string userId)
+    {
+        foreach (var (butikkvareId, mengde, enhet) in SummerPerButikkvareOgEnhet(Skaler(oppskrift, porsjoner)))
+        {
+            var vare = await FinnEllerOpprettVareAsync(butikkvareId);
+            db.Kilder.Add(new Kilde
+            {
+                Vare = vare,
+                Type = KildeType.Oppskrift,
+                OppskriftId = oppskrift.Id,
+                Mengde = mengde,
+                Enhet = enhet,
+                LagtTilAvId = userId,
+            });
+        }
+        await db.SaveChangesAsync();
+    }
+
+    public async Task LeggTilManueltAsync(Guid butikkvareId, decimal? mengde, Enhet? enhet, string userId)
+    {
+        var vare = await FinnEllerOpprettVareAsync(butikkvareId);
+        db.Kilder.Add(new Kilde
+        {
+            Vare = vare,
+            Type = KildeType.Manuell,
+            Mengde = mengde,
+            Enhet = enhet,
+            LagtTilAvId = userId,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    // Removes varer that nothing needs any more. Avkryssede varer stay: they were bought.
+    public Task RyddTommeVarerAsync() =>
+        db.Varer.Where(v => !v.Avkrysset && !v.Kilder.Any()).ExecuteDeleteAsync();
+
+    // Looks in the change tracker first, so several kilder for the same new vare in one save share it
+    private async Task<Vare> FinnEllerOpprettVareAsync(Guid butikkvareId)
+    {
+        var vare = db.Varer.Local.FirstOrDefault(v => v.ButikkvareId == butikkvareId)
+            ?? await db.Varer.FirstOrDefaultAsync(v => v.ButikkvareId == butikkvareId);
+        if (vare is not null) return vare;
+
+        vare = new Vare { ButikkvareId = butikkvareId };
+        db.Varer.Add(vare);
+        return vare;
+    }
+
+    // Every ingrediens scaled from the oppskrift's porsjoner to `porsjoner`
+    private static IEnumerable<(Guid ButikkvareId, decimal? Mengde, Enhet? Enhet)> Skaler(Oppskrift oppskrift, int porsjoner)
+    {
+        var faktor = (decimal)porsjoner / Math.Max(oppskrift.Porsjoner, 1);
+        return oppskrift.Ingredienser.Select(i => (i.ButikkvareId, i.Mengde * faktor, i.Enhet));
+    }
+
+    // Same butikkvare + same enhet → one line. Different enheter stay apart here; converting g ↔ kg
+    // etc. is done when the list is displayed (packages/schemas/src/handleliste.ts).
+    private static IEnumerable<(Guid ButikkvareId, decimal? Mengde, Enhet? Enhet)> SummerPerButikkvareOgEnhet(
+        IEnumerable<(Guid ButikkvareId, decimal? Mengde, Enhet? Enhet)> linjer) =>
+        linjer
+            .GroupBy(l => (l.ButikkvareId, l.Enhet))
+            .Select(g => (
+                g.Key.ButikkvareId,
+                g.Any(l => l.Mengde is not null) ? Math.Round(g.Sum(l => l.Mengde ?? 0), 2) : (decimal?)null,
+                g.Key.Enhet));
+}

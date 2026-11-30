@@ -1,13 +1,18 @@
+import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ChevronLeft, Clock, Users, Pencil, Trash2 } from 'lucide-react'
+import { ChevronLeft, Clock, Users, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
 import { useGetOppskriftQuery, useDeleteOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { formatMengde } from '@mealmate/schemas'
+import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
 
 export default function OppskriftDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { data: oppskrift, isLoading } = useGetOppskriftQuery(id!)
   const [deleteOppskrift, { isLoading: isDeleting }] = useDeleteOppskriftMutation()
+  const [leggTilOppskrift, { isLoading: leggerTil, isSuccess: lagtTil, reset: nullstill }] = useLeggTilOppskriftMutation()
+  // null = the oppskrift's own porsjoner
+  const [porsjoner, setPorsjoner] = useState<number | null>(null)
 
   const handleDelete = async () => {
     if (!confirm('Slette denne oppskriften? Det kan ikke angres.')) return
@@ -86,6 +91,33 @@ export default function OppskriftDetailPage() {
           ))}
         </div>
       )}
+
+      {/* One-off: adds the ingredienser scaled to the chosen porsjoner; not kept in sync afterwards */}
+      <div className="flex items-center gap-2 rounded-md border px-3 py-2">
+        <button
+          onClick={() => { setPorsjoner(Math.max(1, (porsjoner ?? oppskrift.porsjoner) - 1)); nullstill() }}
+          aria-label="Færre porsjoner"
+          className="rounded-md border p-1 hover:bg-accent"
+        >
+          <Minus size={12} />
+        </button>
+        <span className="w-20 text-center text-sm tabular-nums">{porsjoner ?? oppskrift.porsjoner} porsjoner</span>
+        <button
+          onClick={() => { setPorsjoner(Math.min(50, (porsjoner ?? oppskrift.porsjoner) + 1)); nullstill() }}
+          aria-label="Flere porsjoner"
+          className="rounded-md border p-1 hover:bg-accent"
+        >
+          <Plus size={12} />
+        </button>
+        <button
+          onClick={() => leggTilOppskrift({ oppskriftId: oppskrift.id, porsjoner: porsjoner ?? oppskrift.porsjoner })}
+          disabled={leggerTil}
+          className="ml-auto flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+        >
+          {lagtTil ? <Check size={14} /> : <ShoppingCart size={14} />}
+          {lagtTil ? 'Lagt til' : 'Legg i handlelisten'}
+        </button>
+      </div>
 
       <div>
         <h2 className="font-semibold mb-3">Ingredienser</h2>

@@ -41,10 +41,23 @@ Ukesmeny
 Måltid
   id, dag (DayOfWeek), måltidstype (Frokost|Lunsj|Middag|Kvelds)
   porsjoner (default 2), notat? (max 200)
+  iHandlelisten (added to the handleliste; the list follows changes)
   ukesmenyId → Ukesmeny            unique (ukesmenyId, dag, måltidstype)
   oppskrifter[] ↔ Oppskrift (many-to-many, join table MåltidOppskrift)
+
+Vare                               (the handleliste = all Vare rows; there is only one list)
+  id, butikkvareId → Butikkvare    unique
+  avkrysset, kjøptMengde?, avkryssetAvId? → AppUser, avkryssetTidspunkt?
+  kilder[] → Kilde                 amount = sum of kilder, not stored
+
+Kilde
+  id, vareId → Vare
+  type (Måltid|Oppskrift|Manuell)
+  måltidId? → Måltid (cascade), oppskriftId? → Oppskrift (set null)
+  mengde?, enhet?, lagtTilAvId? → AppUser
+
+AvdelingPosisjon
+  avdeling (PK), posisjon
 ```
 
-## Planned changes
-
-- **Step 10:** one shared `Handleliste` with `Vare` and `Kilde` — see [ADR-006](../decisions/adr-006-one-shared-handleliste.md).
+See [ADR-006](../decisions/adr-006-one-shared-handleliste.md) for why the handleliste works this way.

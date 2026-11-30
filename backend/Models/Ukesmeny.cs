@@ -18,6 +18,10 @@ public class Måltid
     public int Porsjoner { get; set; } = StandardPorsjoner;
     public string? Notat { get; set; }
 
+    // Set when the måltid is added to the handleliste. While true, the handleliste follows changes to
+    // the måltid (ADR-006). Stays true after "fjern handlede varer", so the måltid isn't added twice.
+    public bool IHandlelisten { get; set; }
+
     public Guid UkesmenyId { get; set; }
     public Ukesmeny Ukesmeny { get; set; } = null!;
 

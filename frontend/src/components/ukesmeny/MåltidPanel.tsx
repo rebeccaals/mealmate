@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { X, Minus, Plus, Search } from 'lucide-react'
+import { X, Minus, Plus, Search, ShoppingCart } from 'lucide-react'
 import {
   STANDARD_PORSJONER,
   type DayOfWeek,
@@ -10,6 +10,7 @@ import {
   type SaveMåltidRequest,
 } from '@mealmate/schemas'
 import { useSaveMåltidMutation } from '@/features/ukesmeny/ukesmenyApi'
+import { useFjernMåltidMutation, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
 
 interface Props {
   ukestart: string
@@ -26,6 +27,8 @@ interface Props {
 export default function MåltidPanel({ ukestart, dag, dagnavn, måltidstype, måltid, alleOppskrifter, onClose }: Props) {
   const navigate = useNavigate()
   const [saveMåltid, { isLoading: isSaving }] = useSaveMåltidMutation()
+  const [leggTilMåltider, { isLoading: leggerTil }] = useLeggTilMåltiderMutation()
+  const [fjernMåltid, { isLoading: fjerner }] = useFjernMåltidMutation()
   const [søk, setSøk] = useState('')
   const [notat, setNotat] = useState(måltid?.notat ?? '')
 
@@ -169,6 +172,30 @@ export default function MåltidPanel({ ukestart, dag, dagnavn, måltidstype, må
           ))}
         </div>
       </div>
+
+      {/* Handleliste: while added, the list follows changes to this måltid */}
+      {måltid && valgte.length > 0 && (
+        måltid.iHandlelisten ? (
+          <div className="flex items-center justify-between rounded-md bg-secondary px-3 py-2 text-sm">
+            <span className="flex items-center gap-1.5"><ShoppingCart size={14} /> I handlelisten</span>
+            <button
+              onClick={() => fjernMåltid(måltid.id)}
+              disabled={fjerner}
+              className="text-xs text-muted-foreground hover:text-destructive hover:underline disabled:opacity-50"
+            >
+              Fjern fra handlelisten
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => leggTilMåltider([måltid.id])}
+            disabled={leggerTil}
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
+          >
+            <ShoppingCart size={14} /> Legg i handlelisten
+          </button>
+        )
+      )}
 
       {!erTomt && (
         <button

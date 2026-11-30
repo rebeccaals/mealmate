@@ -17,11 +17,11 @@ export const oppskrifterApi = baseApi.injectEndpoints({
     }),
     updateOppskrift: builder.mutation<OppskriftDetail, { id: string; body: Omit<Oppskrift, 'id'> }>({
       query: ({ id, body }) => ({ url: `oppskrifter/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_result, _error, { id }) => ['Oppskrift', { type: 'Oppskrift', id }, 'Butikkvare'],
+      invalidatesTags: (_result, _error, { id }) => ['Oppskrift', { type: 'Oppskrift', id }, 'Butikkvare', 'Handleliste'],
     }),
     deleteOppskrift: builder.mutation<void, string>({
       query: (id) => ({ url: `oppskrifter/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Oppskrift', 'Butikkvare'],
+      invalidatesTags: ['Oppskrift', 'Butikkvare', 'Handleliste', 'Ukesmeny'],
     }),
   }),
 })
