@@ -436,7 +436,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 **Colours:** a måltid gets the colour of its first oppskrift's first kategori (looked up in the oppskrifter list, since the ukesmeny API only sends oppskrift id + tittel). A notat-only måltid has no colour.
 
-"Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added, or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
+"Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added (plus "Legg til på nytt", which puts the week back after the varer were deleted by hand — `POST api/handleliste/maltider/pa-nytt` recalculates the måltider's kilder, so nothing still in the list is doubled), or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
 
 ---
 

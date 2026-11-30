@@ -425,6 +425,8 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - Follow-up from a screenshot: a long kilde line ("Lunsj (tir), Frokost (ons), …") pushed the amount out of its card and over the next one. The vare row couldn't shrink (a flex item's default `min-width: auto`); `min-w-0` lets the line be cut off with "…" instead
 - Måltid kilder now name their oppskrift: a måltid kilde is summed over the whole måltid, so the API names the oppskrift(er) in the måltid that use the butikkvare ("Kyllinggryte (man)") instead of just "Middag (man)"
 - "7 måltider planlagt" moved under the week: under the week grid on wide screens, under the colour strip (next to ⓘ) on phones
+- Handleliste, Butikkvarer, Kategorier and Konto are centred on wide screens, each with its own width (Handleliste and Butikkvarer fit two columns)
+- **"Legg til på nytt"** under "Uken er i handlelisten" ✓: deleting varer doesn't clear a måltid's `IHandlelisten` mark (on purpose, see ADR-006), so the week could not be added again. The new button marks the week's måltider as added and recalculates their kilder, so varer still in the list are not doubled. The normal button doesn't come back by itself when the list is empty, because after "Fjern handlede" that would invite buying the week twice
 
 ---
 

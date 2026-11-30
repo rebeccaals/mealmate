@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Plus, ShoppingCart } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Plus, RotateCcw, ShoppingCart } from 'lucide-react'
 import { harAvvik, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
 import { useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
-import { useGetHandlelisteQuery, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
+import {
+  useGetHandlelisteQuery,
+  useLeggTilMåltiderMutation,
+  useLeggTilMåltiderPåNyttMutation,
+} from '@/features/handleliste/handlelisteApi'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { useGetKategorierQuery } from '@/features/kategorier/kategorierApi'
 import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
@@ -66,27 +70,34 @@ type ValgtMåltid = { dag: DayOfWeek; måltidstype: Måltidstype }
  * "Legg uken i handlelisten". It only adds måltider that have oppskrifter and aren't in the
  * handleliste yet — so when there's nothing to add it says why, instead of just greying out.
  */
-function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, className, size = 'md' }: {
+function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, onPåNytt, className, size = 'md' }: {
   antall: number
   harOppskrifter: boolean
   leggerTil: boolean
   onClick: () => void
+  /** "Legg til på nytt" once the whole week is added, e.g. after the varer were deleted by hand */
+  onPåNytt: () => void
   className?: string
   size?: 'md' | 'lg'
 }) {
   if (antall === 0 && harOppskrifter) {
     return (
-      <span
-        role="status"
-        className={cn(
-          'inline-flex items-center justify-center gap-2 rounded-full bg-primary/15 px-5 font-bold text-primary',
-          size === 'lg' ? 'h-[3.25rem]' : 'h-11 text-sm',
-          className,
-        )}
-      >
-        <Check size={18} aria-hidden />
-        Uken er i handlelisten
-      </span>
+      <div className={cn('flex items-center gap-1', size === 'lg' && 'flex-col items-stretch', className)}>
+        <span
+          role="status"
+          className={cn(
+            'inline-flex items-center justify-center gap-2 rounded-full bg-primary/15 px-5 font-bold text-primary',
+            size === 'lg' ? 'h-[3.25rem]' : 'h-11 text-sm',
+          )}
+        >
+          <Check size={18} aria-hidden />
+          Uken er i handlelisten
+        </span>
+        <Button variant="ghost" onClick={onPåNytt} disabled={leggerTil} className="px-3 text-sm text-muted-foreground">
+          <RotateCcw size={14} aria-hidden />
+          Legg til på nytt
+        </Button>
+      </div>
     )
   }
   return (
@@ -114,7 +125,9 @@ export default function UkesmenyPage() {
   const { data: oppskrifter = [] } = useGetOppskrifterQuery()
   const { data: kategorier = [] } = useGetKategorierQuery()
   const { data: handleliste } = useGetHandlelisteQuery()
-  const [leggTilMåltider, { isLoading: leggerTil }] = useLeggTilMåltiderMutation()
+  const [leggTilMåltider, { isLoading: leggerTilNye }] = useLeggTilMåltiderMutation()
+  const [leggTilPåNytt, { isLoading: leggerTilPåNytt }] = useLeggTilMåltiderPåNyttMutation()
+  const leggerTil = leggerTilNye || leggerTilPåNytt
   const kategoriFarge = useKategoriFarge()
 
   // Måltider with an avkrysset vare whose need has changed since it was bought
@@ -163,6 +176,9 @@ export default function UkesmenyPage() {
   const legg = async (måltider: MåltidResponse[]) => {
     await leggTilMåltider(måltider.map((m) => m.id)).unwrap()
   }
+  // Every måltid with oppskrifter this week, also the ones already marked as added
+  const påNytt = () =>
+    leggTilPåNytt((ukesmeny?.måltider ?? []).filter((m) => m.oppskrifter.length > 0).map((m) => m.id))
 
   const valgtMåltid = valgt ? måltidFor(valgt.dag, valgt.måltidstype) : undefined
   const dagDato = (i: number) => leggTilDager(ukeMandag, i)
@@ -185,6 +201,7 @@ export default function UkesmenyPage() {
               harOppskrifter={harOppskrifter}
               leggerTil={leggerTil}
               onClick={() => legg(åLeggeTilUke)}
+              onPåNytt={påNytt}
               className="ml-2 hidden md:inline-flex"
             />
           </>
@@ -281,6 +298,7 @@ export default function UkesmenyPage() {
                 harOppskrifter={harOppskrifter}
                 leggerTil={leggerTil}
                 onClick={() => legg(åLeggeTilUke)}
+                onPåNytt={påNytt}
               />
               {åLeggeTilDag.length > 0 && åLeggeTilDag.length < åLeggeTilUke.length && (
                 <Button variant="ghost" onClick={() => legg(åLeggeTilDag)} disabled={leggerTil} className="text-primary">

@@ -30,6 +30,14 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
         return Ok(await HentAsync());
     }
 
+    // Adds måltider again even if they're marked as added ("Legg til på nytt" in the ukesmeny)
+    [HttpPost("maltider/pa-nytt")]
+    public async Task<IActionResult> LeggTilMåltiderPåNytt([FromBody] LeggTilMåltiderRequest request)
+    {
+        await handleliste.LeggTilMåltiderPåNyttAsync(request.MåltidIder);
+        return Ok(await HentAsync());
+    }
+
     [HttpDelete("maltider/{måltidId:guid}")]
     public async Task<IActionResult> FjernMåltid(Guid måltidId)
     {

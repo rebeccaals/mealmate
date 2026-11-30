@@ -57,6 +57,18 @@ public class HandlelisteService(AppDbContext db)
         await SynkMåltiderAsync(nye.Select(m => m.Id));
     }
 
+    // "Legg til på nytt": puts måltider back in even if they're already marked as added, e.g. after
+    // the varer were deleted by hand. Their kilder are recalculated, not added on top, so varer that
+    // are still in the list aren't doubled.
+    public async Task LeggTilMåltiderPåNyttAsync(IEnumerable<Guid> måltidIder)
+    {
+        var ider = måltidIder.Distinct().ToList();
+        var måltider = await db.Måltider.Where(m => ider.Contains(m.Id)).ToListAsync();
+        foreach (var m in måltider) m.IHandlelisten = true;
+        await db.SaveChangesAsync();
+        await SynkMåltiderAsync(måltider.Select(m => m.Id));
+    }
+
     // Takes a måltid out of the handleliste: its kilder go, and varer left with nothing are removed
     // (unless avkrysset — those stay and show "trengs ikke lenger").
     public async Task FjernMåltidAsync(Guid måltidId)

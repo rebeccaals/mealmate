@@ -26,6 +26,12 @@ export const handlelisteApi = baseApi.injectEndpoints({
       invalidatesTags: ['Ukesmeny'],
       ...oppdaterCache,
     }),
+    // Puts måltider back even if they're marked as added (after the varer were deleted by hand)
+    leggTilMåltiderPåNytt: builder.mutation<Handleliste, string[]>({
+      query: (måltidIder) => ({ url: 'handleliste/maltider/pa-nytt', method: 'POST', body: { måltidIder } }),
+      invalidatesTags: ['Ukesmeny'],
+      ...oppdaterCache,
+    }),
     fjernMåltid: builder.mutation<Handleliste, string>({
       query: (måltidId) => ({ url: `handleliste/maltider/${måltidId}`, method: 'DELETE' }),
       invalidatesTags: ['Ukesmeny'],
@@ -89,6 +95,7 @@ export const handlelisteApi = baseApi.injectEndpoints({
 export const {
   useGetHandlelisteQuery,
   useLeggTilMåltiderMutation,
+  useLeggTilMåltiderPåNyttMutation,
   useFjernMåltidMutation,
   useLeggTilOppskriftMutation,
   useLeggTilVareMutation,
