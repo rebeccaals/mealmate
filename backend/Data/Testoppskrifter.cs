@@ -146,17 +146,19 @@ public static class Testoppskrifter
                 TilberedningstidMinutter = o.Tilberedning,
                 Steg = [.. o.Steg],
                 OpprettetAvId = eier.Id,
+                // Kategorier beyond the maximum of five are skipped (the oppskrift just gets fewer)
                 Kategorier = o.Kategorier.Select(navn =>
                 {
                     if (!kategorier.TryGetValue(navn.ToLowerInvariant(), out var kategori))
                     {
+                        if (kategorier.Count >= Kategori.MaksAntall) return null;
                         // First free colour; if all eight are taken, reuse the first
                         var farge = KategoriFarger.FørsteLedige(kategorier.Values.Select(k => k.Farge)) ?? KategoriFarge.Grønnteal;
                         kategori = new Kategori { Navn = navn, Farge = farge };
                         kategorier[navn.ToLowerInvariant()] = kategori;
                     }
                     return kategori;
-                }).ToList(),
+                }).OfType<Kategori>().ToList(),
                 Ingredienser = o.Ingredienser.Select((i, index) =>
                 {
                     var nøkkel = ButikkvareNavn.Normalisert(i.Navn);

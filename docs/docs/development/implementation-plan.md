@@ -411,6 +411,18 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - Tokens already handed out stay valid after a password change (stateless JWT, 7 days) — acceptable for a household app; revisit if the app is shared with others
 - New "Konto" page in the "⋯" menu / sidebar: name and e-post, the change-password form (type the new one twice), and Logg ut
 
+## Step 13 — Feedback after the redesign ✅ Done
+
+> Rebecca's wishes after using the redesigned app (2026-11-30).
+
+**Decisions made:**
+- **Max five kategorier** (`Kategori.MaksAntall` / `MAKS_KATEGORIER`), so the colours stay easy to tell apart. The backend returns 409 for a sixth; the Kategorier page and the oppskrift form say so. Existing data with more than five is left alone (you just can't add more); the test oppskrifter skip kategorier beyond five. The palette still has eight colours to choose from
+- **Ukesmeny (wide screen):** "7 måltider planlagt" on its own line, the colour legend under it
+- **"Legg uken i handlelisten" explained:** it only adds måltider with oppskrifter that aren't in the handleliste yet, so it was greyed out when everything was already added (or the week had only notater). Now it shows "Uken er i handlelisten" ✓, or "Ingen oppskrifter å legge til denne uken" under a disabled button
+- **Handleliste and Butikkvarer on wide screens:** cards stack in CSS columns (newspaper style) instead of a grid with rows, so cards of different heights leave no gaps. The order reads down each column
+- **Drag and drop avdelinger** on the Butikkvarer page with `@dnd-kit` (mouse, touch and keyboard, Norwegian screen reader texts). The order is the household's avdelingsrekkefølge — the same as the handleliste — so it's saved with the existing endpoint, optimistically (the box stays where it's dropped, and moves back if saving fails). The up/down arrows on the handleliste stay as a second way
+- The JS bundle grew to ~565 kB with `@dnd-kit`; code-splitting is still a later improvement
+
 ---
 
 ## Future ideas (not planned yet)

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, ShoppingCart } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Plus, ShoppingCart } from 'lucide-react'
 import { harAvvik, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
 import { useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
 import { useGetHandlelisteQuery, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
@@ -62,6 +62,44 @@ function dagensIndeks(mandag: Date): number | null {
 
 type ValgtMåltid = { dag: DayOfWeek; måltidstype: Måltidstype }
 
+/**
+ * "Legg uken i handlelisten". It only adds måltider that have oppskrifter and aren't in the
+ * handleliste yet — so when there's nothing to add it says why, instead of just greying out.
+ */
+function LeggUkenKnapp({ antall, harOppskrifter, leggerTil, onClick, className, size = 'md' }: {
+  antall: number
+  harOppskrifter: boolean
+  leggerTil: boolean
+  onClick: () => void
+  className?: string
+  size?: 'md' | 'lg'
+}) {
+  if (antall === 0 && harOppskrifter) {
+    return (
+      <span
+        role="status"
+        className={cn(
+          'inline-flex items-center justify-center gap-2 rounded-full bg-primary/15 px-5 font-bold text-primary',
+          size === 'lg' ? 'h-[3.25rem]' : 'h-11 text-sm',
+          className,
+        )}
+      >
+        <Check size={18} aria-hidden />
+        Uken er i handlelisten
+      </span>
+    )
+  }
+  return (
+    <div className={cn('flex flex-col items-center gap-1', className)}>
+      <Button variant="primary" size={size} onClick={onClick} disabled={leggerTil || antall === 0} className="w-full">
+        <ShoppingCart size={size === 'lg' ? 20 : 18} aria-hidden />
+        Legg uken i handlelisten
+      </Button>
+      {antall === 0 && <span className="text-xs text-muted-foreground">Ingen oppskrifter å legge til denne uken</span>}
+    </div>
+  )
+}
+
 export default function UkesmenyPage() {
   const [ukeMandag, setUkeMandag] = useState(() => getMandagIUken(new Date()))
   // The day shown on a phone (0 = Monday). Starts on today
@@ -107,6 +145,7 @@ export default function UkesmenyPage() {
   // What "Legg i handlelisten" adds: måltider with oppskrifter that aren't added yet
   const kanLeggesTil = (m: MåltidResponse) => m.oppskrifter.length > 0 && !m.iHandlelisten
   const åLeggeTilUke = (ukesmeny?.måltider ?? []).filter(kanLeggesTil)
+  const harOppskrifter = (ukesmeny?.måltider ?? []).some((m) => m.oppskrifter.length > 0)
   const dag = DAGER[visDag]
   const åLeggeTilDag = åLeggeTilUke.filter((m) => m.dag === dag)
 
@@ -141,15 +180,13 @@ export default function UkesmenyPage() {
             <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke">
               <ChevronRight size={20} />
             </Button>
-            <Button
-              variant="primary"
+            <LeggUkenKnapp
+              antall={åLeggeTilUke.length}
+              harOppskrifter={harOppskrifter}
+              leggerTil={leggerTil}
               onClick={() => legg(åLeggeTilUke)}
-              disabled={leggerTil || åLeggeTilUke.length === 0}
               className="ml-2 hidden md:inline-flex"
-            >
-              <ShoppingCart size={18} aria-hidden />
-              Legg uken i handlelisten
-            </Button>
+            />
           </>
         }
       >
@@ -168,15 +205,17 @@ export default function UkesmenyPage() {
             }))}
           />
         </div>
-        {/* Wide screen: the count and the colour legend, no strip (the grid shows it all) */}
-        <div className="hidden flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-primary md:flex">
-          <span className="font-bold text-foreground">{antallTekst}</span>
-          {forklaring.map((f) => (
-            <span key={f.navn} className="flex items-center gap-1.5">
-              <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
-              {f.navn}
-            </span>
-          ))}
+        {/* Wide screen: the count, and the colour legend on its own line (the grid shows the rest) */}
+        <div className="hidden flex-col gap-1.5 text-sm md:flex">
+          <span className="font-bold">{antallTekst}</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-primary">
+            {forklaring.map((f) => (
+              <span key={f.navn} className="flex items-center gap-1.5">
+                <span aria-hidden className={cn('size-2.5 rounded-[3px]', f.className)} />
+                {f.navn}
+              </span>
+            ))}
+          </div>
         </div>
       </PageHeader>
 
@@ -239,17 +278,17 @@ export default function UkesmenyPage() {
             </div>
 
             <div className="flex flex-col gap-2 pt-2">
-              <Button variant="primary" size="lg" onClick={() => legg(åLeggeTilUke)} disabled={leggerTil || åLeggeTilUke.length === 0}>
-                <ShoppingCart size={20} aria-hidden />
-                Legg uken i handlelisten
-              </Button>
+              <LeggUkenKnapp
+                size="lg"
+                antall={åLeggeTilUke.length}
+                harOppskrifter={harOppskrifter}
+                leggerTil={leggerTil}
+                onClick={() => legg(åLeggeTilUke)}
+              />
               {åLeggeTilDag.length > 0 && åLeggeTilDag.length < åLeggeTilUke.length && (
                 <Button variant="ghost" onClick={() => legg(åLeggeTilDag)} disabled={leggerTil} className="text-primary">
                   Bare {DAGNAVN[dag].toLowerCase()}
                 </Button>
-              )}
-              {åLeggeTilUke.length === 0 && antall > 0 && (
-                <p className="text-center text-sm text-muted-foreground">Alt er lagt i handlelisten</p>
               )}
             </div>
           </div>

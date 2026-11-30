@@ -15,6 +15,9 @@ export const KATEGORI_FARGER = [
 
 export const KategoriFargeSchema = z.enum(KATEGORI_FARGER)
 
+/** A household can have at most this many kategorier (also enforced by the backend) */
+export const MAKS_KATEGORIER = 5
+
 export const KategoriSchema = z.object({
   id: z.string().uuid(),
   navn: z.string().min(1),

@@ -97,10 +97,11 @@ export default function HandlelistePage() {
         </p>
       )}
 
-      {/* One card per avdeling, in the household's order. Several columns on a wide screen */}
-      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))] md:gap-4">
+      {/* One card per avdeling, in the household's order. On a wide screen the cards stack in
+          columns, newspaper style (reading down each column), so cards of different heights leave no gaps */}
+      <div className="md:columns-[20rem] md:gap-4">
         {grupper.map(({ avdeling, varer }) => (
-          <Card key={avdeling} className="px-4 pt-3.5 pb-1">
+          <Card key={avdeling} className="mb-3 break-inside-avoid px-4 pt-3.5 pb-1 md:mb-4">
             <div className="flex items-baseline justify-between">
               <h2 className="text-lg font-extrabold">{AVDELINGSNAVN[avdeling]}</h2>
               <span className="text-xs font-semibold text-muted-foreground">
@@ -114,7 +115,7 @@ export default function HandlelistePage() {
         ))}
 
         {avkryssede.length > 0 && (
-          <Card className="px-4 pt-2.5 pb-1">
+          <Card className="mb-3 break-inside-avoid px-4 pt-2.5 pb-1 md:mb-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold">Handlet ({avkryssede.length})</h2>
               <Button variant="ghost" onClick={() => fjernAvkryssede()} disabled={fjerner} className="-mr-3 px-3 text-muted-foreground">

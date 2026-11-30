@@ -2,6 +2,9 @@ namespace Mealmate.Api.Models;
 
 public class Kategori
 {
+    /// <summary>A household can have at most this many kategorier, to keep the colours easy to tell apart.</summary>
+    public const int MaksAntall = 5;
+
     public Guid Id { get; set; }
     public string Navn { get; set; } = string.Empty;
     public KategoriFarge Farge { get; set; } = KategoriFarge.Grønnteal;

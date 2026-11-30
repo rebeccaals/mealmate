@@ -10,6 +10,7 @@ import { useGetKategorierQuery, useCreateKategoriMutation } from '@/features/kat
 import { useGetButikkvarerQuery } from '@/features/butikkvarer/butikkvarerApi'
 import {
   AvdelingSchema,
+  MAKS_KATEGORIER,
   finnButikkvare,
   formatIngrediens,
   storForbokstav,
@@ -141,8 +142,10 @@ export default function OppskriftForm() {
       setValue('kategoriIder', [...valgteKategoriIder, opprettet.id])
       setNyKategoriNavn('')
       setKategoriError('')
-    } catch {
-      setKategoriError('Klarte ikke å opprette kategorien')
+    } catch (e) {
+      // The backend explains a 409 (e.g. "maks 5 kategorier") in plain text
+      const data = (e as { data?: unknown })?.data
+      setKategoriError(typeof data === 'string' ? data : 'Klarte ikke å opprette kategorien')
     }
   }
 
@@ -296,20 +299,26 @@ export default function OppskriftForm() {
               ))}
             </div>
           )}
-          <div className="flex gap-2 md:max-w-md">
-            <Input
-              type="text"
-              placeholder="Ny kategori…"
-              aria-label="Ny kategori"
-              value={nyKategoriNavn}
-              onChange={(e) => setNyKategoriNavn(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddKategori() } }}
-              className="flex-1"
-            />
-            <Button onClick={handleAddKategori} className="h-12">
-              Legg til
-            </Button>
-          </div>
+          {alleKategorier.length >= MAKS_KATEGORIER ? (
+            <p className="text-sm text-muted-foreground">
+              Dere har {MAKS_KATEGORIER} kategorier, som er maks. Endre dem under Kategorier i menyen.
+            </p>
+          ) : (
+            <div className="flex gap-2 md:max-w-md">
+              <Input
+                type="text"
+                placeholder="Ny kategori…"
+                aria-label="Ny kategori"
+                value={nyKategoriNavn}
+                onChange={(e) => setNyKategoriNavn(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddKategori() } }}
+                className="flex-1"
+              />
+              <Button onClick={handleAddKategori} className="h-12">
+                Legg til
+              </Button>
+            </div>
+          )}
           {kategoriError && <p className={errorClass}>{kategoriError}</p>}
         </section>
 

@@ -117,7 +117,7 @@ Data shapes for the butikkvarer API: `ButikkvareDto` (incl. `AntallOppskrifter` 
 
 Full CRUD for kategorier, all endpoints requiring a valid JWT:
 - `GET /api/kategorier` — all kategorier sorted alphabetically, with farge and how many oppskrifter use each
-- `POST /api/kategorier` — creates a kategori. Without a `Farge` it gets the first colour no other kategori uses; returns 409 Conflict if the chosen colour is taken or all eight are in use
+- `POST /api/kategorier` — creates a kategori. Without a `Farge` it gets the first colour no other kategori uses; returns 409 Conflict if there are already five kategorier or the chosen colour is taken
 - `PUT /api/kategorier/{id}` — renames and/or changes colour; 409 if the new colour belongs to another kategori, 404 if not found
 - `DELETE /api/kategorier/{id}` — deletes a kategori. If oppskrifter use it, they just lose the label (the oppskrifter themselves are kept); the frontend asks for confirmation first
 
@@ -225,7 +225,7 @@ There's no `Handleliste` table — there's only one list, so it *is* all the `Va
 
 A label that can be applied to oppskrifter (e.g. "Vegetar", "Rask", "Pasta"). Has a `Navn` and a `Farge`. Oppskrifter and kategorier have a many-to-many relationship — one oppskrift can have many kategorier, and one kategori can belong to many oppskrifter.
 
-`Farge` is one of eight fixed palette colours (the `KategoriFarge` enum: Grønnteal, Blåteal, Rosa, Blå, Smørgul, Lilla, Sjøglass, Lavendel), stored as text. Each colour belongs to at most one kategori, which also caps the number of kategorier at eight. The real colour values live in the frontend; the backend only knows the names. `KategoriFarger.FørsteLedige` finds the first unused colour for a new kategori.
+`Farge` is one of eight fixed palette colours (the `KategoriFarge` enum: Grønnteal, Blåteal, Rosa, Blå, Smørgul, Lilla, Sjøglass, Lavendel), stored as text. Each colour belongs to at most one kategori. A household can have at most five kategorier (`Kategori.MaksAntall`), so the colours stay easy to tell apart. The real colour values live in the frontend; the backend only knows the names. `KategoriFarger.FørsteLedige` finds the first unused colour for a new kategori.
 
 ---
 
@@ -266,7 +266,7 @@ docker compose run --rm backend --seed-testoppskrifter    # with Docker (build t
 dotnet run -- --seed-testoppskrifter                      # without Docker, from backend/
 ```
 
-`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer and kategorier are reused by name; a new kategori gets the first free colour.
+`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer and kategorier are reused by name; a new kategori gets the first free colour, and kategorier beyond the maximum of five are skipped.
 
 The set is chosen to exercise the handleliste: butikkvarer shared between oppskrifter (løk, hvitløk, kjøttdeig, smør, melk, egg), units that convert (g/kg, dl/ml) and ones that don't (fedd, boks, pakke), ingredienser without an amount, merknader, and most avdelinger.
 
@@ -422,7 +422,7 @@ RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's mål
 
 The weekly meal planner. It shows the week differently on a phone and on a wide screen; both share the same data and the same two sheets.
 
-**Top (`PageHeader`):** "Ukesmeny" with prev/next week buttons. On a phone it holds the `Fargestripe` (the week at a glance); on a wide screen the week label, "Legg uken i handlelisten" and the count + colour legend.
+**Top (`PageHeader`):** "Ukesmeny" with prev/next week buttons. On a phone it holds the `Fargestripe` (the week at a glance); on a wide screen the week label, "Legg uken i handlelisten", the count ("7 måltider planlagt") and, on its own line under it, the colour legend.
 
 **Phone — one day at a time**
 - A row of seven day buttons (Ma 23 … Sø 29). The chosen day is light blue, today has a light blue outline. It opens on today.
@@ -434,7 +434,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 **Colours:** a måltid gets the colour of its first oppskrift's first kategori (looked up in the oppskrifter list, since the ukesmeny API only sends oppskrift id + tittel). A notat-only måltid has no colour.
 
-"Legg i handlelisten" adds the måltider that have oppskrifter and aren't added yet. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
+"Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added, or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
 
 ---
 
@@ -527,7 +527,7 @@ Key parts:
 - Basic fields (tittel, beskrivelse, porsjoner, forberedelse/tilberedning in minutes)
 - **Ingredienser** — one free-text line each (`{ tekst, avdeling }`), rendered by `IngrediensLinje`. Enter inserts a new line below; pasting several lines splits them into rows. When editing, existing ingredienser are turned back into text with `formatIngrediens`. On submit, `tilIngrediensRequest` parses each line and sends the butikkvare by name (the exact stored name if it matched, otherwise capitalised with the chosen avdeling). Blank lines are ignored; a line with only an amount gets an error.
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
-- **Kategorier** — toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection
+- **Kategorier** — toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection. Hidden when there are already five kategorier (the maximum)
 
 Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Kategorier are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
 
@@ -553,13 +553,17 @@ Where you set up your own kategorier, reached from the "⋯" menu (phone) or the
 - a **delete** button. If oppskrifter use the kategori, the confirmation says how many will lose the label; the oppskrifter themselves are kept
 - "Brukes av 3 oppskrifter" underneath
 
-At the bottom, "Ny kategori" + "Legg til" creates one with the first free colour (the backend picks it). Since each colour can only be used once, there's room for eight; the text under the field says how many are left, and the field is disabled when all are used. Error messages from the backend (409, e.g. "the colour is taken") are shown under the card.
+At the bottom, "Ny kategori" + "Legg til" creates one with the first free colour (the backend picks it). There can be at most five kategorier (`MAKS_KATEGORIER`); the text under the field says "3 av maks 5 kategorier", and the field is disabled when there are five. Error messages from the backend (409, e.g. "the colour is taken") are shown under the card.
 
 ---
 
 ### `pages/ButikkvarerPage.tsx`
 
-The butikkvare register, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). The search field sits in the `PageHeader`. Under it, a card with a textarea adds many butikkvarer at once — one per line, all in the chosen avdeling. Then one card per avdeling (several columns on a wide screen). On each row the avdeling can be changed directly (the common job after the migration put everything in "Annet"); the arrow opens rename, "Slå sammen med…" and delete (only when no oppskrift uses it).
+The butikkvare register, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). The search field sits in the `PageHeader`. Under it, a card with a textarea adds many butikkvarer at once — one per line, all in the chosen avdeling. Then one card per avdeling, in the household's avdeling order — the same order as the handleliste. On a wide screen the cards stack in columns, newspaper style, so there are no gaps.
+
+**Moving avdelinger (drag and drop, with `@dnd-kit`):** each card has a ⋮⋮ handle (`FlyttbarAvdeling`). Drag it onto another card and it takes that card's place; the card you're over gets a light blue outline, and a small copy of the card follows the pointer (`DragOverlay`). The other cards don't shuffle while you drag — the order changes when you drop. Works with mouse, finger (the handle has `touch-none` so the page doesn't scroll instead) and keyboard (Space, arrow keys, Space), with Norwegian screen reader announcements. Dropping saves the new full order with `setAvdelingsrekkefølge` — avdelinger without butikkvarer, which aren't shown, keep their place.
+
+On each row the avdeling can be changed directly (the common job after the migration put everything in "Annet"); the arrow opens rename, "Slå sammen med…" and delete (only when no oppskrift uses it).
 
 ---
 
@@ -584,7 +588,7 @@ It sits outside `Layout` (no menus): a big "mealmate" wordmark centred on the gr
 The handleliste.
 - **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
 - **`LeggTilVare`** under the header.
-- **One card per avdeling** with the unchecked varer, in the household's order, with "3 varer" in the corner. On a wide screen the cards sit in several columns.
+- **One card per avdeling** with the unchecked varer, in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - **"Handlet (n)"** card last, with the avkryssede varer and "Fjern handlede".
 
 Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.

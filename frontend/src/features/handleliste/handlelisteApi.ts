@@ -67,7 +67,21 @@ export const handlelisteApi = baseApi.injectEndpoints({
     }),
     setAvdelingsrekkefølge: builder.mutation<Handleliste, Avdeling[]>({
       query: (body) => ({ url: 'handleliste/avdelingsrekkefolge', method: 'PUT', body }),
-      ...oppdaterCache,
+      // Optimistic: the new order shows at once (a dragged avdeling stays where it was dropped),
+      // and is put back if saving fails
+      async onQueryStarted(rekkefølge, { dispatch, queryFulfilled }) {
+        const patch = dispatch(
+          handlelisteApi.util.updateQueryData('getHandleliste', undefined, (utkast) => {
+            utkast.avdelingsrekkefølge = rekkefølge
+          }),
+        )
+        try {
+          const { data } = await queryFulfilled
+          dispatch(handlelisteApi.util.upsertQueryData('getHandleliste', undefined, data))
+        } catch {
+          patch.undo()
+        }
+      },
     }),
   }),
 })

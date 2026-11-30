@@ -1,5 +1,17 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useMemo, useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronUp, GripVertical } from 'lucide-react'
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import {
   AVDELINGER,
   AVDELINGSNAVN,
@@ -15,6 +27,7 @@ import {
   useDeleteButikkvareMutation,
   useSlåSammenButikkvarerMutation,
 } from '@/features/butikkvarer/butikkvarerApi'
+import { useGetHandlelisteQuery, useSetAvdelingsrekkefølgeMutation } from '@/features/handleliste/handlelisteApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -139,6 +152,46 @@ function ButikkvareRad({ butikkvare, alle }: { butikkvare: Butikkvare; alle: But
   )
 }
 
+// What screen readers say while an avdeling is moved with the keyboard
+const kunngjøringer: Announcements = {
+  onDragStart: ({ active }) => `Tok tak i ${AVDELINGSNAVN[active.id as Avdeling]}.`,
+  onDragOver: ({ active, over }) =>
+    over ? `${AVDELINGSNAVN[active.id as Avdeling]} er over ${AVDELINGSNAVN[over.id as Avdeling]}.` : '',
+  onDragEnd: ({ active, over }) =>
+    over ? `${AVDELINGSNAVN[active.id as Avdeling]} ble flyttet til der ${AVDELINGSNAVN[over.id as Avdeling]} var.` : '',
+  onDragCancel: ({ active }) => `Flyttingen av ${AVDELINGSNAVN[active.id as Avdeling]} ble avbrutt.`,
+}
+
+// One avdeling's box. Grab the handle (⋮⋮) to drag it somewhere else; the box you're over gets
+// a light blue outline. With the keyboard: Space to pick up, arrow keys to move, Space to drop.
+function FlyttbarAvdeling({ avdeling, antall, children }: { avdeling: Avdeling; antall: number; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging, isOver } = useSortable({ id: avdeling })
+
+  return (
+    <div ref={setNodeRef} className="mb-3 break-inside-avoid md:mb-4">
+      <Card className={cn('px-4 pt-2 pb-1.5 transition-[opacity,box-shadow]', isDragging && 'opacity-35', isOver && !isDragging && 'ring-2 ring-primary')}>
+        <div className="flex items-center gap-1">
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            {...attributes}
+            {...listeners}
+            aria-label={`Flytt ${AVDELINGSNAVN[avdeling]}`}
+            className="-ml-2.5 flex size-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing"
+          >
+            <GripVertical size={18} aria-hidden />
+          </button>
+          <h2 className="flex-1 text-lg font-extrabold">{AVDELINGSNAVN[avdeling]}</h2>
+          <span className="text-xs font-semibold text-muted-foreground">
+            {antall} {antall === 1 ? 'vare' : 'varer'}
+          </span>
+        </div>
+        <ul>{children}</ul>
+      </Card>
+    </div>
+  )
+}
+
 export default function ButikkvarerPage() {
   const { data: butikkvarer = [], isLoading } = useGetButikkvarerQuery()
   const [create, { isLoading: oppretter }] = useCreateButikkvarerMutation()
@@ -147,13 +200,34 @@ export default function ButikkvarerPage() {
   const [nyAvdeling, setNyAvdeling] = useState<Avdeling>('Annet')
   const [melding, setMelding] = useState('')
 
+  // The household's avdeling order — the same one the handleliste uses. Moving a box here changes it there too
+  const { data: handleliste } = useGetHandlelisteQuery()
+  const [lagreRekkefølge] = useSetAvdelingsrekkefølgeMutation()
+  const rekkefølge = handleliste?.avdelingsrekkefølge ?? AVDELINGER
+  const [flyttes, setFlyttes] = useState<Avdeling | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
   const gruppert = useMemo(() => {
     const s = normaliserNavn(søk)
     const treff = butikkvarer.filter((b) => !s || normaliserNavn(b.navn).includes(s))
-    return AVDELINGER
+    return rekkefølge
       .map((avdeling) => ({ avdeling, varer: treff.filter((b) => b.avdeling === avdeling) }))
       .filter((g) => g.varer.length > 0)
-  }, [butikkvarer, søk])
+  }, [butikkvarer, søk, rekkefølge])
+
+  // Move the dragged avdeling to where the one it was dropped on is, in the full order
+  // (which also has avdelinger without butikkvarer, not shown here)
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setFlyttes(null)
+    if (!over || active.id === over.id) return
+    const fra = rekkefølge.indexOf(active.id as Avdeling)
+    const til = rekkefølge.indexOf(over.id as Avdeling)
+    if (fra < 0 || til < 0) return
+    lagreRekkefølge(arrayMove([...rekkefølge], fra, til))
+  }
 
   const handleLeggTil = async () => {
     const navn = delIngredienslinjer(nye)
@@ -202,24 +276,48 @@ export default function ButikkvarerPage() {
         </p>
       )}
 
-      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fill,minmax(380px,1fr))] md:gap-4">
-        {gruppert.map(({ avdeling, varer }) => (
-          <Card key={avdeling} className="px-4 pt-3.5 pb-1.5">
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-lg font-extrabold">{AVDELINGSNAVN[avdeling]}</h2>
-              <span className="text-xs font-semibold text-muted-foreground">
-                {varer.length} {varer.length === 1 ? 'vare' : 'varer'}
-              </span>
-            </div>
-            <ul>
-              {varer.map((b) => (
-                // key includes the name so the row's local state resets after a rename or merge
-                <ButikkvareRad key={`${b.id}-${b.navn}`} butikkvare={b} alle={butikkvarer} />
-              ))}
-            </ul>
-          </Card>
-        ))}
-      </div>
+      {gruppert.length > 1 && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          Dra i ⋮⋮ for å flytte en avdeling. Rekkefølgen er den samme som i handlelisten – sett den slik butikken deres er.
+        </p>
+      )}
+
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        accessibility={{
+          announcements: kunngjøringer,
+          screenReaderInstructions: {
+            draggable: 'Trykk mellomrom for å ta tak i avdelingen, bruk piltastene for å flytte den, og trykk mellomrom igjen for å slippe. Escape avbryter.',
+          },
+        }}
+        onDragStart={({ active }) => setFlyttes(active.id as Avdeling)}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setFlyttes(null)}
+      >
+        {/* The boxes keep their place while you drag (no shuffling); the order changes when you drop */}
+        <SortableContext items={gruppert.map((g) => g.avdeling)} strategy={() => null}>
+          {/* Columns, newspaper style: boxes stack without gaps, reading down each column */}
+          <div className="md:columns-[22rem] md:gap-4">
+            {gruppert.map(({ avdeling, varer }) => (
+              <FlyttbarAvdeling key={avdeling} avdeling={avdeling} antall={varer.length}>
+                {varer.map((b) => (
+                  // key includes the name so the row's local state resets after a rename or merge
+                  <ButikkvareRad key={`${b.id}-${b.navn}`} butikkvare={b} alle={butikkvarer} />
+                ))}
+              </FlyttbarAvdeling>
+            ))}
+          </div>
+        </SortableContext>
+        <DragOverlay>
+          {flyttes && (
+            <Card className="flex items-center gap-2 bg-panel px-4 py-3 shadow-[0_10px_30px_rgba(10,12,40,0.5)] ring-2 ring-primary">
+              <GripVertical size={18} className="text-muted-foreground" aria-hidden />
+              <span className="text-lg font-extrabold">{AVDELINGSNAVN[flyttes]}</span>
+            </Card>
+          )}
+        </DragOverlay>
+      </DndContext>
     </div>
   )
 }

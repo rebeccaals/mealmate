@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { KATEGORI_FARGER as PALETT, type KategoriFarge, type KategoriListeItem } from '@mealmate/schemas'
+import { KATEGORI_FARGER as PALETT, MAKS_KATEGORIER, type KategoriFarge, type KategoriListeItem } from '@mealmate/schemas'
 import {
   useCreateKategoriMutation,
   useDeleteKategoriMutation,
@@ -130,8 +130,8 @@ export default function KategorierPage() {
   const [feil, setFeil] = useState('')
 
   const brukteFarger = new Set(kategorier.map((k) => k.farge))
-  const ledige = PALETT.filter((f) => !brukteFarger.has(f)).length
-  const fullt = ledige === 0
+  // At most five kategorier, so the colours stay easy to tell apart
+  const fullt = kategorier.length >= MAKS_KATEGORIER || PALETT.every((f) => brukteFarger.has(f))
 
   const handleLeggTil = async (e: FormEvent) => {
     e.preventDefault()
@@ -151,7 +151,7 @@ export default function KategorierPage() {
     <div className="md:max-w-2xl">
       <PageHeader title="Kategorier">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Fargen brukes på oppskriftskortene og i ukesmenyen. Trykk på fargen for å bytte. Hver farge kan brukes av én kategori.
+          Fargen brukes på oppskriftskortene og i ukesmenyen. Trykk på fargen for å bytte. Dere kan ha opptil {MAKS_KATEGORIER} kategorier, og hver farge kan brukes av én av dem.
         </p>
       </PageHeader>
 
@@ -186,8 +186,8 @@ export default function KategorierPage() {
         </div>
         <p className="px-1 text-sm text-muted-foreground">
           {fullt
-            ? 'Alle de åtte fargene er i bruk. Slett en kategori for å lage en ny.'
-            : `${kategorier.length} ${kategorier.length === 1 ? 'kategori' : 'kategorier'}. Plass til ${ledige} til.`}
+            ? `Dere har ${kategorier.length} av maks ${MAKS_KATEGORIER} kategorier. Slett en for å lage en ny.`
+            : `${kategorier.length} av maks ${MAKS_KATEGORIER} kategorier.`}
         </p>
         {feil && <p className="px-1 text-sm text-destructive">{feil}</p>}
       </form>

@@ -27,6 +27,8 @@ public class KategorierController(AppDbContext db) : ControllerBase
     public async Task<IActionResult> CreateKategori([FromBody] KategoriRequest request)
     {
         var brukte = await db.Kategorier.Select(k => k.Farge).ToListAsync();
+        if (brukte.Count >= Kategori.MaksAntall)
+            return Conflict($"Det kan være maks {Kategori.MaksAntall} kategorier. Slett en for å lage en ny.");
 
         KategoriFarge farge;
         if (request.Farge is { } valgt)
