@@ -1,10 +1,23 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ChevronLeft, Clock, Users, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
+import { ChevronLeft, MoreHorizontal, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
+import { formatMengde, type IngrediensResponse } from '@mealmate/schemas'
 import { useGetOppskriftQuery, useDeleteOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
-import { formatMengde } from '@mealmate/schemas'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
-import { SkeletonList } from '@/components/ui/Skeleton'
+import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Checkbox } from '@/components/ui/Checkbox'
+import { Sheet } from '@/components/ui/Sheet'
+import { Skeleton, SkeletonList } from '@/components/ui/Skeleton'
+import { cn } from '@/lib/utils'
+
+/** "300 g", "2" (stk is left out), or "" when the ingrediens has no amount (e.g. salt og pepper) */
+function skalertMengde(i: IngrediensResponse, faktor: number) {
+  if (i.mengde === null) return ''
+  const enhet = i.enhet && i.enhet !== 'stk' ? ` ${i.enhet}` : ''
+  return `${formatMengde(i.mengde * faktor)}${enhet}`
+}
 
 export default function OppskriftDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -12,8 +25,12 @@ export default function OppskriftDetailPage() {
   const { data: oppskrift, isLoading } = useGetOppskriftQuery(id!)
   const [deleteOppskrift, { isLoading: isDeleting }] = useDeleteOppskriftMutation()
   const [leggTilOppskrift, { isLoading: leggerTil, isSuccess: lagtTil, reset: nullstill }] = useLeggTilOppskriftMutation()
+  const kategoriFarge = useKategoriFarge()
   // null = the oppskrift's own porsjoner
   const [porsjoner, setPorsjoner] = useState<number | null>(null)
+  // Ingredienser ticked off while cooking (only kept while the page is open)
+  const [avkrysset, setAvkrysset] = useState<Set<string>>(new Set())
+  const [menyÅpen, setMenyÅpen] = useState(false)
 
   const handleDelete = async () => {
     if (!confirm('Slette denne oppskriften? Det kan ikke angres.')) return
@@ -21,137 +38,154 @@ export default function OppskriftDetailPage() {
     navigate('/oppskrifter')
   }
 
-  if (isLoading) return <SkeletonList rows={6} />
-  if (!oppskrift) return <p className="text-sm text-muted-foreground">Fant ikke oppskriften.</p>
+  if (isLoading) {
+    return (
+      <div role="status" aria-label="Laster" className="flex flex-col gap-4">
+        <Skeleton className="-mx-4 -mt-4 h-56 rounded-none rounded-b-[28px] md:mx-0 md:mt-0 md:rounded-xl" />
+        <SkeletonList rows={5} />
+      </div>
+    )
+  }
+  if (!oppskrift) return <p className="text-muted-foreground">Fant ikke oppskriften.</p>
 
+  const valgtePorsjoner = porsjoner ?? oppskrift.porsjoner
+  const faktor = valgtePorsjoner / oppskrift.porsjoner
   const totalTid = (oppskrift.forberedelsestidMinutter ?? 0) + (oppskrift.tilberedningstidMinutter ?? 0)
+  const farge = kategoriFarge(oppskrift.kategorier[0]?.id)
+
+  const endrePorsjoner = (ny: number) => {
+    setPorsjoner(Math.min(50, Math.max(1, ny)))
+    nullstill()
+  }
+  const veksle = (ingrediensId: string) =>
+    setAvkrysset((forrige) => {
+      const neste = new Set(forrige)
+      if (neste.has(ingrediensId)) neste.delete(ingrediensId)
+      else neste.add(ingrediensId)
+      return neste
+    })
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate('/oppskrifter')}
-          className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft size={16} />
-          Oppskrifter
-        </button>
-        <div className="flex items-center gap-2">
-          <Link
-            to={`/oppskrifter/${id}/rediger`}
-            className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm hover:bg-accent transition-colors"
-          >
-            <Pencil size={14} />
-            Rediger
-          </Link>
-          <button
-            onClick={handleDelete}
-            disabled={isDeleting}
-            className="flex items-center gap-1.5 rounded-md border border-destructive text-destructive px-3 py-1.5 text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors disabled:opacity-50"
-          >
-            <Trash2 size={14} />
-            Slett
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <h1 className="text-2xl font-semibold mb-1">{oppskrift.tittel}</h1>
-        {oppskrift.beskrivelse && (
-          <p className="text-muted-foreground">{oppskrift.beskrivelse}</p>
+    <div className="flex flex-col gap-5 md:gap-6">
+      {/* Hero in the first kategori's colour */}
+      <div
+        className={cn(
+          '-mx-4 -mt-4 flex flex-col gap-2.5 rounded-b-[28px] px-5 pt-1 pb-6',
+          'md:mx-0 md:mt-0 md:rounded-xl md:p-8',
+          farge.className,
         )}
-      </div>
-
-      <div className="flex items-center gap-4 text-sm text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <Users size={14} />
-          {oppskrift.porsjoner} porsjoner
-        </span>
-        {totalTid > 0 && (
-          <span className="flex items-center gap-1.5">
-            <Clock size={14} />
-            {totalTid} min
-          </span>
-        )}
-        {oppskrift.forberedelsestidMinutter && oppskrift.tilberedningstidMinutter && (
-          <span className="text-xs">
-            ({oppskrift.forberedelsestidMinutter} forberedelse · {oppskrift.tilberedningstidMinutter} tilberedning)
-          </span>
-        )}
-      </div>
-
-      {oppskrift.kategorier.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {oppskrift.kategorier.map((k) => (
-            <span
-              key={k.id}
-              className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
+      >
+        <div className="-mx-2 flex items-center justify-between">
+          <Button variant="ghost" onClick={() => navigate('/oppskrifter')} className="px-2 text-inherit hover:bg-white/15">
+            <ChevronLeft size={22} aria-hidden />
+            Oppskrifter
+          </Button>
+          <div className="flex items-center gap-1">
+            <Link
+              to={`/oppskrifter/${id}/rediger`}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white/80 px-4 text-sm font-bold text-[#1B1E48] transition-colors hover:bg-white"
             >
-              {k.navn}
-            </span>
-          ))}
+              <Pencil size={14} aria-hidden />
+              Rediger
+            </Link>
+            <Button variant="ghost" size="icon" aria-label="Flere valg" onClick={() => setMenyÅpen(true)} className="text-inherit hover:bg-white/15">
+              <MoreHorizontal size={22} />
+            </Button>
+          </div>
         </div>
-      )}
+        {oppskrift.kategorier.length > 0 && (
+          <span className="text-sm font-bold">{oppskrift.kategorier.map((k) => k.navn).join(' · ')}</span>
+        )}
+        <h1 className="text-[2rem] leading-[1.05] font-extrabold tracking-tight md:text-5xl">{oppskrift.tittel}</h1>
+        {oppskrift.beskrivelse && <p className="max-w-2xl leading-relaxed">{oppskrift.beskrivelse}</p>}
+      </div>
 
-      {/* One-off: adds the ingredienser scaled to the chosen porsjoner; not kept in sync afterwards */}
-      <div className="flex items-center gap-2 rounded-md border px-3 py-2">
-        <button
-          onClick={() => { setPorsjoner(Math.max(1, (porsjoner ?? oppskrift.porsjoner) - 1)); nullstill() }}
-          aria-label="Færre porsjoner"
-          className="rounded-md border p-1 hover:bg-accent"
-        >
-          <Minus size={12} />
-        </button>
-        <span className="w-20 text-center text-sm tabular-nums">{porsjoner ?? oppskrift.porsjoner} porsjoner</span>
-        <button
-          onClick={() => { setPorsjoner(Math.min(50, (porsjoner ?? oppskrift.porsjoner) + 1)); nullstill() }}
-          aria-label="Flere porsjoner"
-          className="rounded-md border p-1 hover:bg-accent"
-        >
-          <Plus size={12} />
-        </button>
-        <button
-          onClick={() => leggTilOppskrift({ oppskriftId: oppskrift.id, porsjoner: porsjoner ?? oppskrift.porsjoner })}
+      {/* Time and porsjoner. Changing porsjoner scales the ingredienser and what's added to the handleliste */}
+      <div className="grid grid-cols-2 gap-2.5 md:flex md:gap-3">
+        <Card className="flex flex-col justify-center gap-0.5 px-4 py-3 md:min-w-40">
+          <span className="text-xs font-bold text-muted-foreground">Tid</span>
+          <span className="font-display text-2xl font-extrabold">{totalTid > 0 ? `${totalTid} min` : '–'}</span>
+        </Card>
+        <Card className="flex flex-col gap-0.5 py-2 pr-1.5 pl-4">
+          <span className="text-xs font-bold text-muted-foreground">Porsjoner</span>
+          <div className="flex items-center justify-between gap-2">
+            <Button size="icon" aria-label="Færre porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner - 1)} disabled={valgtePorsjoner <= 1}>
+              <Minus size={16} />
+            </Button>
+            <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
+              {valgtePorsjoner}
+            </span>
+            <Button size="icon" aria-label="Flere porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner + 1)} disabled={valgtePorsjoner >= 50}>
+              <Plus size={16} />
+            </Button>
+          </div>
+        </Card>
+        {/* One-off: adds the ingredienser scaled to the chosen porsjoner; not kept in sync afterwards */}
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => leggTilOppskrift({ oppskriftId: oppskrift.id, porsjoner: valgtePorsjoner })}
           disabled={leggerTil}
-          className="ml-auto flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+          className="col-span-2 md:ml-auto md:self-center"
         >
-          {lagtTil ? <Check size={14} /> : <ShoppingCart size={14} />}
-          {lagtTil ? 'Lagt til' : 'Legg i handlelisten'}
-        </button>
+          {lagtTil ? <Check size={18} aria-hidden /> : <ShoppingCart size={18} aria-hidden />}
+          {lagtTil ? 'Lagt i handlelisten' : 'Legg i handlelisten'}
+        </Button>
       </div>
 
-      <div>
-        <h2 className="font-semibold mb-3">Ingredienser</h2>
-        <ul className="space-y-1.5">
-          {oppskrift.ingredienser.map((i) => (
-            <li key={i.id} className="flex items-baseline gap-2 text-sm">
-              {i.mengde !== null && (
-                <span className="font-medium tabular-nums">
-                  {formatMengde(i.mengde)}{i.enhet && i.enhet !== 'stk' ? ` ${i.enhet}` : ''}
+      <div className="grid items-start gap-5 md:grid-cols-2 md:gap-6">
+        <section className="flex flex-col gap-2">
+          <h2 className="text-[1.375rem] font-extrabold">Ingredienser</h2>
+          <Card className="px-4 py-1">
+            <ul>
+              {oppskrift.ingredienser.map((i) => {
+                const på = avkrysset.has(i.id)
+                return (
+                  <li key={i.id} className="border-b last:border-b-0">
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={på}
+                      onClick={() => veksle(i.id)}
+                      className="flex min-h-12 w-full cursor-pointer items-center gap-3 py-1.5 text-left"
+                    >
+                      <Checkbox checked={på} />
+                      <span className={cn('flex-1 leading-snug', på && 'line-through opacity-50')}>
+                        {i.navn}
+                        {i.merknad && <span className="text-muted-foreground">, {i.merknad}</span>}
+                      </span>
+                      <span className={cn('text-sm text-muted-foreground tabular-nums', på && 'line-through opacity-50')}>
+                        {skalertMengde(i, faktor)}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </Card>
+        </section>
+
+        <section className="flex flex-col gap-3.5">
+          <h2 className="text-[1.375rem] font-extrabold">Slik gjør du</h2>
+          <ol className="flex flex-col gap-3.5">
+            {oppskrift.steg.map((steg, index) => (
+              <li key={index} className="flex items-start gap-3.5">
+                <span className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
+                  {index + 1}
                 </span>
-              )}
-              <span>
-                {i.navn}
-                {i.merknad && <span className="text-muted-foreground">, {i.merknad}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
+                <p className="mt-1 leading-relaxed">{steg}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
 
-      <div>
-        <h2 className="font-semibold mb-3">Fremgangsmåte</h2>
-        <ol className="space-y-3">
-          {oppskrift.steg.map((steg, index) => (
-            <li key={index} className="flex gap-3 text-sm">
-              <span className="font-semibold text-muted-foreground shrink-0 tabular-nums">
-                {index + 1}.
-              </span>
-              <span>{steg}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <Sheet open={menyÅpen} onClose={() => setMenyÅpen(false)} title="Flere valg">
+        <Button variant="destructive" size="lg" onClick={handleDelete} disabled={isDeleting} className="justify-start">
+          <Trash2 size={18} aria-hidden />
+          Slett oppskriften
+        </Button>
+      </Sheet>
     </div>
   )
 }

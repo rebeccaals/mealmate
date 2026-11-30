@@ -483,7 +483,12 @@ Filtering happens in the browser on the list that's already loaded — fine for 
 
 ### `pages/OppskriftDetailPage.tsx`
 
-Full oppskrift view: tittel, beskrivelse, porsjoner, times, kategorier, a "Legg i handlelisten" bar with a porsjoner stepper (a one-off top-up, not kept in sync), ingrediensliste (mengde with decimal comma via `formatMengde`, "stk" left out, merknad in grey), and numbered steg ("Fremgangsmåte"). Has Rediger (navigates to `/oppskrifter/:id/rediger`) and Slett (with confirmation dialog) buttons.
+Full oppskrift view, built to be used while cooking.
+- **Hero:** a block in the first kategori's colour (edge to edge on a phone) with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button, the kategori names, tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
+- **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
+- **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
+- **Slik gjør du:** numbered steg with light blue number circles.
+- On a wide screen, ingredienser and steg sit side by side.
 
 ---
 
