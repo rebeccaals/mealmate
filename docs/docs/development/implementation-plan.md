@@ -356,9 +356,16 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 - Fonts loaded from Google Fonts in `index.html`; theme colour in `index.html` and the PWA manifest is navy
 - Fixed the missing `destructive-foreground` token (Slett buttons had invisible text on hover)
 
-### 11b — Shared UI components
-- `components/ui/`: `Button`, `Input`, `Chip`, `Card`, `Checkbox`, `BottomSheet` with `class-variance-authority` (already installed), so styles live in one place instead of copied class strings
-- Skeletons instead of "Laster…" text
+### 11b — Shared UI components ✅ Done
+
+**Decisions made:**
+- `components/ui/`: `Button`, `Input` / `Textarea` / `Select` / `SearchInput`, `Chip` + `Tag`, `Card`, `Checkbox`, `Sheet`, `Skeleton` / `SkeletonList`
+- Class recipes (`buttonVariants`, `cardVariants`, `fieldClass`) in a separate `variants.ts`, so a `<Link>` can look like a button without a Slot/`asChild` dependency, and so the react-refresh lint rule stays happy (component files only export components)
+- No `forwardRef`: React 19 passes `ref` as a normal prop, so react-hook-form's `register()` works on `Input` directly
+- `Checkbox` is only the picture; the tappable row carries `role="checkbox"` / `aria-checked`
+- One `Sheet` component is both the bottom sheet (phone) and the right-hand side panel (md and up) — called `Sheet`, not `BottomSheet`
+- Kategori palette in `lib/kategoriFarger.ts` with full class names so Tailwind finds them
+- The five "Laster…" texts are replaced by `SkeletonList`. The pages otherwise still use their old class strings; they move to the components in 11d
 
 ### 11c — New layout
 - Top band + bottom nav (mobile), sidebar (desktop). "⋯" menu with Kategorier, Butikkvarer, Logg ut

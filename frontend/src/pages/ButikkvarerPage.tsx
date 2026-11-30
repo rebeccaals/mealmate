@@ -15,6 +15,7 @@ import {
   useDeleteButikkvareMutation,
   useSlåSammenButikkvarerMutation,
 } from '@/features/butikkvarer/butikkvarerApi'
+import { SkeletonList } from '@/components/ui/Skeleton'
 
 const inputClass = 'rounded-md border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring'
 
@@ -206,7 +207,7 @@ export default function ButikkvarerPage() {
         />
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Laster…</p>}
+      {isLoading && <SkeletonList rows={6} />}
       {!isLoading && butikkvarer.length === 0 && (
         <p className="text-sm text-muted-foreground text-center mt-8">
           Ingen butikkvarer ennå. De opprettes av seg selv når dere skriver oppskrifter.

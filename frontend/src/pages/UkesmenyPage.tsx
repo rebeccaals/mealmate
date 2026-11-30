@@ -6,6 +6,7 @@ import { useGetHandlelisteQuery, useLeggTilMåltiderMutation } from '@/features/
 import { DAGNAVN } from '@/lib/dager'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import MåltidPanel from '@/components/ukesmeny/MåltidPanel'
+import { SkeletonList } from '@/components/ui/Skeleton'
 
 const DAGER: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const MÅLTIDSTYPER: Måltidstype[] = ['Frokost', 'Lunsj', 'Middag', 'Kvelds']
@@ -137,7 +138,7 @@ export default function UkesmenyPage() {
 
       {/* Rutenett */}
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Laster…</p>
+        <SkeletonList rows={4} />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">

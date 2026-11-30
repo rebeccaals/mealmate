@@ -4,6 +4,7 @@ import { ChevronLeft, Clock, Users, Pencil, Trash2, Minus, Plus, ShoppingCart, C
 import { useGetOppskriftQuery, useDeleteOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { formatMengde } from '@mealmate/schemas'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
+import { SkeletonList } from '@/components/ui/Skeleton'
 
 export default function OppskriftDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -20,7 +21,7 @@ export default function OppskriftDetailPage() {
     navigate('/oppskrifter')
   }
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Laster…</p>
+  if (isLoading) return <SkeletonList rows={6} />
   if (!oppskrift) return <p className="text-sm text-muted-foreground">Fant ikke oppskriften.</p>
 
   const totalTid = (oppskrift.forberedelsestidMinutter ?? 0) + (oppskrift.tilberedningstidMinutter ?? 0)

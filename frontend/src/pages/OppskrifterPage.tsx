@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Clock, Users } from 'lucide-react'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import type { OppskriftListItem } from '@mealmate/schemas'
+import { SkeletonList } from '@/components/ui/Skeleton'
 
 function OppskriftCard({ oppskrift }: { oppskrift: OppskriftListItem }) {
   const totalTid = (oppskrift.forberedelsestidMinutter ?? 0) + (oppskrift.tilberedningstidMinutter ?? 0)
@@ -58,7 +59,7 @@ export default function OppskrifterPage() {
         </Link>
       </div>
 
-      {isLoading && <p className="text-muted-foreground text-sm">Laster…</p>}
+      {isLoading && <SkeletonList rows={4} />}
 
       {!isLoading && oppskrifter?.length === 0 && (
         <p className="text-muted-foreground text-sm text-center mt-12">

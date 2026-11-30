@@ -8,6 +8,7 @@ import {
 } from '@/features/handleliste/handlelisteApi'
 import LeggTilVare from '@/components/handleliste/LeggTilVare'
 import VareRad from '@/components/handleliste/VareRad'
+import { SkeletonList } from '@/components/ui/Skeleton'
 
 function AvdelingsrekkefølgeEditor({ rekkefølge }: { rekkefølge: Avdeling[] }) {
   const [lagre, { isLoading }] = useSetAvdelingsrekkefølgeMutation()
@@ -75,7 +76,7 @@ export default function HandlelistePage() {
 
       <LeggTilVare />
 
-      {isLoading && <p className="text-sm text-muted-foreground">Laster…</p>}
+      {isLoading && <SkeletonList rows={6} />}
       {tom && (
         <p className="text-sm text-muted-foreground text-center mt-8">
           Handlelisten er tom. Legg til måltider fra ukesmenyen, en oppskrift, eller skriv inn en vare over.

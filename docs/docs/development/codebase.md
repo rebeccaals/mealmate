@@ -361,6 +361,21 @@ Manages authentication state in Redux. Stores the JWT token and the current user
 
 ---
 
+### `components/ui/` — shared building blocks
+
+Small components that every page builds on, so a button or text field looks the same everywhere and a style change happens in one place. They take the normal HTML props (`onClick`, `disabled`, `aria-label`, react-hook-form's `register()` …) plus a few of their own, and `className` to add extra classes for one spot.
+
+- **`variants.ts`** — the class recipes, made with `class-variance-authority`: `buttonVariants`, `cardVariants` and `fieldClass`. They live in their own file so other elements can borrow the look, e.g. a react-router `<Link className={buttonVariants({ variant: 'primary' })}>` that looks like a button.
+- **`Button.tsx`** — `variant`: `primary` (light blue, the main action on a page), `secondary` (default), `ghost` (no background until hovered) and `destructive` (soft pink text for delete). `size`: `md`, `lg` and `icon` (square; always give it an `aria-label`). Every size is at least 44 px tall so it's easy to hit with a thumb. Defaults to `type="button"` so it never submits a form by accident.
+- **`Input.tsx`** — `Input`, `Textarea` and `Select` with the same rounded, translucent look, and `SearchInput` with a magnifying glass in front.
+- **`Chip.tsx`** — `Chip` is a round filter button (`selected` makes it light blue and sets `aria-pressed`). `Tag` is a small label that can't be clicked, optionally in a kategori colour (`farge="rosa"`).
+- **`Card.tsx`** — a translucent box. For a clickable card, put `cardVariants({ interactive: true })` on the link or button instead.
+- **`Checkbox.tsx`** — the square tick box in handleliste and ingredient rows. It's only the picture: the whole row is what you tap, so the row gets `role="checkbox"` and `aria-checked`.
+- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open.
+- **`Skeleton.tsx`** — pulsing grey placeholders shown while data loads. `SkeletonList` is a column of them and tells screen readers "Laster". Replaces the old "Laster…" text.
+
+---
+
 ### `components/layout/Layout.tsx`
 
 The app shell that wraps all authenticated pages. Renders:
@@ -504,6 +519,12 @@ The input at the top of the handleliste. Same one-line format as ingredienser ("
 ### `lib/dager.ts`
 
 Norwegian day names for .NET's English `DayOfWeek` (`DAGNAVN`), and `ukenummer()` for the ISO week number shown on kilder.
+
+---
+
+### `lib/kategoriFarger.ts`
+
+The fixed palette a kategori picks its colour from (`gronnteal`, `blateal`, `rosa`, `bla`, `gul`, `lilla`, `sjoglass`, `lavendel`). For each colour it holds the Norwegian name shown to the user and the Tailwind classes for background + readable text colour. The class names are written out in full on purpose: Tailwind only generates classes it can find as plain text in the code, so building them like `` `bg-kategori-${farge}` `` would not work. The colour values themselves live in `index.css`.
 
 ---
 
