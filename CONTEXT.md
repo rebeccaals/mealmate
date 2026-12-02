@@ -66,6 +66,10 @@ _Avoid_: Listevare, item, ingrediens (on the list)
 The reason a vare is on the handleliste, with its share of the amount: a måltid, an oppskrift added directly, or a manual entry.
 _Avoid_: Opphav, bidrag
 
+**Har hjemme**:
+How much of a vare the household says they already have, so it doesn't need buying: all of it, or an amount. "Har alt" means the amount needed when it was marked, so a vare whose need grows comes back with the difference. It only lasts for one shopping trip.
+_Avoid_: Beholdning, lager (that's the matlager)
+
 **Avkrysset**:
 A vare marked as bought. Avkryssede varer are never changed automatically when a måltid changes; a mismatch is shown instead.
 _Avoid_: Kjøpt, ferdig
