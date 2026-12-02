@@ -1,11 +1,21 @@
 import { useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronUp, X } from 'lucide-react'
-import { harAvvik, summerMengder, vareMengde, type Kilde, type Vare } from '@mealmate/schemas'
-import { useFjernVareMutation, useKryssAvMutation } from '@/features/handleliste/handlelisteApi'
+import { AlertTriangle, ChevronDown, ChevronUp, Minus, Plus, X } from 'lucide-react'
+import {
+  erHeltHjemme,
+  harAltHjemme,
+  harAvvik,
+  harNoeSkala,
+  summerMengder,
+  vareMengde,
+  type Kilde,
+  type Vare,
+} from '@mealmate/schemas'
+import { useFjernVareMutation, useKryssAvMutation, useSetHarHjemmeMutation } from '@/features/handleliste/handlelisteApi'
 import { DAGNAVN, ukenummer } from '@/lib/dager'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
+import { Chip } from '@/components/ui/Chip'
 
 // Short form under the vare, always "Rett (dag)": "Kyllinggryte (man)", or "Middag (tir)"
 // when a måltid kilde has no oppskrift title. Manual ones say who added them.
@@ -36,6 +46,64 @@ function beskrivKilde(k: Kilde): string {
   }
 }
 
+// "Har dere dette hjemme?" in the vare's details: all of it, or some with − / +. Tapping the chosen
+// one again clears it. "Har noe" is only offered when the need is one kind of enhet (harNoeSkala).
+function HarHjemmeValg({ vare }: { vare: Vare }) {
+  const [sett] = useSetHarHjemmeMutation()
+  const skala = harNoeSkala(vare)
+  const alt = erHeltHjemme(vare)
+  const noe = vare.harHjemme.length > 0 && !alt
+
+  const settMengde = (mengde: number) => sett({ id: vare.id, mengder: [{ mengde, enhet: skala!.enhet }] })
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <span className="text-xs text-muted-foreground">Har dere {vare.navn.toLowerCase()} hjemme?</span>
+      <div className="flex flex-wrap gap-1.5">
+        <Chip
+          selected={alt}
+          onClick={() => sett({ id: vare.id, mengder: alt ? [] : harAltHjemme(vare.kilder) })}
+          className="h-10"
+        >
+          Har alt hjemme
+        </Chip>
+        {skala && (
+          <Chip selected={noe} onClick={() => (noe ? sett({ id: vare.id, mengder: [] }) : settMengde(skala.har))} className="h-10">
+            Har noe
+          </Chip>
+        )}
+      </div>
+      {noe && skala && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Har</span>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => settMengde(Math.max(skala.min, skala.har - skala.steg))}
+            disabled={skala.har <= skala.min}
+            aria-label="Mindre"
+            className="size-10"
+          >
+            <Minus size={16} aria-hidden />
+          </Button>
+          <span className="min-w-16 text-center font-bold tabular-nums">{summerMengder([{ mengde: skala.har, enhet: skala.enhet }])}</span>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => settMengde(Math.min(skala.maks, skala.har + skala.steg))}
+            disabled={skala.har >= skala.maks}
+            aria-label="Mer"
+            className="size-10"
+          >
+            <Plus size={16} aria-hidden />
+          </Button>
+          <span className="text-muted-foreground">→ kjøp {vareMengde(vare)}</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function VareRad({ vare }: { vare: Vare }) {
   const [åpen, setÅpen] = useState(false)
   const [kryssAv] = useKryssAvMutation()
@@ -46,6 +114,8 @@ export default function VareRad({ vare }: { vare: Vare }) {
   // Avkryssede varer show what was bought, not what is needed now
   const visMengde = vare.avkrysset ? vare.kjøptMengde : mengde
   const kilder = [...new Set(vare.kilder.map(kortKilde))].join(', ')
+  // Some of it is at home: shown under the name, the amount on the right is what's left to buy
+  const harNoeHjemme = vare.harHjemme.length > 0 && !erHeltHjemme(vare) ? summerMengder(vare.harHjemme) : ''
 
   return (
     <li className="border-b last:border-b-0">
@@ -64,6 +134,7 @@ export default function VareRad({ vare }: { vare: Vare }) {
           <span className={cn('flex min-w-0 flex-1 flex-col gap-px', vare.avkrysset && 'opacity-50')}>
             <span className={cn('font-semibold', vare.avkrysset && 'line-through')}>{vare.navn}</span>
             {kilder && <span className="truncate text-xs text-muted-foreground">{kilder}</span>}
+            {harNoeHjemme && <span className="text-xs text-primary">har {harNoeHjemme} hjemme</span>}
             {avvik && (
               <span className="mt-0.5 flex items-center gap-1 text-xs text-amber-400">
                 <AlertTriangle size={12} aria-hidden />
@@ -100,6 +171,11 @@ export default function VareRad({ vare }: { vare: Vare }) {
 
       {åpen && (
         <div className="mb-3 flex flex-col gap-1.5 rounded-2xl bg-white/6 px-3.5 py-2.5">
+          {!vare.avkrysset && (
+            <div className="mb-1.5 border-b border-white/10 pb-3">
+              <HarHjemmeValg vare={vare} />
+            </div>
+          )}
           {vare.kilder.length === 0 && <p className="text-xs text-muted-foreground">Ingen kilder lenger.</p>}
           {vare.kilder.map((k) => (
             <p key={k.id} className="flex justify-between gap-2 text-xs text-muted-foreground">

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { harAvvik, summerMengder } from './handleliste'
+import {
+  behovMengde,
+  erHeltHjemme,
+  harAltHjemme,
+  harAvvik,
+  harNoeSkala,
+  summerMengder,
+  vareMengde,
+} from './handleliste'
 import type { Enhet } from './ingrediens'
 
 const k = (mengde: number | null, enhet: Enhet | null) => ({ mengde, enhet })
@@ -59,5 +67,46 @@ describe('harAvvik', () => {
 
   it('handles varer without amounts', () => {
     expect(harAvvik({ avkrysset: true, kjøptMengde: '', kilder: [k(null, null)] })).toBe(false)
+  })
+})
+
+describe('har hjemme', () => {
+  it('subtracts what is at home from what to buy, across units', () => {
+    const vare = { kilder: [k(800, 'g')], harHjemme: [k(500, 'g')] }
+    expect(vareMengde(vare)).toBe('300 g')
+    expect(behovMengde(vare)).toBe('800 g')
+    expect(vareMengde({ kilder: [k(1, 'kg')], harHjemme: [k(0.4, 'kg')] })).toBe('600 g')
+  })
+
+  it('is all at home when nothing is left, and comes back when the need grows', () => {
+    const marked = harAltHjemme([k(500, 'g')])
+    expect(erHeltHjemme({ kilder: [k(500, 'g')], harHjemme: marked })).toBe(true)
+    expect(erHeltHjemme({ kilder: [k(500, 'g'), k(500, 'g')], harHjemme: marked })).toBe(false)
+    expect(vareMengde({ kilder: [k(1, 'kg')], harHjemme: marked })).toBe('500 g')
+  })
+
+  it('handles varer without an amount ("salt")', () => {
+    const kilder = [k(null, null)]
+    expect(harAltHjemme(kilder)).toEqual([k(null, null)])
+    expect(erHeltHjemme({ kilder, harHjemme: harAltHjemme(kilder) })).toBe(true)
+    expect(erHeltHjemme({ kilder, harHjemme: [] })).toBe(false)
+  })
+
+  it('marks every kind of enhet as at home for "har alt"', () => {
+    const kilder = [k(250, 'g'), k(2, 'ss')]
+    expect(harAltHjemme(kilder)).toEqual([k(250, 'g'), k(6, 'ts')])
+    expect(erHeltHjemme({ kilder, harHjemme: harAltHjemme(kilder) })).toBe(true)
+  })
+
+  it('offers "har noe" only for one kind of enhet with room for a step', () => {
+    expect(harNoeSkala({ kilder: [k(800, 'g')], harHjemme: [] })).toEqual({ enhet: 'g', steg: 50, min: 50, maks: 750, har: 400 })
+    expect(harNoeSkala({ kilder: [k(800, 'g')], harHjemme: [k(300, 'g')] })?.har).toBe(300)
+    expect(harNoeSkala({ kilder: [k(2, 'kg')], harHjemme: [] })?.steg).toBe(100)
+    expect(harNoeSkala({ kilder: [k(1, 'stk')], harHjemme: [] })).toBeNull()
+    expect(harNoeSkala({ kilder: [k(250, 'g'), k(2, 'ss')], harHjemme: [] })).toBeNull()
+  })
+
+  it('compares an avkrysset vare with what was left to buy', () => {
+    expect(harAvvik({ avkrysset: true, kjøptMengde: '300 g', kilder: [k(800, 'g')], harHjemme: [k(500, 'g')] })).toBe(false)
   })
 })

@@ -144,7 +144,8 @@ The one shared handleliste (ADR-006). Every endpoint returns the **whole list**,
 - `POST /api/handleliste/varer` — add a vare by hand (butikkvare by name, created if new)
 - `PATCH /api/handleliste/varer/{id}` `{ avkrysset, kjøptMengde }` — check/uncheck; records who and when
 - `DELETE /api/handleliste/varer/{id}` — remove a vare
-- `POST /api/handleliste/fjern-avkryssede` — "Fjern handlede varer"
+- `PUT /api/handleliste/varer/{id}/har-hjemme` `{ mengder }` — what the household has at home of the vare (empty list = "Trenger likevel")
+- `POST /api/handleliste/fjern-avkryssede` `{ hjemmeIder }` — "Fjern handlede": the avkryssede varer and the ones the app shows in "Har hjemme", and clears har hjemme on the rest
 - `PUT /api/handleliste/avdelingsrekkefolge` — the order of avdelinger (set by dragging on the Butikkvarer page or with the arrows on the handleliste)
 
 A måltid kilde is summed over the whole måltid, so it has no oppskrift of its own. `OppskrifterIMåltidet` fills in the oppskrift tittel anyway: the oppskrift(er) in that måltid that use the vare's butikkvare, e.g. "Kyllinggryte" or "Kyllinggryte, Ris".
@@ -153,7 +154,7 @@ A måltid kilde is summed over the whole måltid, so it has no oppskrift of its 
 
 ### `Services/HandlelisteService.cs`
 
-The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
+The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
 
 ---
 
@@ -217,6 +218,7 @@ Something you buy, without an amount: `Navn` (unique ignoring case) and `Avdelin
 There's no `Handleliste` table — there's only one list, so it *is* all the `Vare` rows:
 - **`Vare`** — a butikkvare on the list (at most one per butikkvare). Its amount isn't stored; it's the sum of its kilder. `Avkrysset`, `KjøptMengde` (the amount as shown when checked, e.g. "500 g"), `AvkryssetAv` and `AvkryssetTidspunkt`.
 - **`Kilde`** — why the vare is there and how much this reason needs: `Type` (Måltid, Oppskrift or Manuell), the `MåltidId`/`OppskriftId` it came from, `Mengde`/`Enhet`, and who added it. Måltid kilder are deleted with their måltid; oppskrift kilder survive the oppskrift being deleted.
+- **`HjemmeMengde`** — har hjemme: an amount of the vare the household already has (`Vare.HarHjemme`, empty = not marked). "Har alt" is stored as the amount needed at the time, one per kind of enhet, so a need that grows comes back with the difference; `Mengde`/`Enhet` both null = "har alt" for kilder without an amount. Not touched when kilder are recalculated. The backend only stores it — what's left to buy is worked out in `packages/schemas/src/handleliste.ts`.
 - **`AvdelingPosisjon`** — the household's order of avdelinger.
 
 `Måltid.IHandlelisten` (in `Ukesmeny.cs`) marks a måltid as added; it stays set after "fjern handlede varer" so the same måltid isn't added twice.
@@ -290,7 +292,7 @@ Builds the backend in two stages: the .NET SDK image compiles and publishes the 
 
 Auto-generated files created by the `dotnet ef migrations add` command. You never edit these by hand. Each migration file describes exactly what SQL to run to update the database schema.
 
-Usually you never edit these by hand — but a generated migration can lose data when it restructures tables. `MaltidMedFlereOppskrifter` was edited on purpose: it copies each måltid's old single `OppskriftId` into the new `MåltidOppskrift` table *before* dropping the column, and gives existing måltider 2 porsjoner instead of 0. `Butikkvarer` was edited the same way: it creates one butikkvare per distinct ingredient name, links every ingrediens to it, translates free-text units ("gram", "båter") to the fixed enheter (unknown ones become stk with the original text as merknad), and adds a case-insensitive unique index with raw SQL. `KategoriFarge` adds the `Farge` column and gives existing kategorier a colour with SQL: Hverdagsmiddag, Vegetar, Rask, Helg and Frokost get the colours chosen in the redesign, others get the remaining colours alphabetically (and Grønnteal once all eight are used). Always read the generated migration when EF warns "may result in the loss of data".
+Usually you never edit these by hand — but a generated migration can lose data when it restructures tables. `MaltidMedFlereOppskrifter` was edited on purpose: it copies each måltid's old single `OppskriftId` into the new `MåltidOppskrift` table *before* dropping the column, and gives existing måltider 2 porsjoner instead of 0. `Butikkvarer` was edited the same way: it creates one butikkvare per distinct ingredient name, links every ingrediens to it, translates free-text units ("gram", "båter") to the fixed enheter (unknown ones become stk with the original text as merknad), and adds a case-insensitive unique index with raw SQL. `KategoriFarge` adds the `Farge` column and gives existing kategorier a colour with SQL: Hverdagsmiddag, Vegetar, Rask, Helg and Frokost get the colours chosen in the redesign, others get the remaining colours alphabetically (and Grønnteal once all eight are used). `HarHjemme` only adds the `HjemmeMengder` table. Always read the generated migration when EF warns "may result in the loss of data".
 
 `AppDbContextModelSnapshot.cs` is a snapshot of the current schema — EF Core uses it to figure out what's changed since the last migration.
 
@@ -306,7 +308,7 @@ Starts one real Postgres 17 in Docker with [Testcontainers](https://dotnet.testc
 
 ### `HandlelisteServiceTests.cs`
 
-How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the måltid's porsjoner, the same vare + enhet summed into one kilde, different enheter kept apart, adding a måltid twice doesn't double, changed porsjoner update the amount, avkryssede varer keep their state and `KjøptMengde`, removing a måltid keeps avkryssede and manual ones, the week isn't added again after "Fjern handlede", and "Legg til på nytt" brings deleted varer back without doubling the rest. "Kryss av" and "Fjern handlede" are done straight on the database, the way the controller does them.
+How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the måltid's porsjoner, the same vare + enhet summed into one kilde, different enheter kept apart, adding a måltid twice doesn't double, changed porsjoner update the amount, avkryssede varer keep their state and `KjøptMengde`, removing a måltid keeps avkryssede and manual ones, the week isn't added again after "Fjern handlede", "Legg til på nytt" brings deleted varer back without doubling the rest, har hjemme is replaced on a new marking and survives a måltid changing, and "Fjern handlede" removes avkryssede and har hjemme varer and clears har hjemme on the rest. "Kryss av" and "Fjern handlede" are done straight on the database, the way the controller does them.
 
 ---
 
@@ -606,6 +608,7 @@ The handleliste.
 - **`LeggTilVare`** under the header.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
+- **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet"; "Fjern handlede" also shows when there are some, and removes them.
 
 Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
 
@@ -616,7 +619,8 @@ Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't v
 One vare as a row: a square `Checkbox`, the name, and the amount on the right in muted text. Tap anywhere except the arrow to tick it (the current amount is saved as `kjøptMengde`).
 - Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
 - Avkryssede varer are faded and crossed out and show what was bought. The kilde line stays; who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
-- The arrow opens the details: each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
+- When some of it is at home, "har 500 g hjemme" shows under the name and the amount on the right is what's left to buy.
+- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede varer) with "Har alt hjemme" and "Har noe" — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
 
 ---
 
@@ -700,7 +704,7 @@ Vitest tests for the parser — every format above, plus "formatting then parsin
 
 ### `packages/schemas/src/handleliste.ts`
 
-Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. Tested in `handleliste.test.ts`.
+Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). Tested in `handleliste.test.ts`.
 
 ---
 

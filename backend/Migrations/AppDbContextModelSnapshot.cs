@@ -141,6 +141,29 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("Butikkvarer");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.HjemmeMengde", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Enhet")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<decimal?>("Mengde")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid>("VareId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VareId");
+
+                    b.ToTable("HjemmeMengder");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Ingrediens", b =>
                 {
                     b.Property<Guid>("Id")
@@ -526,6 +549,17 @@ namespace Mealmate.Api.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.HjemmeMengde", b =>
+                {
+                    b.HasOne("Mealmate.Api.Models.Vare", "Vare")
+                        .WithMany("HarHjemme")
+                        .HasForeignKey("VareId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Vare");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Ingrediens", b =>
                 {
                     b.HasOne("Mealmate.Api.Models.Butikkvare", "Butikkvare")
@@ -700,6 +734,8 @@ namespace Mealmate.Api.Migrations
 
             modelBuilder.Entity("Mealmate.Api.Models.Vare", b =>
                 {
+                    b.Navigation("HarHjemme");
+
                     b.Navigation("Kilder");
                 });
 #pragma warning restore 612, 618

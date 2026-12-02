@@ -20,6 +20,12 @@ export const KildeSchema = z.object({
   lagtTilAv: z.string().nullable(),
 })
 
+/** An amount on its own, e.g. one har hjemme amount. Both null = "har alt" for what has no amount ("salt") */
+export const MengdeSchema = z.object({
+  mengde: z.number().nullable(),
+  enhet: EnhetSchema.nullable(),
+})
+
 export const VareSchema = z.object({
   id: z.string().uuid(),
   butikkvareId: z.string().uuid(),
@@ -30,6 +36,8 @@ export const VareSchema = z.object({
   kjøptMengde: z.string().nullable(),
   avkryssetAv: z.string().nullable(),
   kilder: z.array(KildeSchema),
+  /** What the household already has at home (empty = not marked); subtracted from the need */
+  harHjemme: z.array(MengdeSchema),
 })
 
 export const HandlelisteSchema = z.object({
@@ -46,6 +54,7 @@ export const LeggTilVareRequestSchema = z.object({
 
 export type KildeType = z.infer<typeof KildeTypeSchema>
 export type Kilde = z.infer<typeof KildeSchema>
+export type Mengde = z.infer<typeof MengdeSchema>
 export type Vare = z.infer<typeof VareSchema>
 export type Handleliste = z.infer<typeof HandlelisteSchema>
 export type LeggTilVareRequest = z.infer<typeof LeggTilVareRequestSchema>
@@ -64,6 +73,28 @@ const VISNINGSREKKEFØLGE = ['vekt', 'volum', 'stk', 'fedd', 'pakke', 'boks', 's
 
 function gruppeFor(enhet: Enhet): string {
   return GRUPPER.find((g) => enhet in g.enheter)?.navn ?? enhet
+}
+
+// The unit amounts are kept in when converted within a group
+const GRUNNENHET: Record<string, Enhet> = { vekt: 'g', volum: 'ml', skje: 'ts' }
+const grunnenhet = (gruppe: string): Enhet => GRUNNENHET[gruppe] ?? (gruppe as Enhet)
+
+type MengdeLike = { mengde: number | null; enhet: Enhet | null }
+
+// Sums per group in the group's base unit, and whether anything had no amount ("salt")
+function perGruppe(mengder: MengdeLike[]): { summer: Map<string, number>; utenMengde: boolean } {
+  const summer = new Map<string, number>()
+  let utenMengde = false
+  for (const m of mengder) {
+    if (m.mengde === null || m.enhet === null) {
+      utenMengde = true
+      continue
+    }
+    const gruppe = gruppeFor(m.enhet)
+    const iGrunnenhet = m.mengde * (GRUPPER.find((g) => g.navn === gruppe)?.enheter[m.enhet] ?? 1)
+    summer.set(gruppe, (summer.get(gruppe) ?? 0) + iGrunnenhet)
+  }
+  return { summer, utenMengde }
 }
 
 function formatGruppe(gruppe: string, sum: number): string {
@@ -87,27 +118,82 @@ function formatGruppe(gruppe: string, sum: number): string {
  * [200 g, 0,3 kg, 2 ss] → "500 g + 2 ss". Kilder without an amount ("salt") add nothing; if no
  * kilde has an amount, the result is "".
  */
-export function summerMengder(kilder: { mengde: number | null; enhet: Enhet | null }[]): string {
-  const summer = new Map<string, number>()
-  for (const k of kilder) {
-    if (k.mengde === null || k.enhet === null) continue
-    const gruppe = gruppeFor(k.enhet)
-    const iGrunnenhet = k.mengde * (GRUPPER.find((g) => g.navn === gruppe)?.enheter[k.enhet] ?? 1)
-    summer.set(gruppe, (summer.get(gruppe) ?? 0) + iGrunnenhet)
-  }
+export function summerMengder(kilder: MengdeLike[]): string {
+  const { summer } = perGruppe(kilder)
   return VISNINGSREKKEFØLGE
     .filter((g) => summer.has(g))
     .map((g) => formatGruppe(g, summer.get(g)!))
     .join(' + ')
 }
 
-/** What the vare needs now, as shown on the list */
-export function vareMengde(vare: Pick<Vare, 'kilder'>): string {
+// ── Har hjemme ───────────────────────────────────────────────────────────────
+
+type MedBehov = { kilder: MengdeLike[]; harHjemme?: MengdeLike[] }
+
+/**
+ * What's left to buy: the need minus har hjemme, per kind of enhet. `utenMengde` is true when
+ * something without an amount ("salt") is needed and not marked as at home.
+ */
+export function restMengder(vare: MedBehov): { mengder: MengdeLike[]; utenMengde: boolean } {
+  const behov = perGruppe(vare.kilder)
+  const hjemme = perGruppe(vare.harHjemme ?? [])
+  const mengder = [...behov.summer].flatMap(([gruppe, sum]) => {
+    const rest = sum - (hjemme.summer.get(gruppe) ?? 0)
+    return rest > 1e-9 ? [{ mengde: rest, enhet: grunnenhet(gruppe) }] : []
+  })
+  return { mengder, utenMengde: behov.utenMengde && !hjemme.utenMengde }
+}
+
+/** What to buy of the vare now, as shown on the list (the need minus what's at home) */
+export function vareMengde(vare: MedBehov): string {
+  return summerMengder(restMengder(vare).mengder)
+}
+
+/** The whole need, ignoring har hjemme: "trengs 800 g" */
+export function behovMengde(vare: MedBehov): string {
   return summerMengder(vare.kilder)
 }
 
+/** The household has all of it at home: nothing left to buy, so it's shown in "Har hjemme" */
+export function erHeltHjemme(vare: MedBehov): boolean {
+  if (!vare.harHjemme?.length) return false
+  const rest = restMengder(vare)
+  return rest.mengder.length === 0 && !rest.utenMengde
+}
+
+/**
+ * "Har alt hjemme": the need as it is now, one amount per kind of enhet (plus one without an amount
+ * if something has none). Stored like this, a need that grows later comes back with the difference.
+ */
+export function harAltHjemme(kilder: MengdeLike[]): MengdeLike[] {
+  const { summer, utenMengde } = perGruppe(kilder)
+  const mengder: MengdeLike[] = [...summer].map(([gruppe, sum]) => ({ mengde: sum, enhet: grunnenhet(gruppe) }))
+  return utenMengde ? [...mengder, { mengde: null, enhet: null }] : mengder
+}
+
+function stegFor(gruppe: string, sum: number): number {
+  if (gruppe === 'vekt' || gruppe === 'volum') return sum >= 1000 ? 100 : 50
+  return 1
+}
+
+/**
+ * The − / + for "Har noe": only when the need is one kind of enhet with room for at least one step
+ * below it. `har` is the current amount at home, or half the need to start from. In base units (g, ml, ts).
+ */
+export function harNoeSkala(vare: MedBehov): { enhet: Enhet; steg: number; min: number; maks: number; har: number } | null {
+  const behov = perGruppe(vare.kilder)
+  if (behov.summer.size !== 1) return null
+  const [gruppe, sum] = [...behov.summer][0]
+  const steg = stegFor(gruppe, sum)
+  const maks = sum - steg
+  if (maks < steg) return null
+  const nå = perGruppe(vare.harHjemme ?? []).summer.get(gruppe)
+  const har = nå !== undefined && nå < sum ? nå : Math.min(maks, Math.max(steg, Math.round(sum / 2 / steg) * steg))
+  return { enhet: grunnenhet(gruppe), steg, min: steg, maks, har }
+}
+
 /** An avkrysset vare whose need has changed since it was bought (or that nothing needs any more) */
-export function harAvvik(vare: Pick<Vare, 'avkrysset' | 'kjøptMengde' | 'kilder'>): boolean {
+export function harAvvik(vare: Pick<Vare, 'avkrysset' | 'kjøptMengde'> & MedBehov): boolean {
   if (!vare.avkrysset) return false
   if (vare.kilder.length === 0) return true
   return vareMengde(vare) !== (vare.kjøptMengde ?? '')

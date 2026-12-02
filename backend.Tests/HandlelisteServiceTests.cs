@@ -223,7 +223,87 @@ public class HandlelisteServiceTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Equal(1m, Assert.Single(await Kilder(løk)).Mengde);
     }
 
+    // ---------- Har hjemme ----------
+
+    [Fact]
+    public async Task Har_hjemme_erstattes_ved_ny_markering()
+    {
+        var ris = await Butikkvare("Ris");
+        var måltid = await Måltid(porsjoner: 2, await Oppskrift("Ris", porsjoner: 2, (ris, 500, Enhet.G)));
+        await Service(s => s.LeggTilMåltiderAsync([måltid]));
+        var vareId = await VareId(ris);
+
+        await Service(s => s.SettHarHjemmeAsync(vareId, [(200m, Enhet.G)]));
+        await Service(s => s.SettHarHjemmeAsync(vareId, [(300m, Enhet.G)]));
+
+        var mengde = Assert.Single(await HarHjemme(vareId));
+        Assert.Equal(300m, mengde.Mengde);
+    }
+
+    [Fact]
+    public async Task Har_hjemme_overlever_at_måltidet_endres()
+    {
+        var ris = await Butikkvare("Ris");
+        var måltid = await Måltid(porsjoner: 2, await Oppskrift("Ris", porsjoner: 2, (ris, 500, Enhet.G)));
+        await Service(s => s.LeggTilMåltiderAsync([måltid]));
+        var vareId = await VareId(ris);
+        await Service(s => s.SettHarHjemmeAsync(vareId, [(500m, Enhet.G)])); // "har alt" when 500 g was needed
+
+        await using (var db = pg.NyDb())
+        {
+            (await db.Måltider.FindAsync(måltid))!.Porsjoner = 4;
+            await db.SaveChangesAsync();
+        }
+        await Service(s => s.SynkMåltiderAsync([måltid]));
+
+        // The need is now 1 kg and 500 g is still at home, so the app shows 500 g to buy
+        Assert.Equal(1000m, Assert.Single(await Kilder(ris)).Mengde);
+        Assert.Equal(500m, Assert.Single(await HarHjemme(vareId)).Mengde);
+    }
+
+    [Fact]
+    public async Task Har_hjemme_på_ukjent_vare_gir_false()
+    {
+        await using var db = pg.NyDb();
+        Assert.False(await new HandlelisteService(db).SettHarHjemmeAsync(Guid.NewGuid(), [(1m, Enhet.Stk)]));
+    }
+
+    [Fact]
+    public async Task Fjern_handlede_fjerner_avkryssede_og_hjemmevarer_og_nullstiller_resten()
+    {
+        var ris = await Butikkvare("Ris");
+        var løk = await Butikkvare("Løk");
+        var melk = await Butikkvare("Melk");
+        var måltid = await Måltid(porsjoner: 2, await Oppskrift("Gryte", porsjoner: 2,
+            (ris, 500, Enhet.G), (løk, 3, Enhet.Stk), (melk, 1, Enhet.L)));
+        await Service(s => s.LeggTilMåltiderAsync([måltid]));
+        await KryssAv(melk, "1 l");
+        var risId = await VareId(ris);
+        var løkId = await VareId(løk);
+        await Service(s => s.SettHarHjemmeAsync(risId, [(500m, Enhet.G)])); // har alt
+        await Service(s => s.SettHarHjemmeAsync(løkId, [(2m, Enhet.Stk)])); // har noe, 1 løk not bought yet
+
+        await Service(s => s.FjernHandledeAsync([risId]));
+
+        await using var db = pg.NyDb();
+        var igjen = await db.Varer.Include(v => v.HarHjemme).SingleAsync();
+        Assert.Equal(løk, igjen.ButikkvareId);
+        Assert.Empty(igjen.HarHjemme);
+    }
+
     // ---------- Helpers ----------
+
+    private async Task<Guid> VareId(Guid butikkvareId)
+    {
+        await using var db = pg.NyDb();
+        return await db.Varer.Where(v => v.ButikkvareId == butikkvareId).Select(v => v.Id).SingleAsync();
+    }
+
+    private async Task<List<HjemmeMengde>> HarHjemme(Guid vareId)
+    {
+        await using var db = pg.NyDb();
+        return await db.HjemmeMengder.Where(h => h.VareId == vareId).ToListAsync();
+    }
 
     private async Task Service(Func<HandlelisteService, Task> handling)
     {

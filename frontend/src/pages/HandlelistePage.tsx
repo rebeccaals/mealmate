@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ListOrdered } from 'lucide-react'
-import { AVDELINGSNAVN, type Avdeling } from '@mealmate/schemas'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
+import { AVDELINGSNAVN, behovMengde, erHeltHjemme, type Avdeling } from '@mealmate/schemas'
 import {
   useFjernAvkryssedeMutation,
   useGetHandlelisteQuery,
   useSetAvdelingsrekkefølgeMutation,
+  useSetHarHjemmeMutation,
 } from '@/features/handleliste/handlelisteApi'
 import LeggTilVare from '@/components/handleliste/LeggTilVare'
 import VareRad from '@/components/handleliste/VareRad'
@@ -47,19 +48,28 @@ export default function HandlelistePage() {
   // Picks up the other person's changes while the list is open (ADR-006)
   const { data, isLoading } = useGetHandlelisteQuery(undefined, { pollingInterval: 5000, skipPollingIfUnfocused: true })
   const [fjernAvkryssede, { isLoading: fjerner }] = useFjernAvkryssedeMutation()
+  const [setHarHjemme] = useSetHarHjemmeMutation()
   const [visRekkefølge, setVisRekkefølge] = useState(false)
+  const [visHjemme, setVisHjemme] = useState(true)
 
-  // Avkryssede varer stay where they are in their avdeling, just crossed out
-  const grupper = useMemo(() => {
+  // Varer the household has all of at home go to the "Har hjemme" card; the rest stay in their
+  // avdeling. Avkryssede varer stay where they are, just crossed out
+  const { grupper, iListen, hjemme } = useMemo(() => {
     const varer = data?.varer ?? []
-    return (data?.avdelingsrekkefølge ?? [])
-      .map((avdeling) => ({ avdeling, varer: varer.filter((v) => v.avdeling === avdeling) }))
-      .filter((g) => g.varer.length > 0)
+    const hjemme = varer.filter((v) => !v.avkrysset && erHeltHjemme(v))
+    const iListen = varer.filter((v) => !hjemme.includes(v))
+    return {
+      hjemme,
+      iListen,
+      grupper: (data?.avdelingsrekkefølge ?? [])
+        .map((avdeling) => ({ avdeling, varer: iListen.filter((v) => v.avdeling === avdeling) }))
+        .filter((g) => g.varer.length > 0),
+    }
   }, [data])
 
-  const totalt = data?.varer.length ?? 0
-  const antallHandlet = data?.varer.filter((v) => v.avkrysset).length ?? 0
-  const tom = !isLoading && totalt === 0
+  const totalt = iListen.length
+  const antallHandlet = iListen.filter((v) => v.avkrysset).length
+  const tom = !isLoading && totalt === 0 && hjemme.length === 0
   const andelHandlet = totalt > 0 ? Math.round((100 * antallHandlet) / totalt) : 0
 
   return (
@@ -68,8 +78,8 @@ export default function HandlelistePage() {
         title="Handleliste"
         actions={
           <>
-            {antallHandlet > 0 && (
-              <Button variant="secondary" onClick={() => fjernAvkryssede()} disabled={fjerner}>
+            {(antallHandlet > 0 || hjemme.length > 0) && (
+              <Button variant="secondary" onClick={() => fjernAvkryssede(hjemme.map((v) => v.id))} disabled={fjerner}>
                 Fjern handlede
               </Button>
             )}
@@ -118,6 +128,40 @@ export default function HandlelistePage() {
             </ul>
           </Card>
         ))}
+
+        {/* What the household has all of at home: not bought, out of the way. "Fjern handlede" clears it */}
+        {hjemme.length > 0 && (
+          <Card className="mb-3 break-inside-avoid border-dashed bg-white/5 px-4 py-1 md:mb-4">
+            <button
+              type="button"
+              onClick={() => setVisHjemme((v) => !v)}
+              aria-expanded={visHjemme}
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between text-left"
+            >
+              <h2 className="text-lg font-extrabold">Har hjemme ({hjemme.length})</h2>
+              {visHjemme ? <ChevronUp size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}
+            </button>
+            {visHjemme && (
+              <ul>
+                {hjemme.map((v) => (
+                  <li key={v.id} className="flex min-h-12 items-center justify-between gap-2 border-t">
+                    <span className="min-w-0 truncate text-muted-foreground">
+                      {v.navn}
+                      {behovMengde(v) && <span className="text-sm"> · {behovMengde(v)}</span>}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setHarHjemme({ id: v.id, mengder: [] })}
+                      className="-mr-3 shrink-0 px-3 text-sm text-primary"
+                    >
+                      Trenger likevel
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
 
       </div>
 

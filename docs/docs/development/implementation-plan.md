@@ -457,7 +457,14 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - **Matlager is the fourth tab** on the phone (Oppskrifter · Ukesmeny · Handleliste · Matlager) and under Handleliste in the sidebar — the order follows use: plan, shop, put away
 - No ADR: none of these are expensive to change, and they follow existing patterns (butikkvare as the shared key, ADR-006's "show a mismatch, don't change automatically")
 
-### 14a — Har hjemme on the handleliste
+### 14a — Har hjemme on the handleliste ✅ Done
+
+**Decisions made:**
+- Stored as a `HjemmeMengder` table (one row per amount) rather than on `Kilde`: kilder are the *reasons* a vare is on the list, and a negative "kilde" would have leaked into the kilde lines and the sync
+- The backend only stores the amounts; what's left to buy, "all at home" and the − / + range are worked out in `@mealmate/schemas` (where the unit conversion already lives, tested with Vitest). So "Fjern handlede" gets the ids of the "Har hjemme" varer from the app instead of the backend converting units too
+- "Har noe" is only offered when the need is one kind of enhet with room for a step below it (steps 50 g/ml, 100 from 1 kg/l, 1 otherwise); "Har alt hjemme" always works
+- The "Har hjemme" card is open by default and can be folded; it doesn't count towards "3 av 17 varer handlet"
+
 - Har hjemme stored on the vare ("alt" as the amount needed at the time, or an amount) and subtracted when the need is recalculated; backend tests for growing need, måltid changes and "Fjern handlede"
 - In the vare's details: "Har alt hjemme" / "Har noe" with − / +; the row shows what's left to buy and "har … hjemme"
 - "Har hjemme (n)" card at the bottom with "Trenger likevel"; not counted in "3 av 17 varer handlet"

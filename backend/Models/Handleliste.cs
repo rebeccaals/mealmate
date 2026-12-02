@@ -22,6 +22,24 @@ public class Vare
     public DateTime? AvkryssetTidspunkt { get; set; }
 
     public List<Kilde> Kilder { get; set; } = [];
+
+    // Har hjemme: what the household already has of this vare, so it doesn't need buying. Empty =
+    // not marked. Kept when the kilder are recalculated, and cleared by "fjern handlede".
+    public List<HjemmeMengde> HarHjemme { get; set; } = [];
+}
+
+// One amount of a vare the household has at home. "Har alt" is stored as the amount needed when it
+// was marked (one per kind of enhet), plus one without an amount if the need has kilder without
+// one ("salt"). The app works out what's left to buy (packages/schemas/src/handleliste.ts).
+public class HjemmeMengde
+{
+    public Guid Id { get; set; }
+
+    public Guid VareId { get; set; }
+    public Vare Vare { get; set; } = null!;
+
+    public decimal? Mengde { get; set; }
+    public Enhet? Enhet { get; set; }
 }
 
 // Why a vare is on the list, and how much of it this reason needs.

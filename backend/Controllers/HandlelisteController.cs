@@ -103,11 +103,19 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
         return Ok(await HentAsync());
     }
 
-    // "Fjern handlede varer" after shopping. Måltider stay marked as added, so they aren't added again.
-    [HttpPost("fjern-avkryssede")]
-    public async Task<IActionResult> FjernAvkryssede()
+    [HttpPut("varer/{id:guid}/har-hjemme")]
+    public async Task<IActionResult> SettHarHjemme(Guid id, [FromBody] HarHjemmeRequest request)
     {
-        await db.Varer.Where(v => v.Avkrysset).ExecuteDeleteAsync();
+        if (!await handleliste.SettHarHjemmeAsync(id, request.Mengder.Select(m => (m.Mengde, m.Enhet))))
+            return NotFound();
+        return Ok(await HentAsync());
+    }
+
+    // "Fjern handlede" after shopping: avkryssede varer and the ones in "Har hjemme"
+    [HttpPost("fjern-avkryssede")]
+    public async Task<IActionResult> FjernAvkryssede([FromBody] FjernHandledeRequest request)
+    {
+        await handleliste.FjernHandledeAsync(request.HjemmeIder);
         return Ok(await HentAsync());
     }
 
@@ -151,6 +159,7 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
             .Include(v => v.Kilder).ThenInclude(k => k.Måltid!).ThenInclude(m => m.Oppskrifter).ThenInclude(o => o.Ingredienser)
             .Include(v => v.Kilder).ThenInclude(k => k.Oppskrift)
             .Include(v => v.Kilder).ThenInclude(k => k.LagtTilAv)
+            .Include(v => v.HarHjemme)
             .AsSplitQuery()
             .OrderBy(v => v.Butikkvare.Navn)
             .ToListAsync();
@@ -177,6 +186,7 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
                     k.OppskriftId,
                     k.Oppskrift?.Tittel ?? OppskrifterIMåltidet(k, v.ButikkvareId),
                     k.LagtTilAv?.DisplayName))
-                .ToList())).ToList());
+                .ToList(),
+            v.HarHjemme.Select(h => new MengdeDto(h.Mengde, h.Enhet)).ToList())).ToList());
     }
 }

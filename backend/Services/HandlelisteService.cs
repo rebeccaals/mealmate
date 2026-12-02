@@ -115,6 +115,27 @@ public class HandlelisteService(AppDbContext db)
         await db.SaveChangesAsync();
     }
 
+    // Replaces what the household has at home of a vare. False if the vare doesn't exist.
+    public async Task<bool> SettHarHjemmeAsync(Guid vareId, IEnumerable<(decimal? Mengde, Enhet? Enhet)> mengder)
+    {
+        if (!await db.Varer.AnyAsync(v => v.Id == vareId)) return false;
+
+        await db.HjemmeMengder.Where(h => h.VareId == vareId).ExecuteDeleteAsync();
+        db.HjemmeMengder.AddRange(mengder.Select(m => new HjemmeMengde { VareId = vareId, Mengde = m.Mengde, Enhet = m.Enhet }));
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    // "Fjern handlede" after shopping: the avkryssede varer and the ones the household had at home
+    // go. Har hjemme only lasts one shopping trip, so it's cleared on the varer that stay — otherwise
+    // next week's need would be hidden by this week's. Måltider stay marked as added (ADR-006).
+    public async Task FjernHandledeAsync(IEnumerable<Guid> hjemmeIder)
+    {
+        var ider = hjemmeIder.ToList();
+        await db.Varer.Where(v => v.Avkrysset || ider.Contains(v.Id)).ExecuteDeleteAsync();
+        await db.HjemmeMengder.ExecuteDeleteAsync();
+    }
+
     // Removes varer that nothing needs any more. Avkryssede varer stay: they were bought.
     public Task RyddTommeVarerAsync() =>
         db.Varer.Where(v => !v.Avkrysset && !v.Kilder.Any()).ExecuteDeleteAsync();

@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Butikkvare> Butikkvarer => Set<Butikkvare>();
     public DbSet<Vare> Varer => Set<Vare>();
     public DbSet<Kilde> Kilder => Set<Kilde>();
+    public DbSet<HjemmeMengde> HjemmeMengder => Set<HjemmeMengde>();
     public DbSet<AvdelingPosisjon> AvdelingPosisjoner => Set<AvdelingPosisjon>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -61,6 +62,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             k.HasOne(x => x.Måltid).WithMany().OnDelete(DeleteBehavior.Cascade);
             k.HasOne(x => x.Oppskrift).WithMany().OnDelete(DeleteBehavior.SetNull);
             k.HasOne(x => x.LagtTilAv).WithMany().OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<HjemmeMengde>(h =>
+        {
+            h.Property(x => x.Enhet).HasConversion<string>().HasMaxLength(10);
+            h.HasOne(x => x.Vare).WithMany(v => v.HarHjemme).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<AvdelingPosisjon>(a =>

@@ -12,7 +12,11 @@ public record VareDto(
     bool Avkrysset,
     string? KjøptMengde,
     string? AvkryssetAv,
-    List<KildeDto> Kilder);
+    List<KildeDto> Kilder,
+    List<MengdeDto> HarHjemme);
+
+// An amount without anything else, e.g. one har hjemme amount. Both null = "har alt" for what has no amount.
+public record MengdeDto(decimal? Mengde, Enhet? Enhet);
 
 // Describes where a kilde comes from, ready to show: "Tirsdag middag (uke 48)", "Kyllinggryte", "Lagt til av Rebecca"
 public record KildeDto(
@@ -36,3 +40,10 @@ public record LeggTilOppskriftRequest(Guid OppskriftId, int Porsjoner);
 public record LeggTilVareRequest(string ButikkvareNavn, Avdeling? Avdeling, decimal? Mengde, Enhet? Enhet);
 
 public record KryssAvRequest(bool Avkrysset, string? KjøptMengde);
+
+// Replaces the vare's har hjemme amounts; an empty list clears it ("Trenger likevel")
+public record HarHjemmeRequest(List<MengdeDto> Mengder);
+
+// HjemmeIder: the varer the app shows in "Har hjemme" (all of the need is at home). They are removed
+// together with the avkryssede ones; the app works this out, since it does the unit conversion.
+public record FjernHandledeRequest(List<Guid> HjemmeIder);

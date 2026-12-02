@@ -1,4 +1,4 @@
-import type { Avdeling, Handleliste, LeggTilVareRequest } from '@mealmate/schemas'
+import type { Avdeling, Handleliste, LeggTilVareRequest, Mengde } from '@mealmate/schemas'
 import { baseApi } from '@/features/api/baseApi'
 
 // Every mutation returns the whole handleliste, which is written straight into the cache
@@ -67,8 +67,27 @@ export const handlelisteApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `handleliste/varer/${id}`, method: 'DELETE' }),
       ...oppdaterCache,
     }),
-    fjernAvkryssede: builder.mutation<Handleliste, void>({
-      query: () => ({ url: 'handleliste/fjern-avkryssede', method: 'POST' }),
+    // Har hjemme: replaces what the household has of the vare (empty = "Trenger likevel").
+    // Optimistic, so tapping − / + feels instant
+    setHarHjemme: builder.mutation<Handleliste, { id: string; mengder: Mengde[] }>({
+      query: ({ id, mengder }) => ({ url: `handleliste/varer/${id}/har-hjemme`, method: 'PUT', body: { mengder } }),
+      async onQueryStarted({ id, mengder }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(handlelisteApi.util.updateQueryData('getHandleliste', undefined, (liste) => {
+          const vare = liste.varer.find((v) => v.id === id)
+          if (vare) vare.harHjemme = mengder
+        }))
+        try {
+          const { data } = await queryFulfilled
+          dispatch(handlelisteApi.util.upsertQueryData('getHandleliste', undefined, data))
+        } catch {
+          patch.undo()
+        }
+      },
+    }),
+    // "Fjern handlede": the avkryssede varer and the ones in "Har hjemme" (worked out here, since
+    // the unit conversion lives in @mealmate/schemas)
+    fjernAvkryssede: builder.mutation<Handleliste, string[]>({
+      query: (hjemmeIder) => ({ url: 'handleliste/fjern-avkryssede', method: 'POST', body: { hjemmeIder } }),
       ...oppdaterCache,
     }),
     setAvdelingsrekkefølge: builder.mutation<Handleliste, Avdeling[]>({
@@ -102,5 +121,6 @@ export const {
   useKryssAvMutation,
   useFjernVareMutation,
   useFjernAvkryssedeMutation,
+  useSetHarHjemmeMutation,
   useSetAvdelingsrekkefølgeMutation,
 } = handlelisteApi
