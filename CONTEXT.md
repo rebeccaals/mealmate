@@ -69,3 +69,21 @@ _Avoid_: Opphav, bidrag
 **Avkrysset**:
 A vare marked as bought. Avkryssede varer are never changed automatically when a måltid changes; a mismatch is shown instead.
 _Avoid_: Kjøpt, ferdig
+
+**Ikke funnet**:
+A vare the household was done with in the store without getting it, because it was sold out or not stocked. It is not added to the matlager, and it becomes an ordinary vare again for the next shopping trip.
+_Avoid_: Utsolgt, mangler
+
+### Hjemme
+
+**Matlager**:
+Everything the household has at home, across all oppbevaringer. There is only one, shared by the household.
+_Avoid_: Beholdning, lager, hjemme, inventar
+
+**Lagervare**:
+One butikkvare put in one oppbevaring at one time, with an optional amount, the date it was put there and an optional best før date, e.g. "Kjøttdeig, fryser, 1 pakke, siden 3. oktober". Each time something is put in the matlager it becomes a new lagervare, so the same butikkvare can have several, even in the same oppbevaring.
+_Avoid_: Vare (that's on the handleliste), beholdning, hjemmevare
+
+**Oppbevaring**:
+Where something is kept at home: one of four fixed places — kjøleskap, fryser, bod, kjøkkenskap.
+_Avoid_: Plassering, lagringssted, skap, avdeling (that's the store)

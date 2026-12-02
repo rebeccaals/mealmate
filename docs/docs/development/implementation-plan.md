@@ -434,6 +434,51 @@ One shared, ongoing handleliste. See CONTEXT.md for vare, kilde, avkrysset.
 
 ---
 
+## Step 14 — Matlager
+
+> **Planned 2026-12-02** in a grilling session. See CONTEXT.md for matlager, lagervare, oppbevaring and ikke funnet.
+
+What the household has at home, so they can check it instead of opening the cupboards (A), and so the handleliste can say what they already have (B). Later: oppskrifter from what they have (C) and "spis snart" (D) — the data for both is collected from the start.
+
+**Decisions made:**
+- **A lagervare is always a butikkvare** (same autocomplete as everywhere else), so the handleliste and oppskrifter can match it. Non-food butikkvarer (dopapir) are allowed even though the page is called Matlager
+- **Four fixed oppbevaringer:** kjøleskap, fryser, bod, kjøkkenskap. Not editable (like avdelinger); can be made editable later if needed
+- **Amount is optional** (mengde + enhet, the same enheter as ingredienser). The app only shows it and never calculates with it on the handleliste, because it's only as right as the household keeps it
+- **Every time something is put in, it becomes a new lagervare** — even the same butikkvare in the same oppbevaring — so each keeps its own dates. Shown under each other, oldest first
+- **Dates:** "lagt inn" is set automatically and shown ("i fryseren siden 3. okt."); "best før" is optional, typed in when adding or editing, left empty from the shopping flow
+- **One shared matlager** for the household, like the handleliste
+- **The handleliste only says what you have**, never removes a vare: "🏠 Har i fryser (2), kjøleskap" under the vare. Nothing is guessed on the household's behalf
+- **Ikke funnet** is a second way to tick a vare (sold out / not stocked), so avkrysset keeps meaning bought. Set from the vare's details (next to "Fjern fra listen"), not with a long press (hard to discover, no mouse equivalent). Shown crossed out with a yellow "Ikke funnet" mark instead of the initial; counts towards "3 av 17 varer". On "Fjern handlede" it is not offered to the matlager and not removed — it becomes an ordinary vare again for the next trip
+- **"Legg i matlageret?" after "Fjern handlede":** the bought varer, all ticked, each with a suggested oppbevaring — where that butikkvare was put last time, otherwise from the avdeling (Frys → fryser; Meieri, Kjøtt og fisk → kjøleskap; everything else → kjøkkenskap). Untick what isn't kept (bananas eaten right away); "Hopp over" is always an option
+- **"Vi har laget dette"** on a måltid (ukesmeny) and on an oppskrift: lists only the ingredienser that are in the matlager, each "Brukt opp" or "Ligger igjen" (amount editable). Suggests "Brukt opp" when the oppskrift needs the whole amount or more and the units are comparable; otherwise "Ligger igjen", so nothing is removed that the household hasn't seen. With several lagervarer of the same butikkvare, the oldest is suggested as used up
+- **Matlager is the fourth tab** on the phone (Oppskrifter · Ukesmeny · Handleliste · Matlager) and under Handleliste in the sidebar — the order follows use: plan, shop, put away
+- No ADR: none of these are expensive to change, and they follow existing patterns (butikkvare as the shared key, ADR-006's "show a mismatch, don't change automatically")
+
+### 14a — Matlager page
+- `Lagervare` model + migration: butikkvare, oppbevaring, optional mengde + enhet, lagt inn, optional best før
+- API to list, add, edit and delete lagervarer; backend tests
+- Page grouped by oppbevaring, oldest first within a butikkvare; add with butikkvare autocomplete, oppbevaring, mengde and best før; edit and delete
+- Fourth tab in the bottom nav, and in the sidebar
+
+### 14b — "Har hjemme" on the handleliste
+- Each vare shows where the household has it: "🏠 Har i fryser (2), kjøleskap"
+
+### 14c — Ikke funnet
+- New state on a vare, set and cleared from the vare's details; its own mark; counted as done in the progress bar
+- "Fjern handlede" keeps ikke funnet varer and resets them to ordinary varer
+
+### 14d — "Legg i matlageret?" after "Fjern handlede"
+- Sheet with the bought (not ikke funnet) varer, ticked, each with a suggested oppbevaring and the bought amount; "Legg inn" and "Hopp over"
+
+### 14e — "Vi har laget dette"
+- On a måltid in the ukesmeny and on an oppskrift; lists the matching lagervarer with "Brukt opp" / "Ligger igjen" and an editable amount
+
+**Done when:** after shopping you put the varer in the matlager with a couple of taps, the handleliste shows what you already have at home, and after cooking you mark what was used up.
+
+**Later (not in step 14):** C — oppskrifter you can make from what's in the matlager; D — "spis snart", using best før where it exists and "lenge i fryseren" from lagt inn otherwise.
+
+---
+
 ## Future ideas (not planned yet)
 
 - **Delmåltid** — per-oppskrift porsjoner within a måltid (e.g. tirsdag middag: kyllinggryte ×2, ris ×4, salat ×1). Today porsjoner live on the måltid; if that proves too coarse, introduce *Delmåltid* (måltid → delmåltider → oppskrift + porsjoner) and move porsjoner there.
