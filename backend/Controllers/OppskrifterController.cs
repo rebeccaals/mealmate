@@ -24,6 +24,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
                 o.Tittel,
                 o.Beskrivelse,
                 o.Porsjoner,
+                o.Stykk,
                 o.ForberedelsestidMinutter,
                 o.TilberedningstidMinutter,
                 o.Måltidstyper,
@@ -56,6 +57,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             Tittel = request.Tittel.Trim(),
             Beskrivelse = request.Beskrivelse?.Trim(),
             Porsjoner = request.Porsjoner,
+            Stykk = Stykk(request),
             ForberedelsestidMinutter = request.ForberedelsestidMinutter,
             TilberedningstidMinutter = request.TilberedningstidMinutter,
             Steg = request.Steg,
@@ -83,6 +85,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         oppskrift.Tittel = request.Tittel.Trim();
         oppskrift.Beskrivelse = request.Beskrivelse?.Trim();
         oppskrift.Porsjoner = request.Porsjoner;
+        oppskrift.Stykk = Stykk(request);
         oppskrift.ForberedelsestidMinutter = request.ForberedelsestidMinutter;
         oppskrift.TilberedningstidMinutter = request.TilberedningstidMinutter;
         oppskrift.Steg = request.Steg;
@@ -186,11 +189,16 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             .Select(b => b.Id)
             .ToListAsync();
 
+    // Lower case and trimmed, so it reads well after a number ("1 brød"); blank means porsjoner
+    private static string? Stykk(OppskriftRequest request) =>
+        string.IsNullOrWhiteSpace(request.Stykk) ? null : request.Stykk.Trim().ToLowerInvariant();
+
     private static OppskriftDetailDto ToDetailDto(Oppskrift oppskrift, List<Guid> bilder) => new(
         oppskrift.Id,
         oppskrift.Tittel,
         oppskrift.Beskrivelse,
         oppskrift.Porsjoner,
+        oppskrift.Stykk,
         oppskrift.ForberedelsestidMinutter,
         oppskrift.TilberedningstidMinutter,
         oppskrift.Steg,

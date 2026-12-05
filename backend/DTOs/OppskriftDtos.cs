@@ -7,6 +7,7 @@ public record OppskriftListDto(
     string Tittel,
     string? Beskrivelse,
     int Porsjoner,
+    string? Stykk,
     int? ForberedelsestidMinutter,
     int? TilberedningstidMinutter,
     List<Måltidstype> Måltidstyper,
@@ -18,6 +19,7 @@ public record OppskriftDetailDto(
     string Tittel,
     string? Beskrivelse,
     int Porsjoner,
+    string? Stykk,
     int? ForberedelsestidMinutter,
     int? TilberedningstidMinutter,
     List<string> Steg,
@@ -44,7 +46,9 @@ public record OppskriftRequest(
     int? TilberedningstidMinutter,
     List<IngrediensRequestItem> Ingredienser,
     List<string> Steg,
-    List<Måltidstype>? Måltidstyper = null);
+    List<Måltidstype>? Måltidstyper = null,
+    // "brød": it makes Porsjoner brød. Null or blank: porsjoner
+    string? Stykk = null);
 
 // The butikkvare is given by name: an existing one is reused (ignoring case), otherwise it's
 // created with the given Avdeling (or Annet). Ingredienser are stored in the order they're sent.

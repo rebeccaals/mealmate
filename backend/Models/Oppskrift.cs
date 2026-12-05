@@ -5,7 +5,11 @@ public class Oppskrift
     public Guid Id { get; set; }
     public string Tittel { get; set; } = string.Empty;
     public string? Beskrivelse { get; set; }
+    // How much it makes: Porsjoner of them, each a porsjon, or (with Stykk) a thing: "1 brød", "12 boller"
     public int Porsjoner { get; set; }
+    // What it makes, when that isn't porsjoner ("brød"). Such an oppskrift isn't scaled to a måltid's
+    // porsjoner: a måltid gets the whole oppskrift
+    public string? Stykk { get; set; }
     public int? ForberedelsestidMinutter { get; set; }
     public int? TilberedningstidMinutter { get; set; }
     public List<string> Steg { get; set; } = [];

@@ -14,7 +14,8 @@ public record MåltidDto(
     List<MåltidOppskriftDto> Oppskrifter,
     List<KategoriDto> Kategorier);
 
-public record MåltidOppskriftDto(Guid Id, string Tittel);
+// Porsjoner and Stykk: what the oppskrift makes. With Stykk it's made whole, whatever the måltid's porsjoner
+public record MåltidOppskriftDto(Guid Id, string Tittel, int Porsjoner, string? Stykk);
 
 // Replaces the whole måltid (upsert). Empty oppskrifter + empty notat removes the måltid (kategorier
 // alone don't keep it). KategoriIder left out keeps the måltid's kategorier as they are.

@@ -89,6 +89,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         });
 
         // Stored by name (text[]), so the list reads well in the database and survives reordering the enum
+        builder.Entity<Oppskrift>().Property(o => o.Stykk).HasMaxLength(30);
+
         builder.Entity<Oppskrift>()
             .PrimitiveCollection(o => o.Måltidstyper)
             .ElementType()

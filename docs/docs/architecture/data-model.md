@@ -13,7 +13,7 @@ AppUser
   id, email, displayName
 
 Oppskrift
-  id, tittel, beskrivelse, porsjoner
+  id, tittel, beskrivelse, porsjoner, stykk? (max 30: "brød"; null = porsjoner)
   forberedelsestidMinutter?, tilberedningstidMinutter?
   steg[]
   måltidstyper[] (Frokost|Lunsj|Middag|Kvelds|Snack — what it suits; stored by name as text[])

@@ -39,6 +39,9 @@ export const MåltidResponseSchema = z.object({
   oppskrifter: z.array(z.object({
     id: z.string().uuid(),
     tittel: z.string(),
+    /** What the oppskrift makes; with stykk it's made whole, whatever the måltid's porsjoner */
+    porsjoner: z.number(),
+    stykk: z.string().nullable(),
   })),
   /** How it's made ("Mealprep", "Fra fryseren"), sorted by name; the first one colours it */
   kategorier: z.array(KategoriSchema),

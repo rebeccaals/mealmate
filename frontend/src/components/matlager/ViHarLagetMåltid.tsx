@@ -1,12 +1,12 @@
 import { ChevronLeft } from 'lucide-react'
-import type { MåltidResponse } from '@mealmate/schemas'
+import { antallIMåltid, type MåltidResponse } from '@mealmate/schemas'
 import { useGetOppskrifterMedIderQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { behovFra } from '@/lib/matlager'
 import { ViHarLagetDette } from '@/components/matlager/ViHarLagetDette'
 import { Button } from '@/components/ui/Button'
 import { SkeletonList } from '@/components/ui/Skeleton'
 
-/** "Vi har laget dette" for a måltid: all its oppskrifter, at the måltid's porsjoner. Shown in place of the måltid panel */
+/** "Vi har laget dette" for a måltid: all its oppskrifter, at the måltid's porsjoner (or whole, when one makes "1 brød"). Shown in place of the måltid panel */
 export default function ViHarLagetMåltid({ måltid, onTilbake }: { måltid: MåltidResponse; onTilbake: () => void }) {
   const { data: oppskrifter } = useGetOppskrifterMedIderQuery(måltid.oppskrifter.map((o) => o.id))
   return (
@@ -18,7 +18,7 @@ export default function ViHarLagetMåltid({ måltid, onTilbake }: { måltid: Må
         <h3 className="text-lg font-extrabold">Vi har laget dette</h3>
       </div>
       {oppskrifter ? (
-        <ViHarLagetDette oppskriftIder={måltid.oppskrifter.map((o) => o.id)} behov={oppskrifter.flatMap((o) => behovFra(o, måltid.porsjoner))} onFerdig={onTilbake} />
+        <ViHarLagetDette oppskriftIder={måltid.oppskrifter.map((o) => o.id)} behov={oppskrifter.flatMap((o) => behovFra(o, antallIMåltid(o, måltid.porsjoner)))} onFerdig={onTilbake} />
       ) : (
         <SkeletonList rows={3} />
       )}

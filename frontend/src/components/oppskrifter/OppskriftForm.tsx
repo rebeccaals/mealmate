@@ -26,7 +26,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
-import { Input, Textarea } from '@/components/ui/Input'
+import { Input, Select, Textarea } from '@/components/ui/Input'
 
 // Internal schema — steg stored as { value } objects so useFieldArray can track them.
 // Transformed to plain strings before sending to the API.
@@ -39,6 +39,9 @@ const FormSchema = z.object({
   tittel: z.string().min(1, 'Tittel må fylles ut'),
   beskrivelse: z.string().optional(),
   porsjoner: z.number({ invalid_type_error: 'Må fylles ut' }).int().positive('Minst 1'),
+  // What it makes: porsjoner, or a number of something else ("1 brød"), named in `stykk`
+  girStykk: z.boolean(),
+  stykk: z.string().max(30, 'Maks 30 tegn'),
   forberedelsestidMinutter: optionalInt,
   tilberedningstidMinutter: optionalInt,
   ingredienser: z.array(z.object({
@@ -58,7 +61,7 @@ const FormSchema = z.object({
     value: z.string().min(1, 'Steget kan ikke være tomt'),
   })).min(1, 'Legg til minst ett steg'),
   måltidstyper: z.array(MåltidstypeSchema),
-})
+}).refine((f) => !f.girStykk || f.stykk.trim(), { path: ['stykk'], message: 'Skriv hva den gir, f.eks. «brød»' })
 
 type FormValues = z.infer<typeof FormSchema>
 
@@ -99,6 +102,8 @@ export default function OppskriftForm() {
       tittel: '',
       beskrivelse: '',
       porsjoner: 2,
+      girStykk: false,
+      stykk: '',
       ingredienser: [{ tekst: '', avdeling: null }],
       steg: [{ value: '' }],
       måltidstyper: [],
@@ -111,6 +116,7 @@ export default function OppskriftForm() {
   const { fields: stegFields, append: appendSteg, remove: removeSteg, move: moveSteg } = useFieldArray({ control, name: 'steg' })
 
   const valgteMåltidstyper = watch('måltidstyper')
+  const girStykk = watch('girStykk')
 
   // Populate form when editing an existing oppskrift
   useEffect(() => {
@@ -119,6 +125,8 @@ export default function OppskriftForm() {
         tittel: existing.tittel,
         beskrivelse: existing.beskrivelse ?? '',
         porsjoner: existing.porsjoner,
+        girStykk: existing.stykk !== null,
+        stykk: existing.stykk ?? '',
         forberedelsestidMinutter: existing.forberedelsestidMinutter ?? undefined,
         tilberedningstidMinutter: existing.tilberedningstidMinutter ?? undefined,
         ingredienser: existing.ingredienser.map((i) => ({ tekst: formatIngrediens(i), avdeling: null })),
@@ -140,6 +148,7 @@ export default function OppskriftForm() {
       tittel: data.tittel,
       beskrivelse: data.beskrivelse || undefined,
       porsjoner: data.porsjoner,
+      stykk: data.girStykk ? data.stykk.trim() : null,
       forberedelsestidMinutter: data.forberedelsestidMinutter,
       tilberedningstidMinutter: data.tilberedningstidMinutter,
       ingredienser: data.ingredienser
@@ -190,15 +199,50 @@ export default function OppskriftForm() {
 
           <label className={labelClass}>
             Beskrivelse
-            <Textarea className="min-h-0 resize-none font-normal" rows={2} {...register('beskrivelse')} />
+            <Textarea voks className="font-normal" {...register('beskrivelse')} />
           </label>
 
-          <div className="grid grid-cols-3 gap-3">
-            <label className={labelClass}>
-              Porsjoner *
-              <Input type="number" min={1} inputMode="numeric" className="font-normal" {...register('porsjoner', { valueAsNumber: true })} />
-              {errors.porsjoner && <span className={errorClass}>{errors.porsjoner.message}</span>}
-            </label>
+          {/* What it makes: "4 porsjoner", or e.g. "1 brød" — then a måltid gets the whole oppskrift */}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-bold" id="gir">Gir *</span>
+            <div className="flex gap-2" role="group" aria-labelledby="gir">
+              <Input
+                type="number"
+                min={1}
+                inputMode="numeric"
+                aria-label="Antall"
+                className="w-20 shrink-0 font-normal"
+                {...register('porsjoner', { valueAsNumber: true })}
+              />
+              <Select
+                value={girStykk ? 'stykk' : 'porsjoner'}
+                onChange={(e) => setValue('girStykk', e.target.value === 'stykk', { shouldValidate: Boolean(errors.stykk) })}
+                aria-label="Porsjoner eller noe annet"
+                className="w-auto shrink-0"
+              >
+                <option value="porsjoner">porsjoner</option>
+                <option value="stykk">noe annet …</option>
+              </Select>
+              {girStykk && (
+                <Input
+                  placeholder="f.eks. brød"
+                  aria-label="Hva oppskriften gir"
+                  maxLength={30}
+                  className="min-w-0 flex-1 font-normal"
+                  {...register('stykk')}
+                />
+              )}
+            </div>
+            {errors.porsjoner && <span className={errorClass}>{errors.porsjoner.message}</span>}
+            {errors.stykk && <span className={errorClass}>{errors.stykk.message}</span>}
+            <span className="text-xs text-muted-foreground">
+              {girStykk
+                ? 'Et måltid i ukesmenyen får hele oppskriften, uansett hvor mange porsjoner måltidet har.'
+                : 'Ingrediensene skaleres etter hvor mange porsjoner et måltid har.'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <label className={labelClass}>
               Forberedelse (min)
               <Input type="number" min={0} inputMode="numeric" className="font-normal" {...register('forberedelsestidMinutter', { valueAsNumber: true })} />
@@ -266,29 +310,29 @@ export default function OppskriftForm() {
               // One row per steg: number, text, and to the right ↑ / ↓ stacked and the bin, centred on the
               // text — like the bin on an ingrediens, so there's no extra row of buttons under each steg
               <div key={field.id} className="flex items-start gap-3">
-                <span className="mt-[18px] flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
+                <span className="mt-[7px] flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
                   {index + 1}
                 </span>
                 <div className="flex flex-1 flex-col gap-1">
                   <Textarea
-                    className="min-h-0 resize-none"
-                    rows={2}
+                    voks
                     placeholder={`Steg ${index + 1}`}
                     aria-label={`Steg ${index + 1}`}
                     {...register(`steg.${index}.value`)}
                   />
                   {errors.steg?.[index]?.value && <p className={errorClass}>{errors.steg[index].value.message}</p>}
                 </div>
-                <div className="-ml-2 flex shrink-0 items-center">
+                {/* ↑ / ↓ together exactly as tall as a one-line field (48 px), so a short steg is one even row */}
+                <div className="-ml-2 flex h-12 shrink-0 items-center">
                   <div className="flex flex-col">
-                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="size-9 text-muted-foreground">
+                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="h-6 w-9 rounded-lg text-muted-foreground">
                       <ChevronUp size={18} />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="size-9 text-muted-foreground">
+                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="h-6 w-9 rounded-lg text-muted-foreground">
                       <ChevronDown size={18} />
                     </Button>
                   </div>
-                  <Button variant="ghost" size="icon" onClick={() => removeSteg(index)} disabled={stegFields.length === 1} aria-label={`Fjern steg ${index + 1}`} className="text-muted-foreground hover:text-destructive">
+                  <Button variant="ghost" size="icon" onClick={() => removeSteg(index)} disabled={stegFields.length === 1} aria-label={`Fjern steg ${index + 1}`} className="size-9 text-muted-foreground hover:text-destructive">
                     <Trash2 size={16} />
                   </Button>
                 </div>

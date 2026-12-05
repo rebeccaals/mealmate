@@ -106,7 +106,7 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         m.IHandlelisten,
         m.Oppskrifter
             .OrderBy(o => o.Tittel)
-            .Select(o => new MåltidOppskriftDto(o.Id, o.Tittel))
+            .Select(o => new MåltidOppskriftDto(o.Id, o.Tittel, o.Porsjoner, o.Stykk))
             .ToList(),
         // In the order of the kategori list (by name), so the colour doesn't depend on the order they were picked
         m.Kategorier

@@ -32,6 +32,20 @@ public class HandlelisteServiceTests(PostgresFixture pg) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task En_oppskrift_i_stykk_skaleres_ikke_til_måltidets_porsjoner()
+    {
+        var mel = await Butikkvare("Hvetemel");
+        var brød = await Oppskrift("Brød", porsjoner: 1, (mel, 500, Enhet.G));
+        await SettStykk(brød, "brød");
+        var måltid = await Måltid(porsjoner: 4, brød);
+
+        await Service(s => s.LeggTilMåltiderAsync([måltid]));
+
+        var kilde = Assert.Single(await Kilder(mel));
+        Assert.Equal(500m, kilde.Mengde);
+    }
+
+    [Fact]
     public async Task Samme_vare_og_enhet_i_ett_måltid_blir_én_kilde()
     {
         var løk = await Butikkvare("Løk");
@@ -359,6 +373,13 @@ public class HandlelisteServiceTests(PostgresFixture pg) : IAsyncLifetime
         db.Butikkvarer.Add(vare);
         await db.SaveChangesAsync();
         return vare.Id;
+    }
+
+    private async Task SettStykk(Guid oppskriftId, string stykk)
+    {
+        await using var db = pg.NyDb();
+        (await db.Oppskrifter.SingleAsync(o => o.Id == oppskriftId)).Stykk = stykk;
+        await db.SaveChangesAsync();
     }
 
     private async Task<Guid> Oppskrift(string tittel, int porsjoner, params (Guid Butikkvare, decimal Mengde, Enhet Enhet)[] ingredienser)

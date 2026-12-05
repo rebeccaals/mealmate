@@ -596,6 +596,17 @@ Rebecca's wish after 15c: kategorier say how a måltid is made ("Mealprep", "Fra
 - While in the panel: oppskrifter that suit the måltidstype (15a) are listed first, with their bilde and måltidstyper instead of the kategori
 - The test oppskrifter' old kategori names that are måltidstyper ("Middag") become måltidstyper
 
+### 15e — Oppskrifter that make something other than porsjoner ✅ Done
+
+Rebecca's question: how many porsjoner is a brød? With porsjoner = 1, a brød in a måltid for 2 was doubled on the handleliste.
+
+**Decisions made:**
+- `Oppskrift.Stykk` (optional, max 30, stored in lower case): "Gir 1 brød". Null means porsjoner, as before, so existing oppskrifter don't change
+- In a måltid such an oppskrift is made whole, whatever the måltid's porsjoner — the same rule in `HandlelisteService` and `antallIMåltid` (schemas, for "Vi har laget dette"). No count per oppskrift in the måltid (that's the Delmåltid idea below)
+- On the oppskrift the stepper is labelled with the stykk ("Brød") and still scales, so "2 brød" doubles what's added to the handleliste
+- The måltid panel hides the porsjoner stepper when every oppskrift in it has a stykk, and says "Hele oppskriften · 1 brød" under such an oppskrift; the måltid card shows "1 brød" instead of "2 porsjoner"
+- In the form: "Gir *" with the number, "porsjoner / noe annet …", and a text field for what it is. Steg and beskrivelse start one line high and grow with the text
+
 ---
 
 ## Future ideas (not planned yet)

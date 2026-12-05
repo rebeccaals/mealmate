@@ -365,6 +365,10 @@ namespace Mealmate.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<string>("Stykk")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<int?>("TilberedningstidMinutter")
                         .HasColumnType("integer");
 

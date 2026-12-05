@@ -1,5 +1,5 @@
 import { AlertTriangle, ShoppingCart } from 'lucide-react'
-import type { MåltidResponse } from '@mealmate/schemas'
+import { formatUtbytte, type MåltidResponse } from '@mealmate/schemas'
 import { cn } from '@/lib/utils'
 import { cardVariants } from '@/components/ui/variants'
 import { Tag } from '@/components/ui/Chip'
@@ -24,6 +24,15 @@ interface Props {
 export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false }: Props) {
   const [første, ...resten] = måltid.oppskrifter
   const tittel = første ? første.tittel : (måltid.notat ?? '')
+  // The måltid's porsjoner, unless every oppskrift makes something else and is made whole ("1 brød"):
+  // then what that one makes, or nothing when there are several
+  const utbytte = !første
+    ? null
+    : måltid.oppskrifter.some((o) => !o.stykk)
+      ? `${måltid.porsjoner} porsjoner`
+      : resten.length === 0
+        ? formatUtbytte(første.porsjoner, første.stykk)
+        : null
 
   const type = (
     <span className={cn('flex items-center gap-1.5 font-bold tracking-[0.06em] text-muted-foreground uppercase', kompakt ? 'text-[10px]' : 'text-[11px]')}>
@@ -81,7 +90,7 @@ export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt =
           </span>
         )}
         {resten.length > 0 && <span className={linje}>+{resten.length} {resten.length === 1 ? 'oppskrift' : 'oppskrifter'}</span>}
-        {første && <span className={linje}>{måltid.porsjoner} porsjoner</span>}
+        {utbytte && <span className={linje}>{utbytte}</span>}
       </span>
     </button>
   )

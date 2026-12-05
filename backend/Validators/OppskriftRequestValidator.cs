@@ -9,6 +9,7 @@ public class OppskriftRequestValidator : AbstractValidator<OppskriftRequest>
     {
         RuleFor(x => x.Tittel).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Porsjoner).GreaterThan(0);
+        RuleFor(x => x.Stykk).MaximumLength(30);
         RuleFor(x => x.Ingredienser).NotEmpty().WithMessage("Oppskriften må ha minst én ingrediens.");
         RuleForEach(x => x.Ingredienser).ChildRules(i =>
         {

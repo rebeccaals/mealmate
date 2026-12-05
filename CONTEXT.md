@@ -7,8 +7,12 @@ A shared recipe book, weekly meal planner and shopping list for a household of t
 ### Oppskrifter
 
 **Oppskrift**:
-A saved description of a dish: ingredienser, steps, and the number of portions it makes.
+A saved description of a dish: ingredienser, steps, and what it makes — a number of porsjoner, or of something else (its stykk).
 _Avoid_: Rett, matrett
+
+**Stykk**:
+What an oppskrift makes when that isn't porsjoner, e.g. "brød" in "Gir 1 brød" or "boller" in "Gir 12 boller". Such an oppskrift is made whole in a måltid: it isn't scaled to the måltid's porsjoner. On the oppskrift itself the number can still be changed ("2 brød" doubles it).
+_Avoid_: Enhet (that's for ingredienser), utbytte
 
 **Kategori**:
 A label on a måltid saying how it's made, e.g. "Mealprep", "Fra fryseren" or "Ingredienser kuttet opp". A måltid can have several. Each kategori has its own farge from a fixed palette of eight, used to colour måltider in the ukesmeny; no two kategorier share a farge. The household sets up its own kategorier. Not on oppskrifter (an oppskrift has måltidstyper instead). Deleting one only removes the label from its måltider.
@@ -45,7 +49,7 @@ One of five fixed kinds of meal: frokost, lunsj, middag, kvelds, snack. The same
 _Avoid_: Måltid (when meaning the type), kategori
 
 **Måltid**:
-One day + one måltidstype in an ukesmeny, e.g. "tirsdag middag". Has a number of porsjoner (default 2), zero or more oppskrifter, and an optional notat. All its oppskrifter are scaled to the måltid's porsjoner.
+One day + one måltidstype in an ukesmeny, e.g. "tirsdag middag". Has a number of porsjoner (default 2), zero or more oppskrifter, and an optional notat. Its oppskrifter are scaled to the måltid's porsjoner, except those with a stykk, which are made whole.
 _Avoid_: Rute, slot, entry, menyoppskrift
 
 **Notat**:

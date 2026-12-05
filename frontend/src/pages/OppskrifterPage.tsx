@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Plus } from 'lucide-react'
-import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
+import { MÅLTIDSTYPER, formatUtbytte, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { SearchInput } from '@/components/ui/Input'
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 function tidOgPorsjoner(o: OppskriftListItem) {
   const tid = (o.forberedelsestidMinutter ?? 0) + (o.tilberedningstidMinutter ?? 0)
-  return [tid > 0 && `${tid} min`, `${o.porsjoner} porsjoner`].filter(Boolean).join(' · ')
+  return [tid > 0 && `${tid} min`, formatUtbytte(o.porsjoner, o.stykk)].filter(Boolean).join(' · ')
 }
 
 function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {

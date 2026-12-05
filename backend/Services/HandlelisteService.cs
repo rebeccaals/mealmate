@@ -27,7 +27,7 @@ public class HandlelisteService(AppDbContext db)
 
         foreach (var måltid in måltider)
         {
-            var behov = måltid.Oppskrifter.SelectMany(o => Skaler(o, måltid.Porsjoner));
+            var behov = måltid.Oppskrifter.SelectMany(o => Skaler(o, IMåltid(o, måltid)));
             foreach (var (butikkvareId, mengde, enhet) in SummerPerButikkvareOgEnhet(behov))
             {
                 var vare = await FinnEllerOpprettVareAsync(butikkvareId);
@@ -172,6 +172,11 @@ public class HandlelisteService(AppDbContext db)
         db.Varer.Add(vare);
         return vare;
     }
+
+    // How much of the oppskrift a måltid gets: scaled to its porsjoner, or the whole oppskrift when it
+    // makes something other than porsjoner ("1 brød" is one brød however many eat)
+    private static int IMåltid(Oppskrift oppskrift, Måltid måltid) =>
+        oppskrift.Stykk is null ? måltid.Porsjoner : oppskrift.Porsjoner;
 
     // Every ingrediens scaled from the oppskrift's porsjoner to `porsjoner`
     private static IEnumerable<(Guid ButikkvareId, decimal? Mengde, Enhet? Enhet)> Skaler(Oppskrift oppskrift, int porsjoner)

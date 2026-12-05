@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fieldClass } from './variants'
@@ -8,9 +8,39 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(fieldClass, 'h-12 rounded-full px-4 text-[15px]', className)} {...props} />
 }
 
-/** Multi-line text field, e.g. for steps or a pasted ingredient list. */
-export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
-  return <textarea className={cn(fieldClass, 'min-h-24 rounded-2xl px-4 py-3 text-[15px]', className)} {...props} />
+// Exactly as tall as the text (border included), so there's no scroll bar and no empty lines
+function tilpassHøyde(felt: HTMLTextAreaElement) {
+  felt.style.height = 'auto'
+  felt.style.height = `${felt.scrollHeight + felt.offsetHeight - felt.clientHeight}px`
+}
+
+/**
+ * Multi-line text field, e.g. for steps or a pasted ingredient list. With `voks` it starts one line
+ * high (as tall as an Input) and grows with the text instead of scrolling.
+ */
+export function Textarea({ className, voks = false, ref, onInput, rows, ...props }: ComponentProps<'textarea'> & { voks?: boolean }) {
+  const felt = useRef<HTMLTextAreaElement | null>(null)
+  // After every render too, so text filled in by the form (not typed) also gets room
+  useLayoutEffect(() => {
+    if (voks && felt.current) tilpassHøyde(felt.current)
+  })
+
+  return (
+    <textarea
+      ref={(el) => {
+        felt.current = el
+        if (typeof ref === 'function') ref(el)
+        else if (ref) ref.current = el
+      }}
+      rows={voks ? 1 : rows}
+      onInput={(e) => {
+        if (voks) tilpassHøyde(e.currentTarget)
+        onInput?.(e)
+      }}
+      className={cn(fieldClass, 'min-h-24 rounded-2xl px-4 py-3 text-[15px]', voks && 'min-h-12 resize-none overflow-hidden', className)}
+      {...props}
+    />
+  )
 }
 
 /**

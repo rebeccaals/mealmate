@@ -87,7 +87,7 @@ Two small validators for the butikkvarer API: bulk create (at least one name, ea
 
 ### `DTOs/UkesmenyDtos.cs`
 
-Data shapes for the ukesmeny API: `UkesmenyDto` (the full week with its måltider), `MåltidDto` (dag, måltidstype, porsjoner, notat and its oppskrifter), `MåltidOppskriftDto` (just id + tittel — enough for the grid), and `SaveMåltidRequest` (what the frontend sends to save a måltid).
+Data shapes for the ukesmeny API: `UkesmenyDto` (the full week with its måltider), `MåltidDto` (dag, måltidstype, porsjoner, notat and its oppskrifter), `MåltidOppskriftDto` (id, tittel, and the oppskrift's porsjoner and stykk, so the grid can say "1 brød"), and `SaveMåltidRequest` (what the frontend sends to save a måltid).
 
 ---
 
@@ -182,7 +182,7 @@ The household's one shared matlager. Like the handleliste, every endpoint return
 
 ### `Services/HandlelisteService.cs`
 
-The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync`, `SettIkkeFunnetAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip; ikke funnet varer stay and become ordinary again), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
+The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner (an oppskrift with a `Stykk`, "1 brød", is taken whole) — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync`, `SettIkkeFunnetAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip; ikke funnet varer stay and become ordinary again), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
 
 ---
 
@@ -219,7 +219,7 @@ The user model. Extends ASP.NET Core Identity's `IdentityUser`, which already pr
 ### `Models/Oppskrift.cs`
 
 The core domain model. An oppskrift has:
-- Basic info: `Tittel`, `Beskrivelse`, `Porsjoner`, `ForberedelsestidMinutter`, `TilberedningstidMinutter`
+- Basic info: `Tittel`, `Beskrivelse`, `Porsjoner` (how many it makes), `Stykk` (what it makes when not porsjoner: "brød"; null = porsjoner), `ForberedelsestidMinutter`, `TilberedningstidMinutter`
 - A list of `Steg` (stored as `List<string>` — ordered text)
 - A list of `Ingredienser` (separate rows in the database, each with navn/mengde/enhet)
 - `Bilder` — `OppskriftBilde` rows (rekkefølge, content type and the bytes), deleted with the oppskrift
@@ -449,7 +449,7 @@ Small components that every page builds on, so a button or text field looks the 
 - **`Chip.tsx`** — `Chip` is a round filter button (`selected` makes it light blue and sets `aria-pressed`). `Tag` is a small label that can't be clicked, optionally in a kategori colour (`farge="rosa"`).
 - **`Card.tsx`** — a translucent box. For a clickable card, put `cardVariants({ interactive: true })` on the link or button instead.
 - **`Checkbox.tsx`** — the square tick box in handleliste and ingredient rows. It's only the picture: the whole row is what you tap, so the row gets `role="checkbox"` and `aria-checked`.
-- **`Input.tsx`** — `Select` has its own arrow (the `select-pil` utility in `index.css`) with as much room on the right as the text has on the left; the browser's own arrow sat tight against the edge. Make one narrower with `pl-3 pr-9`, not `px-…`.
+- **`Input.tsx`** — `Select` has its own arrow (the `select-pil` utility in `index.css`) with as much room on the right as the text has on the left; the browser's own arrow sat tight against the edge. Make one narrower with `pl-3 pr-9`, not `px-…`. `Textarea voks` starts one line high (as tall as an `Input`) and grows with the text instead of scrolling — also when the form fills it in, since it measures after every render.
 - **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open. The bottom padding is `max(1.75rem, safe area)` (the `safe-area-bottom` utility used to replace it with 0 on a computer, leaving buttons against the edge). With `midtstilt` it's a dialog in the middle of the screen on a wide screen instead, with a light border, a shadow and a darker backdrop so its edge stands out (used for "Vi har laget dette" and "Legg i matlageret?"); on a phone it's still a bottom sheet.
 - **`Skeleton.tsx`** — pulsing grey placeholders shown while data loads. `SkeletonList` is a column of them and tells screen readers "Laster". Replaces the old "Laster…" text.
 
@@ -518,7 +518,7 @@ The week at a glance on a phone, inside the page header: for each day a little c
 
 ### `components/ukesmeny/MåltidKort.tsx`
 
-One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner". `kompakt` is a smaller, stacked version for the desktop week grid.
+One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner" (or "1 brød" when its only oppskrift makes that, nothing when several do). `kompakt` is a smaller, stacked version for the desktop week grid.
 
 ---
 
@@ -526,7 +526,7 @@ One planned måltid as a tappable card: a square in the first kategori's colour 
 
 The contents of the sheet for editing one måltid (the page wraps it in a `Sheet`, which gives the "Lørdag · Middag" title and the close button — a bottom sheet on a phone, a side panel on a wide screen). There is no save button — every change is saved immediately:
 - the chosen oppskrifter in the måltid's colour (its first kategori), each with ✕ to remove and a tap to open the oppskrift
-- a − / + stepper for porsjoner
+- a − / + stepper for porsjoner, hidden when every oppskrift makes a stykk ("1 brød" — made whole); such an oppskrift says "Hele oppskriften · 1 brød"
 - **Kategori** — a chip per kategori (with its colour) to say how the måltid is made; several can be chosen, the first by name colours it. Disabled until the måltid has an oppskrift or a notat. Links to the Kategorier page when there are none
 - a notat field, saved when you leave it or press Enter
 - a search field to add oppskrifter (already chosen ones are hidden). Oppskrifter that suit this måltidstype come first; each shows its first bilde (or letter) and its måltidstyper
@@ -577,7 +577,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
 - **Filters:** one row of `FilterKnapp`s (rounded rectangles with a small checkbox that gets a ✓ — they read as tick-as-many-as-you-like, unlike round chips) — one per måltidstype, several at once (none chosen = all; an oppskrift shows if it suits any of the chosen), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They keep their width whether chosen or not. "Aldri laget før" / "Laget" (only one can be on) have a radio circle with a dot instead of a checkbox (`rund`). They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
-- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a plain block with the tittel's first letter in big type. Laget isn't shown on the card, then the tittel and "45 min · 4 porsjoner".
+- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a plain block with the tittel's first letter in big type. Laget isn't shown on the card, then the tittel and "45 min · 4 porsjoner" (or "1 brød", `formatUtbytte`).
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
 
@@ -589,7 +589,7 @@ Filtering happens in the browser on the list that's already loaded — fine for 
 
 Full oppskrift view, built to be used while cooking.
 - **Hero:** a plain block (edge to edge on a phone), or the first bilde with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button (also holds "Merk som laget"), tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
-- **Tid and Porsjoner:** two cards, with the labels the same distance from the top and the value in a row of the same height, so "20 min" and the porsjoner number line up (the − / + are 32 px to fit). The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
+- **Tid and Porsjoner:** two cards (the second labelled with the stykk, "Brød", when the oppskrift makes that), with the labels the same distance from the top and the value in a row of the same height, so "20 min" and the porsjoner number line up (the − / + are 32 px to fit). The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
 - **"Vi har laget dette"** under the ingredienser (with some space above) opens `ViHarLagetOppskrift` in a `Sheet` — in the middle of the screen on a wide screen (`midtstilt`) — at the porsjoner chosen above.
 - **Bilder:** the first fills the hero, darkened at the bottom so the white title can be read (without one, the hero is a plain block). With more than one, a row of thumbnails under the hero; tapping one opens `Bildevisning`. Added, moved and deleted in `BilderEditor`, from "⋯".
@@ -616,7 +616,8 @@ One bilde over the whole screen with arrows to the others; closes on ✕, a tap 
 Used for both creating (`/oppskrifter/ny`) and editing (`/oppskrifter/:id/rediger`). Detects its mode from the URL — if there's an `:id` param, it fetches the oppskrift and pre-fills the form.
 
 Key parts:
-- Basic fields (tittel, beskrivelse, porsjoner, forberedelse/tilberedning in minutes)
+- Basic fields (tittel, beskrivelse, forberedelse/tilberedning in minutes). Beskrivelse and the steg use `Textarea voks`: one line high, growing with the text
+- **Gir** — the number, then "porsjoner" or "noe annet …", which shows a text field for the stykk ("brød"). A hint under it says how a måltid will use it
 - **Bilder** — when editing, `BilderEditor` (saved straight away); when creating, `NyeBilder`, uploaded after the oppskrift is saved (the button shows "Laster opp bilde 1 av 3 …"). If an upload fails the oppskrift is still saved and the rest can be added from "⋯".
 - **Ingredienser** — one free-text line each (`{ tekst, avdeling }`), rendered by `IngrediensLinje`. Enter inserts a new line below; pasting several lines splits them into rows. When editing, existing ingredienser are turned back into text with `formatIngrediens`. On submit, `tilIngrediensRequest` parses each line and sends the butikkvare by name (the exact stored name if it matched, otherwise capitalised with the chosen avdeling). Blank lines are ignored; a line with only an amount gets an error.
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
@@ -747,7 +748,7 @@ In the Sheet: move it (oppbevaring chips), amount + enhet, best før, "Lagre" an
 
 ### `components/matlager/ViHarLagetMåltid.tsx`
 
-The same for a måltid, shown inside `MåltidPanel` with a back arrow: fetches the måltid's oppskrifter (`useGetOppskrifterMedIderQuery`) and adds up their ingredienser at the måltid's porsjoner. In its own file because the lint rule for hot reload doesn't accept "å" in a named export next to other exports.
+The same for a måltid, shown inside `MåltidPanel` with a back arrow: fetches the måltid's oppskrifter (`useGetOppskrifterMedIderQuery`) and adds up their ingredienser at the måltid's porsjoner (`antallIMåltid`: a "1 brød" oppskrift whole). In its own file because the lint rule for hot reload doesn't accept "å" in a named export next to other exports.
 
 ### `lib/bilde.ts`
 

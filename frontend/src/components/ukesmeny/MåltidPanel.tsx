@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChefHat, X, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   STANDARD_PORSJONER,
+  formatUtbytte,
   type DayOfWeek,
   type Måltidstype,
   type MåltidResponse,
@@ -92,6 +93,8 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
     .sort((a, b) => Number(b.måltidstyper.includes(måltidstype)) - Number(a.måltidstyper.includes(måltidstype)))
 
   const erTomt = valgte.length === 0 && !måltid?.notat
+  // Porsjoner only matter to oppskrifter in porsjoner; one that makes "1 brød" is made whole
+  const brukerPorsjoner = valgte.length === 0 || valgte.some((o) => !o.stykk)
 
   if (laget && måltid && valgte.length > 0) return <ViHarLagetMåltid måltid={måltid} onTilbake={() => setLaget(false)} />
 
@@ -105,9 +108,10 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
               <button
                 type="button"
                 onClick={() => navigate(`/oppskrifter/${o.id}`)}
-                className="min-h-13 flex-1 cursor-pointer text-left font-bold"
+                className="flex min-h-13 flex-1 cursor-pointer flex-col justify-center py-1.5 text-left font-bold"
               >
                 {o.tittel}
+                {o.stykk && <span className="text-xs font-normal opacity-80">Hele oppskriften · {formatUtbytte(o.porsjoner, o.stykk)}</span>}
               </button>
               <button
                 type="button"
@@ -123,28 +127,30 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
         </ul>
       )}
 
-      <Card className="flex items-center justify-between py-1.5 pr-1.5 pl-4">
-        <span className="font-bold">Porsjoner</span>
-        <div className="flex items-center gap-2">
-          <Button
-            size="icon"
-            onClick={() => lagre({ porsjoner: porsjoner - 1 })}
-            disabled={isSaving || porsjoner <= 1 || erTomt}
-            aria-label="Færre porsjoner"
-          >
-            <Minus size={16} />
-          </Button>
-          <span className="w-7 text-center font-display text-[22px] font-extrabold tabular-nums">{porsjoner}</span>
-          <Button
-            size="icon"
-            onClick={() => lagre({ porsjoner: porsjoner + 1 })}
-            disabled={isSaving || porsjoner >= 50 || erTomt}
-            aria-label="Flere porsjoner"
-          >
-            <Plus size={16} />
-          </Button>
-        </div>
-      </Card>
+      {brukerPorsjoner && (
+        <Card className="flex items-center justify-between py-1.5 pr-1.5 pl-4">
+          <span className="font-bold">Porsjoner</span>
+          <div className="flex items-center gap-2">
+            <Button
+              size="icon"
+              onClick={() => lagre({ porsjoner: porsjoner - 1 })}
+              disabled={isSaving || porsjoner <= 1 || erTomt}
+              aria-label="Færre porsjoner"
+            >
+              <Minus size={16} />
+            </Button>
+            <span className="w-7 text-center font-display text-[22px] font-extrabold tabular-nums">{porsjoner}</span>
+            <Button
+              size="icon"
+              onClick={() => lagre({ porsjoner: porsjoner + 1 })}
+              disabled={isSaving || porsjoner >= 50 || erTomt}
+              aria-label="Flere porsjoner"
+            >
+              <Plus size={16} />
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {/* Kategorier: how this måltid is made. They colour it in the ukesmeny (the first one) */}
       <div className="flex flex-col gap-1.5">
