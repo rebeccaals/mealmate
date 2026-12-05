@@ -128,7 +128,7 @@ export default function UkesmenyPage() {
   // "Rediger": tapping a måltid ticks it instead of opening it, and the ticked ones can be removed
   const [redigerer, setRedigerer] = useState(false)
   const [valgteIder, setValgteIder] = useState<Set<string>>(new Set())
-  const [fjernMåltider, { isLoading: fjerner }] = useFjernMåltiderMutation()
+  const [fjernMåltider, { isLoading: fjerner, isError: fjerningFeilet, reset: nullstillFjerning }] = useFjernMåltiderMutation()
 
   const ukestart = formatUkestart(ukeMandag)
   const iDag = dagensIndeks(ukeMandag)
@@ -188,12 +188,15 @@ export default function UkesmenyPage() {
   const avsluttRedigering = () => {
     setRedigerer(false)
     setValgteIder(new Set())
+    nullstillFjerning()
   }
   const fjernValgte = async () => {
     const n = valgteIder.size
     const tekst = n === 1 ? 'dette måltidet' : `disse ${n} måltidene`
     if (!confirm(`Fjerne ${tekst} fra ukesmenyen? Det som er lagt i handlelisten fra dem, fjernes også.`)) return
-    await fjernMåltider({ ukestart, måltidIder: [...valgteIder] }).unwrap()
+    // A failure is shown in the bar (isError) instead of nothing happening
+    const svar = await fjernMåltider({ ukestart, måltidIder: [...valgteIder] })
+    if ('error' in svar) return
     if (n === antall) avsluttRedigering()
     else setValgteIder(new Set())
   }
@@ -304,6 +307,11 @@ export default function UkesmenyPage() {
               Fjern{valgteIder.size > 0 && ` (${valgteIder.size})`}
             </Button>
           </span>
+          {fjerningFeilet && (
+            <p role="alert" className="w-full text-sm text-destructive">
+              Klarte ikke å fjerne måltidene. Prøv igjen.
+            </p>
+          )}
         </Card>
       )}
 
