@@ -35,4 +35,6 @@ public enum Måltidstype
     Lunsj,
     Middag,
     Kvelds,
+    // Added after the others: stored as a number on Måltid, so new values go last
+    Snack,
 }

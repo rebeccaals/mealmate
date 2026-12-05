@@ -11,7 +11,9 @@ export const DayOfWeekSchema = z.enum([
   'Saturday',
 ])
 
-export const MåltidstypeSchema = z.enum(['Frokost', 'Lunsj', 'Middag', 'Kvelds'])
+/** The kinds of meal, in the order they're shown: the ukesmeny's rows, and what an oppskrift suits */
+export const MÅLTIDSTYPER = ['Frokost', 'Lunsj', 'Middag', 'Kvelds', 'Snack'] as const
+export const MåltidstypeSchema = z.enum(MÅLTIDSTYPER)
 
 export const STANDARD_PORSJONER = 2
 

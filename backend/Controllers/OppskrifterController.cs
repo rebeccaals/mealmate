@@ -27,7 +27,8 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
                 o.Porsjoner,
                 o.ForberedelsestidMinutter,
                 o.TilberedningstidMinutter,
-                o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList()))
+                o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
+                o.Måltidstyper))
             .ToListAsync();
 
         return Ok(oppskrifter);
@@ -66,6 +67,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             OpprettetAvId = userId,
             Ingredienser = await ToIngredienser(request.Ingredienser),
             Kategorier = kategorier,
+            Måltidstyper = Måltidstyper(request),
         };
 
         db.Oppskrifter.Add(oppskrift);
@@ -96,6 +98,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         oppskrift.TilberedningstidMinutter = request.TilberedningstidMinutter;
         oppskrift.Steg = request.Steg;
         oppskrift.Kategorier = kategorier;
+        oppskrift.Måltidstyper = Måltidstyper(request);
 
         db.Ingredienser.RemoveRange(oppskrift.Ingredienser);
         oppskrift.Ingredienser = await ToIngredienser(request.Ingredienser);
@@ -131,6 +134,10 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
 
         return NoContent();
     }
+
+    // Each once, in the fixed order (Frokost → Snack)
+    private static List<Måltidstype> Måltidstyper(OppskriftRequest request) =>
+        (request.Måltidstyper ?? []).Distinct().Order().ToList();
 
     private Task<List<Guid>> MåltiderIHandlelistenMed(Guid oppskriftId) =>
         db.Måltider
@@ -185,5 +192,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             .OrderBy(i => i.Rekkefølge)
             .Select(i => new IngrediensDto(i.Id, i.ButikkvareId, i.Butikkvare.Navn, i.Butikkvare.Avdeling, i.Mengde, i.Enhet, i.Merknad))
             .ToList(),
-        oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList());
+        oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
+        oppskrift.Måltidstyper);
 }

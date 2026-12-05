@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 export interface StripeDag {
   /** "Ma", "Ti", … */
   kort: string
-  /** One entry per måltidstype (Frokost → Kvelds): the kategori's colour classes, or null for faint */
+  /** One entry per måltidstype (Frokost → Snack): the kategori's colour classes, or null for faint */
   streker: (string | null)[]
 }
 
@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * The week at a glance (phone): one small bar per måltid, Frokost at the top and
- * Kvelds at the bottom, coloured by the oppskrift's kategori. The ⓘ button opens
+ * Snack at the bottom, coloured by the oppskrift's kategori. The ⓘ button opens
  * a speech bubble explaining the colours.
  */
 export function Fargestripe({ ukeLabel, antallTekst, dager, forklaring }: Props) {

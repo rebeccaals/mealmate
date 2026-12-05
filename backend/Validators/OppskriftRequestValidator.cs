@@ -21,5 +21,6 @@ public class OppskriftRequestValidator : AbstractValidator<OppskriftRequest>
         });
         RuleFor(x => x.Steg).NotEmpty().WithMessage("Oppskriften må ha minst ett steg.");
         RuleForEach(x => x.Steg).NotEmpty();
+        RuleForEach(x => x.Måltidstyper).IsInEnum();
     }
 }

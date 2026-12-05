@@ -16,6 +16,7 @@ Oppskrift
   id, tittel, beskrivelse, porsjoner
   forberedelsestidMinutter?, tilberedningstidMinutter?
   steg[]
+  måltidstyper[] (Frokost|Lunsj|Middag|Kvelds|Snack — what it suits; stored by name as text[])
   opprettet, opprettetAvId → AppUser
   ingredienser[] → Ingrediens
   kategorier[] ↔ Kategori (many-to-many, join table KategoriOppskrift)
@@ -40,7 +41,7 @@ Ukesmeny
   måltider[] → Måltid
 
 Måltid
-  id, dag (DayOfWeek), måltidstype (Frokost|Lunsj|Middag|Kvelds)
+  id, dag (DayOfWeek), måltidstype (Frokost|Lunsj|Middag|Kvelds|Snack — stored as a number, so new ones go last)
   porsjoner (default 2), notat? (max 200)
   iHandlelisten (added to the handleliste; the list follows changes)
   ukesmenyId → Ukesmeny            unique (ukesmenyId, dag, måltidstype)

@@ -101,7 +101,7 @@ Data shapes for the kategorier API:
 
 ### `DTOs/OppskriftDtos.cs`
 
-Data shapes for the oppskrifter API: `OppskriftListDto`, `OppskriftDetailDto`, `IngrediensDto`, `OppskriftRequest`, and `IngrediensRequestItem`. The list and detail DTOs are different shapes — the list omits ingredienser to keep the response light.
+Data shapes for the oppskrifter API: `OppskriftListDto`, `OppskriftDetailDto`, `IngrediensDto`, `OppskriftRequest`, and `IngrediensRequestItem`. The list and detail DTOs are different shapes — the list omits ingredienser to keep the response light. Both carry `Måltidstyper`; in the request it's optional (missing = none), and the controller stores each once in the fixed order.
 
 `IngrediensRequestItem` names the butikkvare by **name** (`ButikkvareNavn`) rather than id, plus an `Avdeling` that's only used if that butikkvare has to be created. `IngrediensDto` returns the butikkvare's name and avdeling alongside mengde, enhet and merknad.
 
@@ -212,6 +212,7 @@ The core domain model. An oppskrift has:
 - A list of `Steg` (stored as `List<string>` — ordered text)
 - A list of `Ingredienser` (separate rows in the database, each with navn/mengde/enhet)
 - A many-to-many relationship with `Kategorier`
+- `Måltidstyper` — the kinds of meal it suits (several, or none), stored by name in a `text[]` column
 - `OpprettetAvId` pointing to the `AppUser` who added it (for attribution, not access control), and `Opprettet` (when)
 
 ---
@@ -263,7 +264,7 @@ Contains two classes and an enum:
 
 - **`Ukesmeny`** — a week's plan, identified by `Ukestart` (always a Monday). Has a list of `Måltider`.
 - **`Måltid`** — one dag + måltidstype, e.g. "tirsdag middag". Has `Porsjoner` (default 2, `StandardPorsjoner`), an optional `Notat` ("Rester", "Spiser ute") and zero or more `Oppskrifter` (many-to-many — tirsdag middag can be kyllinggryte + ris + salat). All its oppskrifter are scaled to the måltid's porsjoner. `Dag` uses .NET's built-in `DayOfWeek`, which is why it's serialized as English day names ("Tuesday").
-- **`Måltidstype`** — `Frokost`, `Lunsj`, `Middag`, `Kvelds`.
+- **`Måltidstype`** — `Frokost`, `Lunsj`, `Middag`, `Kvelds`, `Snack`. Used by måltider and by oppskrifter. Stored as a number on `Måltid`, so new values must go last.
 
 `AppDbContext` makes dag + måltidstype unique per ukesmeny and names the join table `MåltidOppskrift(MåltidId, OppskriftId)`.
 
@@ -472,7 +473,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 **Phone — one day at a time**
 - A row of seven day buttons (Ma 23 … Sø 29). The chosen day is light blue, today has a light blue outline. It opens on today.
-- The chosen day's planned måltider as `MåltidKort`s, always in the order Frokost, Lunsj, Middag, Kvelds, all the same size. Empty måltider aren't shown; a day with nothing says "Ingenting planlagt ennå".
+- The chosen day's planned måltider as `MåltidKort`s, always in the order Frokost, Lunsj, Middag, Kvelds, Snack (`MÅLTIDSTYPER`), all the same size. Empty måltider aren't shown; a day with nothing says "Ingenting planlagt ennå".
 - **"+ Måltid"** first opens a sheet asking which måltidstype (each showing what's planned already), then the måltid sheet.
 - **"Legg uken i handlelisten"**, plus "Bare tirsdag" when the chosen day has måltider that aren't added yet.
 
@@ -486,7 +487,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 ### `components/ukesmeny/Fargestripe.tsx`
 
-The week at a glance on a phone, inside the page header: for each day a little column of four bars (Frokost at the top, Kvelds at the bottom). A planned måltid's bar has its kategori colour; an empty måltid or a notat is a faint bar. Above it the week ("23.–29. november"); under it "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
+The week at a glance on a phone, inside the page header: for each day a little column of five bars (Frokost at the top, Snack at the bottom). A planned måltid's bar has its kategori colour; an empty måltid or a notat is a faint bar. Above it the week ("23.–29. november"); under it "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
 
 ---
 
@@ -547,7 +548,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
-- **Kategori filter:** a row of `Chip`s — "Alle" plus one per kategori. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Filters:** two rows of `Chip`s — "Alle måltider" plus one per måltidstype, then "Alle kategorier" plus one per kategori. Each row picks one, and they combine with the search. On a phone the row scrolls sideways; on a wide screen it wraps.
 - **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the kategori name and the tittel's first letter in big type — it stands in for a photo), then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
@@ -576,6 +577,7 @@ Key parts:
 - Basic fields (tittel, beskrivelse, porsjoner, forberedelse/tilberedning in minutes)
 - **Ingredienser** — one free-text line each (`{ tekst, avdeling }`), rendered by `IngrediensLinje`. Enter inserts a new line below; pasting several lines splits them into rows. When editing, existing ingredienser are turned back into text with `formatIngrediens`. On submit, `tilIngrediensRequest` parses each line and sends the butikkvare by name (the exact stored name if it matched, otherwise capitalised with the chosen avdeling). Blank lines are ignored; a line with only an amount gets an error.
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
+- **Passer til** — a chip per måltidstype; pick as many as fit (kept in the fixed order)
 - **Kategorier** — toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection. Hidden when there are already five kategorier (the maximum)
 
 Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Kategorier are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
@@ -762,7 +764,7 @@ Zod schemas for authentication:
 
 ### `packages/schemas/src/oppskrift.ts`
 
-Zod schemas for oppskrifter and ingredienser. `OppskriftSchema` describes the create/edit request, with `IngrediensRequestSchema` (butikkvare by name + optional avdeling, mengde, enhet, merknad); `OppskriftListItemSchema`, `OppskriftDetailSchema` and `IngrediensResponseSchema` describe what the API returns.
+Zod schemas for oppskrifter and ingredienser. `OppskriftSchema` describes the create/edit request (including `måltidstyper`), with `IngrediensRequestSchema` (butikkvare by name + optional avdeling, mengde, enhet, merknad); `OppskriftListItemSchema`, `OppskriftDetailSchema` and `IngrediensResponseSchema` describe what the API returns.
 
 ---
 
@@ -803,7 +805,7 @@ Zod schemas for butikkvarer: `ButikkvareSchema` (with `antallOppskrifter`), and 
 
 ### `packages/schemas/src/ukesmeny.ts`
 
-Zod schemas for the ukesmeny: `MåltidstypeSchema` (incl. Kvelds), `DayOfWeekSchema` (mirrors .NET's English day names), `SaveMåltidRequestSchema`, the response shapes `MåltidResponseSchema` and `UkesmenyResponseSchema`, and the constant `STANDARD_PORSJONER` (2) shared by the grid and the panel.
+Zod schemas for the ukesmeny: `MÅLTIDSTYPER` and `MåltidstypeSchema` (Frokost … Snack, the order the ukesmeny's rows and the filters use), `DayOfWeekSchema` (mirrors .NET's English day names), `SaveMåltidRequestSchema`, the response shapes `MåltidResponseSchema` and `UkesmenyResponseSchema`, and the constant `STANDARD_PORSJONER` (2) shared by the grid and the panel.
 
 ---
 

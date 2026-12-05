@@ -86,6 +86,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             a.Property(x => x.Avdeling).HasConversion<string>().HasMaxLength(30);
         });
 
+        // Stored by name (text[]), so the list reads well in the database and survives reordering the enum
+        builder.Entity<Oppskrift>()
+            .PrimitiveCollection(o => o.Måltidstyper)
+            .ElementType()
+            .HasConversion<string>();
+
         // One måltid per dag + måltidstype in an ukesmeny
         builder.Entity<Måltid>()
             .HasIndex(m => new { m.UkesmenyId, m.Dag, m.Måltidstype })

@@ -534,13 +534,47 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 
 ---
 
+## Step 15 — Måltidstyper, laget and bilder on oppskrifter
+
+> **Planned 2026-12-05.** See CONTEXT.md for måltidstype, laget and bilde.
+
+Three things for the oppskrift list: find oppskrifter by the kind of meal they suit, see which ones you've never made, and add photos.
+
+**Decisions made:**
+- **One list of måltidstyper for oppskrifter and the ukesmeny,** with **Snack** added: Frokost, Lunsj, Middag, Kvelds, Snack. The ukesmeny gets a fifth row for snack. One list means the ukesmeny can later suggest oppskrifter that suit the måltid. An oppskrift can suit several ("Havregrøt": frokost, lunsj, kvelds), or none
+- Måltidstyper are a separate thing from kategorier, with their own filter row on the oppskrift list
+- **Laget:** new oppskrifter are "aldri laget før". "Vi har laget dette" (step 14f) marks the oppskrift(er) as laget automatically, and it can also be set or unset by hand on the oppskrift. The list can be filtered on "Aldri laget før" / "Laget"
+- **Bilder are stored in the database** (Postgres), made smaller in the browser before upload (a few hundred kB each). No new service to set up on Railway, and they're in the backup. Fine for two users and a few hundred oppskrifter
+- **Several bilder per oppskrift,** in an order you choose; the first one replaces the colour block on the card and at the top of the oppskrift
+
+### 15a — Måltidstyper ✅ Done
+
+**Decisions made:**
+- Snack goes last in the enum: `Måltid.Måltidstype` is stored as a number, so inserting it earlier would have shifted existing måltider. The oppskrift's list is stored by name (`text[]`) instead, so it doesn't have that problem
+- "Kvelds" keeps its name (it's what the ukesmeny already says)
+- The list filter is a second chip row above the kategorier, one choice per row ("Alle måltider" / "Alle kategorier"); the form calls it "Passer til"
+- The ukesmeny doesn't use the oppskrift's måltidstyper yet (sorting suggestions in the måltid panel is a small later step)
+
+- Snack added to `Måltidstype`, so the ukesmeny gets a fifth row
+- Oppskrifter get a list of måltidstyper, chosen with chips in the form
+- Filter row on the oppskrift list ("Alle", Frokost … Snack), combined with the kategori filter and search
+
+### 15b — Laget / aldri laget før
+- A flag on the oppskrift, set by "Vi har laget dette" and by hand on the oppskrift's page
+- Filter on the oppskrift list
+
+### 15c — Bilder
+- Upload several, change their order, delete; resized in the browser
+- The first one on the card and at the top of the oppskrift; the rest in the oppskrift
+
+---
+
 ## Future ideas (not planned yet)
 
 - **Delmåltid** — per-oppskrift porsjoner within a måltid (e.g. tirsdag middag: kyllinggryte ×2, ris ×4, salat ×1). Today porsjoner live on the måltid; if that proves too coarse, introduce *Delmåltid* (måltid → delmåltider → oppskrift + porsjoner) and move porsjoner there.
 
 - Server-sent events or WebSockets (SignalR) for real-time handleliste sync — polling (5 s) used until it proves insufficient
 - SSR with Next.js
-- Recipe photo uploads
 - Meal history / archive of past weeks
 - Nutrition info (if you want to go there)
 - Sharing recipes as a link

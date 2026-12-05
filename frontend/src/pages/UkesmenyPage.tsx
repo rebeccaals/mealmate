@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Plus, RotateCcw, ShoppingCart } from 'lucide-react'
-import { harAvvik, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
+import { harAvvik, MÅLTIDSTYPER, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
 import { useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
 import {
   useGetHandlelisteQuery,
@@ -23,7 +23,6 @@ import { SkeletonList } from '@/components/ui/Skeleton'
 import { cardVariants } from '@/components/ui/variants'
 
 const DAGER: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-const MÅLTIDSTYPER: Måltidstype[] = ['Frokost', 'Lunsj', 'Middag', 'Kvelds']
 
 function getMandagIUken(dato: Date): Date {
   const d = new Date(dato)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
-import type { OppskriftListItem } from '@mealmate/schemas'
+import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { useGetKategorierQuery } from '@/features/kategorier/kategorierApi'
 import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
@@ -55,11 +55,13 @@ export default function OppskrifterPage() {
   const { data: kategorier = [] } = useGetKategorierQuery()
   const [søk, setSøk] = useState('')
   const [valgtKategori, setValgtKategori] = useState<string | null>(null)
+  const [valgtMåltidstype, setValgtMåltidstype] = useState<Måltidstype | null>(null)
 
   const q = søk.trim().toLowerCase()
   const treff = oppskrifter.filter(
     (o) =>
       (!valgtKategori || o.kategorier.some((k) => k.id === valgtKategori)) &&
+      (!valgtMåltidstype || o.måltidstyper.includes(valgtMåltidstype)) &&
       o.tittel.toLowerCase().includes(q),
   )
 
@@ -83,10 +85,22 @@ export default function OppskrifterPage() {
         />
       </PageHeader>
 
+      {/* Filters: måltidstype, then kategori. Each row picks one (or "Alle"), and they combine with the search */}
+      <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+        <Chip selected={valgtMåltidstype === null} onClick={() => setValgtMåltidstype(null)}>
+          Alle måltider
+        </Chip>
+        {MÅLTIDSTYPER.map((t) => (
+          <Chip key={t} selected={valgtMåltidstype === t} onClick={() => setValgtMåltidstype(t)}>
+            {t}
+          </Chip>
+        ))}
+      </div>
+
       {kategorier.length > 0 && (
         <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           <Chip selected={valgtKategori === null} onClick={() => setValgtKategori(null)}>
-            Alle
+            Alle kategorier
           </Chip>
           {kategorier.map((k) => (
             <Chip key={k.id} selected={valgtKategori === k.id} onClick={() => setValgtKategori(k.id)}>
@@ -108,7 +122,7 @@ export default function OppskrifterPage() {
         <p className="mt-12 text-center text-muted-foreground">Ingen oppskrifter ennå. Legg inn den første!</p>
       )}
       {!isLoading && oppskrifter.length > 0 && treff.length === 0 && (
-        <p className="mt-12 text-center text-muted-foreground">Ingen oppskrifter passer søket.</p>
+        <p className="mt-12 text-center text-muted-foreground">Ingen oppskrifter passer søket og filtrene.</p>
       )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-4">

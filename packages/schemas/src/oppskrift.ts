@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { KategoriSchema } from './kategori'
 import { AvdelingSchema, EnhetSchema } from './ingrediens'
+import { MåltidstypeSchema } from './ukesmeny'
 
 // One ingrediens as sent to the API. The butikkvare is given by name: an existing one is reused
 // (ignoring case), otherwise it's created with `avdeling` (or Annet).
@@ -22,6 +23,8 @@ export const OppskriftSchema = z.object({
   ingredienser: z.array(IngrediensRequestSchema).min(1, 'Legg til minst én ingrediens'),
   steg: z.array(z.string().min(1)).min(1, 'Legg til minst ett steg'),
   kategoriIder: z.array(z.string().uuid()),
+  /** The kinds of meal it suits: several, or none */
+  måltidstyper: z.array(MåltidstypeSchema),
 })
 
 // Response types — what the API returns (different from the form/request schema above)
@@ -33,6 +36,7 @@ export const OppskriftListItemSchema = z.object({
   forberedelsestidMinutter: z.number().nullable().optional(),
   tilberedningstidMinutter: z.number().nullable().optional(),
   kategorier: z.array(KategoriSchema),
+  måltidstyper: z.array(MåltidstypeSchema),
 })
 
 export const IngrediensResponseSchema = z.object({

@@ -9,6 +9,8 @@ public class Oppskrift
     public int? ForberedelsestidMinutter { get; set; }
     public int? TilberedningstidMinutter { get; set; }
     public List<string> Steg { get; set; } = [];
+    // The kinds of meal it suits (the same list as the ukesmeny): several, or none
+    public List<Måltidstype> Måltidstyper { get; set; } = [];
     public DateTime Opprettet { get; set; } = DateTime.UtcNow;
 
     public string OpprettetAvId { get; set; } = string.Empty;

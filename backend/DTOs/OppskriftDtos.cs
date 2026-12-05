@@ -9,7 +9,8 @@ public record OppskriftListDto(
     int Porsjoner,
     int? ForberedelsestidMinutter,
     int? TilberedningstidMinutter,
-    List<KategoriDto> Kategorier);
+    List<KategoriDto> Kategorier,
+    List<Måltidstype> Måltidstyper);
 
 public record OppskriftDetailDto(
     Guid Id,
@@ -20,7 +21,8 @@ public record OppskriftDetailDto(
     int? TilberedningstidMinutter,
     List<string> Steg,
     List<IngrediensDto> Ingredienser,
-    List<KategoriDto> Kategorier);
+    List<KategoriDto> Kategorier,
+    List<Måltidstype> Måltidstyper);
 
 // Navn and Avdeling come from the butikkvare
 public record IngrediensDto(
@@ -40,7 +42,8 @@ public record OppskriftRequest(
     int? TilberedningstidMinutter,
     List<IngrediensRequestItem> Ingredienser,
     List<string> Steg,
-    List<Guid> KategoriIder);
+    List<Guid> KategoriIder,
+    List<Måltidstype>? Måltidstyper = null);
 
 // The butikkvare is given by name: an existing one is reused (ignoring case), otherwise it's
 // created with the given Avdeling (or Annet). Ingredienser are stored in the order they're sent.

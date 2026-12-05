@@ -11,6 +11,8 @@ import { useGetButikkvarerQuery } from '@/features/butikkvarer/butikkvarerApi'
 import {
   AvdelingSchema,
   MAKS_KATEGORIER,
+  MÅLTIDSTYPER,
+  MåltidstypeSchema,
   finnButikkvare,
   formatIngrediens,
   storForbokstav,
@@ -55,6 +57,7 @@ const FormSchema = z.object({
     value: z.string().min(1, 'Steget kan ikke være tomt'),
   })).min(1, 'Legg til minst ett steg'),
   kategoriIder: z.array(z.string()),
+  måltidstyper: z.array(MåltidstypeSchema),
 })
 
 type FormValues = z.infer<typeof FormSchema>
@@ -100,6 +103,7 @@ export default function OppskriftForm() {
       ingredienser: [{ tekst: '', avdeling: null }],
       steg: [{ value: '' }],
       kategoriIder: [],
+      måltidstyper: [],
     },
   })
 
@@ -109,6 +113,7 @@ export default function OppskriftForm() {
   const { fields: stegFields, append: appendSteg, remove: removeSteg, move: moveSteg } = useFieldArray({ control, name: 'steg' })
 
   const valgteKategoriIder = watch('kategoriIder')
+  const valgteMåltidstyper = watch('måltidstyper')
 
   // Populate form when editing an existing oppskrift
   useEffect(() => {
@@ -122,6 +127,7 @@ export default function OppskriftForm() {
         ingredienser: existing.ingredienser.map((i) => ({ tekst: formatIngrediens(i), avdeling: null })),
         steg: existing.steg.map((value) => ({ value })),
         kategoriIder: existing.kategorier.map((k) => k.id),
+        måltidstyper: existing.måltidstyper,
       })
     }
   }, [existing, reset])
@@ -133,6 +139,13 @@ export default function OppskriftForm() {
       setValue('kategoriIder', [...valgteKategoriIder, kategoriId])
     }
   }
+
+  // Kept in the fixed order (Frokost → Snack) whatever order they're tapped in
+  const toggleMåltidstype = (type: (typeof MÅLTIDSTYPER)[number]) =>
+    setValue(
+      'måltidstyper',
+      MÅLTIDSTYPER.filter((t) => (t === type ? !valgteMåltidstyper.includes(t) : valgteMåltidstyper.includes(t))),
+    )
 
   const handleAddKategori = async () => {
     const navn = nyKategoriNavn.trim()
@@ -161,6 +174,7 @@ export default function OppskriftForm() {
         .map((l) => tilIngrediensRequest(l.tekst, l.avdeling, butikkvarer)),
       steg: data.steg.map((s) => s.value),
       kategoriIder: data.kategoriIder,
+      måltidstyper: data.måltidstyper,
     }
 
     if (isEdit && id) {
@@ -285,6 +299,19 @@ export default function OppskriftForm() {
               <Plus size={16} aria-hidden /> Legg til steg
             </Button>
           </Card>
+        </section>
+
+        {/* Måltidstyper: which kinds of meal it suits — as many as fit, or none */}
+        <section className="flex flex-col gap-3">
+          <h2 className={seksjonTittel}>Passer til</h2>
+          <p className="-mt-1 text-sm text-muted-foreground">Velg alle måltidene oppskriften passer til, f.eks. både frokost og kvelds.</p>
+          <div className="flex flex-wrap gap-2">
+            {MÅLTIDSTYPER.map((t) => (
+              <Chip key={t} selected={valgteMåltidstyper.includes(t)} onClick={() => toggleMåltidstype(t)}>
+                {t}
+              </Chip>
+            ))}
+          </div>
         </section>
 
         {/* Kategorier */}

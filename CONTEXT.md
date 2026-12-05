@@ -14,6 +14,14 @@ _Avoid_: Rett, matrett
 A label for grouping oppskrifter, e.g. "Vegetar" or "Hverdagsmiddag". An oppskrift can have several. Each kategori has its own farge from a fixed palette of eight, used on oppskrift cards and in the ukesmeny; no two kategorier share a farge. The household sets up its own kategorier. Deleting one only removes the label from its oppskrifter.
 _Avoid_: Tag, avdeling
 
+**Laget**:
+An oppskrift the household has made at least once. New oppskrifter are "aldri laget før"; "vi har laget dette" marks one as laget, and it can be set or unset by hand.
+_Avoid_: Prøvd, testet, brukt
+
+**Bilde**:
+A photo on an oppskrift. An oppskrift can have several, in a chosen order; the first is shown on its card.
+_Avoid_: Foto, image
+
 **Ingrediens**:
 A butikkvare with an amount and an enhet, as part of an oppskrift, e.g. "2 ss smør". Written as one line of free text and interpreted by the app.
 _Avoid_: Råvare
@@ -33,8 +41,8 @@ The plan for one week, Monday to Sunday, made up of måltider.
 _Avoid_: Ukesplan, meny, kalender
 
 **Måltidstype**:
-One of four fixed kinds of meal: frokost, lunsj, middag, kvelds.
-_Avoid_: Måltid (when meaning the type)
+One of five fixed kinds of meal: frokost, lunsj, middag, kvelds, snack. The same list is used for måltider in the ukesmeny and to say which kinds of meal an oppskrift suits; an oppskrift can suit several, or none. Not a kategori.
+_Avoid_: Måltid (when meaning the type), kategori
 
 **Måltid**:
 One day + one måltidstype in an ukesmeny, e.g. "tirsdag middag". Has a number of porsjoner (default 2), zero or more oppskrifter, and an optional notat. All its oppskrifter are scaled to the måltid's porsjoner.
