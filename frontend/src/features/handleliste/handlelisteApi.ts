@@ -50,10 +50,15 @@ export const handlelisteApi = baseApi.injectEndpoints({
     kryssAv: builder.mutation<Handleliste, { id: string; avkrysset: boolean; kjøptMengde: string | null }>({
       query: ({ id, ...body }) => ({ url: `handleliste/varer/${id}`, method: 'PATCH', body }),
       // Tick immediately; the server's answer replaces it, and a failure rolls it back
-      async onQueryStarted({ id, avkrysset }, { dispatch, queryFulfilled }) {
+      // kjøptMengde must be set too: without it the row briefly thinks the need has changed since it
+      // was bought and shows the "Trenger nå …" warning, so it jumps in height until the server answers
+      async onQueryStarted({ id, avkrysset, kjøptMengde }, { dispatch, queryFulfilled }) {
         const patch = dispatch(handlelisteApi.util.updateQueryData('getHandleliste', undefined, (liste) => {
           const vare = liste.varer.find((v) => v.id === id)
-          if (vare) vare.avkrysset = avkrysset
+          if (vare) {
+            vare.avkrysset = avkrysset
+            vare.kjøptMengde = kjøptMengde
+          }
         }))
         try {
           const { data } = await queryFulfilled
