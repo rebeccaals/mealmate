@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
-import { AVDELINGSNAVN, behovMengde, erHeltHjemme, type Avdeling, type Lagervare } from '@mealmate/schemas'
+import {
+  AVDELINGSNAVN,
+  behovMengde,
+  erHeltHjemme,
+  foreslåOppbevaringFor,
+  kjøptSomMengde,
+  type Avdeling,
+  type Lagervare,
+} from '@mealmate/schemas'
 import {
   useFjernAvkryssedeMutation,
   useGetHandlelisteQuery,
@@ -9,6 +17,7 @@ import {
 } from '@/features/handleliste/handlelisteApi'
 import { useGetLagervarerQuery } from '@/features/matlager/matlagerApi'
 import LeggTilVare from '@/components/handleliste/LeggTilVare'
+import LeggIMatlageret, { type KjøptVare } from '@/components/matlager/LeggIMatlageret'
 import VareRad from '@/components/handleliste/VareRad'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -53,6 +62,8 @@ export default function HandlelistePage() {
   const [setHarHjemme] = useSetHarHjemmeMutation()
   const [visRekkefølge, setVisRekkefølge] = useState(false)
   const [visHjemme, setVisHjemme] = useState(true)
+  // What was bought, kept from just before "Fjern handlede" removed it, for "Legg i matlageret?"
+  const [kjøpt, setKjøpt] = useState<KjøptVare[] | null>(null)
 
   // Varer the household has all of at home go to the "Har hjemme" card; the rest stay in their
   // avdeling. Avkryssede varer stay where they are, just crossed out
@@ -76,6 +87,25 @@ export default function HandlelistePage() {
     return kart
   }, [lagervarer])
 
+  // "Fjern handlede": first note what was bought (not ikke funnet, not har hjemme), then remove, then
+  // offer to put it in the matlager
+  const fjernHandlede = async () => {
+    const kjøptNå: KjøptVare[] = iListen
+      .filter((v) => v.avkrysset)
+      .map((v) => {
+        const { mengde, enhet } = kjøptSomMengde(v)
+        return {
+          butikkvareId: v.butikkvareId,
+          navn: v.navn,
+          mengde,
+          enhet,
+          oppbevaring: foreslåOppbevaringFor(v.butikkvareId, v.avdeling, lagervarer ?? []),
+        }
+      })
+    await fjernAvkryssede(hjemme.map((v) => v.id)).unwrap()
+    if (kjøptNå.length > 0) setKjøpt(kjøptNå)
+  }
+
   const totalt = iListen.length
   // Bought or ikke funnet: both are done with in the store
   const antallHandlet = iListen.filter((v) => v.avkrysset || v.ikkeFunnet).length
@@ -89,7 +119,7 @@ export default function HandlelistePage() {
         actions={
           <>
             {(antallHandlet > 0 || hjemme.length > 0) && (
-              <Button variant="secondary" onClick={() => fjernAvkryssede(hjemme.map((v) => v.id))} disabled={fjerner}>
+              <Button variant="secondary" onClick={fjernHandlede} disabled={fjerner}>
                 Fjern handlede
               </Button>
             )}
@@ -174,6 +204,10 @@ export default function HandlelistePage() {
         )}
 
       </div>
+
+      <Sheet open={kjøpt !== null} onClose={() => setKjøpt(null)} title="Legg i matlageret?">
+        {kjøpt && <LeggIMatlageret kjøpt={kjøpt} onFerdig={() => setKjøpt(null)} />}
+      </Sheet>
 
       <Sheet open={visRekkefølge} onClose={() => setVisRekkefølge(false)} title="Rekkefølge på avdelinger">
         {data && <AvdelingsrekkefølgeEditor rekkefølge={data.avdelingsrekkefølge} />}

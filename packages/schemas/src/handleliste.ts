@@ -199,6 +199,17 @@ export function harNoeSkala(
   return { enhet: grunnenhet(gruppe), steg, min: steg, maks, har }
 }
 
+/**
+ * What was bought of an avkrysset vare, as one amount for the matlager: what was left to buy when
+ * it's one kind of enhet, otherwise no amount. Also no amount if the need has changed since it was
+ * bought, since then the current numbers aren't what was bought.
+ */
+export function kjøptSomMengde(vare: Pick<Vare, 'avkrysset' | 'kjøptMengde'> & MedBehov): MengdeLike {
+  const rest = restMengder(vare)
+  if (harAvvik(vare) || rest.mengder.length !== 1) return { mengde: null, enhet: null }
+  return rest.mengder[0]
+}
+
 // ── The matlager on the handleliste ──────────────────────────────────────────
 
 type MedOppbevaring = { oppbevaring: string; mengde: number | null; enhet: Enhet | null }

@@ -158,6 +158,7 @@ A måltid kilde is summed over the whole måltid, so it has no oppskrift of its 
 The household's one shared matlager. Like the handleliste, every endpoint returns the **whole list** (sorted by name, the same butikkvare's lagervarer oldest first):
 - `GET /api/lagervarer`
 - `POST /api/lagervarer` `{ butikkvareNavn, avdeling, oppbevaring, mengde, enhet, bestFør }` — put something in. The butikkvare is found by name or created in `avdeling`, like on the handleliste. Always a new lagervare, even if the same butikkvare is already in the same oppbevaring
+- `POST /api/lagervarer/fra-handlelisten` `{ lagervarer: [{ butikkvareId, oppbevaring, mengde, enhet }] }` — "Legg i matlageret?" after shopping; butikkvarer deleted meanwhile are skipped
 - `PUT /api/lagervarer/{id}` `{ oppbevaring, mengde, enhet, bestFør }` — move it or change amount/best før; `LagtInn` is kept
 - `DELETE /api/lagervarer/{id}` — "Brukt opp"
 
@@ -334,7 +335,7 @@ How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the målti
 
 ### `LagervarerTests.cs`
 
-The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, and merging butikkvarer moves its lagervarer.
+The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, merging butikkvarer moves its lagervarer, and adding several from the handleliste skips butikkvarer that no longer exist.
 
 ---
 
@@ -634,6 +635,7 @@ The handleliste.
 - **`LeggTilVare`** under the header.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
+- **"Fjern handlede"** first notes what was bought (`kjøptSomMengde`, and `foreslåOppbevaringFor` for where), removes it, then opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`) if anything was bought.
 - **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet" (ikke funnet varer do, as done); "Fjern handlede" also shows when there are some, and removes them.
 
 Also loads the matlager once and hands each `VareRad` the lagervarer of its butikkvare. Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
@@ -677,6 +679,10 @@ What the household has at home: search (once there's anything), `LeggInnLagervar
 ### `components/matlager/LeggInnLagervare.tsx`
 
 One line like on the handleliste ("2 pakker kjøttdeig", "ris") with `VarelinjeTolkning`, then — once something is typed — the oppbevaring as chips and an optional best før date. The oppbevaring is suggested from the butikkvare's avdeling (`foreslåOppbevaring`: frys → fryser, meieri and kjøtt og fisk → kjøleskap, else kjøkkenskap) until you pick one.
+
+### `components/matlager/LeggIMatlageret.tsx`
+
+"Legg i matlageret?" after "Fjern handlede": the bought varer (not ikke funnet, not har hjemme), all ticked, each with its amount and a suggested oppbevaring in a dropdown. Untick what isn't kept; "Legg inn (n)" or "Hopp over". The list was noted just before the varer were removed, so closing it changes nothing.
 
 ### `components/matlager/LagervareRad.tsx`
 
@@ -766,13 +772,13 @@ Vitest tests for the parser — every format above, plus "formatting then parsin
 
 ### `packages/schemas/src/handleliste.ts`
 
-Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). **The matlager on the list:** `matlagerHint` ("fryser (2), kjøleskap") and `matlagerForslag` — "alt" when the matlager has at least the need of every kind of enhet, "noe" with its amount when there's less of a one-kind need, nothing when amounts are unknown or can't be compared. Tested in `handleliste.test.ts`.
+Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). `kjøptSomMengde` is what was bought of an avkrysset vare as one amount for the matlager (none for several kinds of enhet, or if the need changed after buying). **The matlager on the list:** `matlagerHint` ("fryser (2), kjøleskap") and `matlagerForslag` — "alt" when the matlager has at least the need of every kind of enhet, "noe" with its amount when there's less of a one-kind need, nothing when amounts are unknown or can't be compared. Tested in `handleliste.test.ts`.
 
 ---
 
 ### `packages/schemas/src/lagervare.ts`
 
-Zod schemas for the matlager (`Lagervare`, `Oppbevaring`, the requests), `OPPBEVARINGER` in the order the matlager shows them, and `foreslåOppbevaring(avdeling)`. Tested in `lagervare.test.ts`.
+Zod schemas for the matlager (`Lagervare`, `Oppbevaring`, the requests), `OPPBEVARINGER` in the order the matlager shows them, `foreslåOppbevaring(avdeling)`, and `foreslåOppbevaringFor` — where the newest lagervare of the butikkvare is, else from the avdeling. Tested in `lagervare.test.ts`.
 
 ---
 

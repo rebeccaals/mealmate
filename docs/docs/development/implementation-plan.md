@@ -506,7 +506,14 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - New state on a vare, set and cleared from the vare's details; its own mark; counted as done in the progress bar
 - "Fjern handlede" keeps ikke funnet varer and resets them to ordinary varer
 
-### 14e — "Legg i matlageret?" after "Fjern handlede"
+### 14e — "Legg i matlageret?" after "Fjern handlede" ✅ Done
+
+**Decisions made:**
+- "Fjern handlede" works as before, and *then* offers the sheet: the bought varer are noted just before they're removed, so closing the sheet or "Hopp over" changes nothing
+- The suggested oppbevaring is where the newest lagervare of that butikkvare is now; the matlager keeps no history, so something used up is suggested from its avdeling again
+- The amount is what was left to buy when it was one kind of enhet; for several kinds ("250 g + 2 ss"), or if the need changed after it was bought, it goes in without an amount
+- A separate endpoint takes several lagervarer by butikkvare id, since they're already known
+
 - Sheet with the bought varer (not ikke funnet, not har hjemme), ticked, each with a suggested oppbevaring and the bought amount; "Legg inn" and "Hopp over"
 
 ### 14f — "Vi har laget dette"

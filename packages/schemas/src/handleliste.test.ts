@@ -5,6 +5,7 @@ import {
   harAltHjemme,
   harAvvik,
   harNoeSkala,
+  kjøptSomMengde,
   matlagerForslag,
   matlagerHint,
   summerMengder,
@@ -144,5 +145,16 @@ describe('matlageret på handlelisten', () => {
   it('starts "har noe" at a given amount', () => {
     expect(harNoeSkala({ kilder: [k(800, 'g')], harHjemme: [] }, 400)?.har).toBe(400)
     expect(harNoeSkala({ kilder: [k(800, 'g')], harHjemme: [] }, 10)?.har).toBe(50)
+  })
+})
+
+describe('kjøptSomMengde', () => {
+  it('is what was left to buy, in base units, when it is one kind of enhet', () => {
+    expect(kjøptSomMengde({ avkrysset: true, kjøptMengde: '300 g', kilder: [k(800, 'g')], harHjemme: [k(500, 'g')] })).toEqual(k(300, 'g'))
+  })
+
+  it('has no amount for several kinds, or when the need changed after buying', () => {
+    expect(kjøptSomMengde({ avkrysset: true, kjøptMengde: '250 g + 2 ss', kilder: [k(250, 'g'), k(2, 'ss')], harHjemme: [] })).toEqual(k(null, null))
+    expect(kjøptSomMengde({ avkrysset: true, kjøptMengde: '500 g', kilder: [k(700, 'g')], harHjemme: [] })).toEqual(k(null, null))
   })
 })

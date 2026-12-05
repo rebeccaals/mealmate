@@ -37,10 +37,34 @@ export const EndreLagervareRequestSchema = z.object({
   bestFør: z.string().nullable(),
 })
 
+/** "Legg i matlageret?" after shopping: several at once, by butikkvare */
+export const LagervareFraHandlelistenSchema = z.object({
+  butikkvareId: z.string().uuid(),
+  oppbevaring: OppbevaringSchema,
+  mengde: z.number().positive().nullable(),
+  enhet: EnhetSchema.nullable(),
+})
+
 export type Oppbevaring = z.infer<typeof OppbevaringSchema>
+export type LagervareFraHandlelisten = z.infer<typeof LagervareFraHandlelistenSchema>
 export type Lagervare = z.infer<typeof LagervareSchema>
 export type LeggInnLagervareRequest = z.infer<typeof LeggInnLagervareRequestSchema>
 export type EndreLagervareRequest = z.infer<typeof EndreLagervareRequestSchema>
+
+/**
+ * Where to put a bought butikkvare: where the newest lagervare of it is now, otherwise the
+ * suggestion from its avdeling.
+ */
+export function foreslåOppbevaringFor(
+  butikkvareId: string,
+  avdeling: Avdeling,
+  lagervarer: { butikkvareId: string; oppbevaring: Oppbevaring; lagtInn: string }[],
+): Oppbevaring {
+  const nyeste = lagervarer
+    .filter((l) => l.butikkvareId === butikkvareId)
+    .sort((a, b) => b.lagtInn.localeCompare(a.lagtInn))[0]
+  return nyeste?.oppbevaring ?? foreslåOppbevaring(avdeling)
+}
 
 /**
  * Where a butikkvare from this avdeling is usually kept, as a starting suggestion: frys → fryser,

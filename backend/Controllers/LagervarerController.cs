@@ -41,6 +41,27 @@ public class LagervarerController(AppDbContext db) : ControllerBase
         return Ok(await HentAsync());
     }
 
+    // "Legg i matlageret?" after "Fjern handlede": one new lagervare each. Butikkvarer that no longer
+    // exist (deleted meanwhile) are skipped.
+    [HttpPost("fra-handlelisten")]
+    public async Task<IActionResult> LeggInnFraHandlelisten([FromBody] LeggInnFraHandlelistenRequest request)
+    {
+        var ider = request.Lagervarer.Select(l => l.ButikkvareId).ToList();
+        var finnes = await db.Butikkvarer.Where(b => ider.Contains(b.Id)).Select(b => b.Id).ToListAsync();
+
+        db.Lagervarer.AddRange(request.Lagervarer
+            .Where(l => finnes.Contains(l.ButikkvareId))
+            .Select(l => new Lagervare
+            {
+                ButikkvareId = l.ButikkvareId,
+                Oppbevaring = l.Oppbevaring,
+                Mengde = l.Mengde,
+                Enhet = l.Enhet,
+            }));
+        await db.SaveChangesAsync();
+        return Ok(await HentAsync());
+    }
+
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Endre(Guid id, [FromBody] EndreLagervareRequest request)
     {

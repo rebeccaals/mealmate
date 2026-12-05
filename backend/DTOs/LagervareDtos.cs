@@ -22,5 +22,10 @@ public record LeggInnLagervareRequest(
     Enhet? Enhet,
     DateOnly? BestFør);
 
+// "Legg i matlageret?" after shopping: several at once, by butikkvare (they're already known)
+public record LeggInnFraHandlelistenRequest(List<LagervareFraHandlelisten> Lagervarer);
+
+public record LagervareFraHandlelisten(Guid ButikkvareId, Oppbevaring Oppbevaring, decimal? Mengde, Enhet? Enhet);
+
 // The butikkvare can't be changed (delete it and put in another); moving keeps LagtInn
 public record EndreLagervareRequest(Oppbevaring Oppbevaring, decimal? Mengde, Enhet? Enhet, DateOnly? BestFør);

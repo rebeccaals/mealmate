@@ -94,6 +94,22 @@ public class LagervarerTests(PostgresFixture pg) : IAsyncLifetime
         Assert.All(liste, l => Assert.Equal("Smør", l.Navn));
     }
 
+    [Fact]
+    public async Task Legger_inn_flere_fra_handlelisten_og_hopper_over_ukjente()
+    {
+        var ris = Assert.Single(await LeggInn("Ris", Oppbevaring.Kjøkkenskap));
+        await Resultat(c => c.Fjern(ris.Id)); // the butikkvare stays, the matlager is empty again
+
+        var liste = await Resultat(c => c.LeggInnFraHandlelisten(new LeggInnFraHandlelistenRequest([
+            new LagervareFraHandlelisten(ris.ButikkvareId, Oppbevaring.Bod, 1000, Enhet.G),
+            new LagervareFraHandlelisten(Guid.NewGuid(), Oppbevaring.Fryser, null, null),
+        ])));
+
+        var lagt = Assert.Single(liste);
+        Assert.Equal(Oppbevaring.Bod, lagt.Oppbevaring);
+        Assert.Equal(1000m, lagt.Mengde);
+    }
+
     // ---------- Helpers ----------
 
     private Task<List<LagervareDto>> LeggInn(string navn, Oppbevaring oppbevaring, decimal? mengde = null, Enhet? enhet = null, Avdeling? avdeling = null) =>
