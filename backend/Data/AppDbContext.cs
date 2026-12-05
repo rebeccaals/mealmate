@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Vare> Varer => Set<Vare>();
     public DbSet<Kilde> Kilder => Set<Kilde>();
     public DbSet<HjemmeMengde> HjemmeMengder => Set<HjemmeMengde>();
+    public DbSet<Lagervare> Lagervarer => Set<Lagervare>();
     public DbSet<AvdelingPosisjon> AvdelingPosisjoner => Set<AvdelingPosisjon>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -68,6 +69,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             h.Property(x => x.Enhet).HasConversion<string>().HasMaxLength(10);
             h.HasOne(x => x.Vare).WithMany(v => v.HarHjemme).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // ── Matlager ──
+        builder.Entity<Lagervare>(l =>
+        {
+            l.Property(x => x.Oppbevaring).HasConversion<string>().HasMaxLength(20);
+            l.Property(x => x.Enhet).HasConversion<string>().HasMaxLength(10);
+            // A butikkvare that's in the matlager can't be deleted (merge it instead), so nothing at home disappears silently
+            l.HasOne(x => x.Butikkvare).WithMany().OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<AvdelingPosisjon>(a =>

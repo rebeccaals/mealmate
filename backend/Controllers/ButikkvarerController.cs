@@ -84,6 +84,8 @@ public class ButikkvarerController(AppDbContext db) : ControllerBase
 
         if (await db.Ingredienser.AnyAsync(i => i.ButikkvareId == id))
             return Conflict("Butikkvaren brukes i en oppskrift. Slå den sammen med en annen i stedet.");
+        if (await db.Lagervarer.AnyAsync(l => l.ButikkvareId == id))
+            return Conflict("Butikkvaren finnes i matlageret. Fjern den derfra, eller slå den sammen med en annen i stedet.");
 
         db.Butikkvarer.Remove(butikkvare);
         await db.SaveChangesAsync();
@@ -91,8 +93,8 @@ public class ButikkvarerController(AppDbContext db) : ControllerBase
         return NoContent();
     }
 
-    // Merges a duplicate into another butikkvare: every ingrediens pointing at {id} is moved to
-    // MålId, then {id} is deleted. E.g. "Meierismør" → "Smør".
+    // Merges a duplicate into another butikkvare: every ingrediens and lagervare pointing at {id} is
+    // moved to MålId, then {id} is deleted. E.g. "Meierismør" → "Smør".
     [HttpPost("{id:guid}/sla-sammen")]
     public async Task<IActionResult> SlåSammen(Guid id, [FromBody] SlåSammenRequest request)
     {
@@ -107,6 +109,10 @@ public class ButikkvarerController(AppDbContext db) : ControllerBase
         await db.Ingredienser
             .Where(i => i.ButikkvareId == id)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.ButikkvareId, mål.Id));
+
+        await db.Lagervarer
+            .Where(l => l.ButikkvareId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(l => l.ButikkvareId, mål.Id));
 
         // On the handleliste: move the duplicate's kilder onto the target's vare (or just repoint the
         // vare if the target isn't on the list), so nothing that was needed disappears

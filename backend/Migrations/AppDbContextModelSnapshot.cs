@@ -265,6 +265,40 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("Kilder");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.Lagervare", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("BestFør")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ButikkvareId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Enhet")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("LagtInn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("Mengde")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Oppbevaring")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ButikkvareId");
+
+                    b.ToTable("Lagervarer");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Måltid", b =>
                 {
                     b.Property<Guid>("Id")
@@ -609,6 +643,17 @@ namespace Mealmate.Api.Migrations
                     b.Navigation("Oppskrift");
 
                     b.Navigation("Vare");
+                });
+
+            modelBuilder.Entity("Mealmate.Api.Models.Lagervare", b =>
+                {
+                    b.HasOne("Mealmate.Api.Models.Butikkvare", "Butikkvare")
+                        .WithMany()
+                        .HasForeignKey("ButikkvareId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Butikkvare");
                 });
 
             modelBuilder.Entity("Mealmate.Api.Models.Måltid", b =>

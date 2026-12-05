@@ -7,6 +7,7 @@ import OppskriftDetailPage from '@/pages/OppskriftDetailPage'
 import OppskriftForm from '@/components/oppskrifter/OppskriftForm'
 import UkesmenyPage from '@/pages/UkesmenyPage'
 import HandlelistePage from '@/pages/HandlelistePage'
+import MatlagerPage from '@/pages/MatlagerPage'
 import ButikkvarerPage from '@/pages/ButikkvarerPage'
 import KategorierPage from '@/pages/KategorierPage'
 import KontoPage from '@/pages/KontoPage'
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="oppskrifter/:id/rediger" element={<OppskriftForm />} />
         <Route path="ukesmeny" element={<UkesmenyPage />} />
         <Route path="handleliste" element={<HandlelistePage />} />
+        <Route path="matlager" element={<MatlagerPage />} />
         <Route path="butikkvarer" element={<ButikkvarerPage />} />
         <Route path="kategorier" element={<KategorierPage />} />
         <Route path="konto" element={<KontoPage />} />

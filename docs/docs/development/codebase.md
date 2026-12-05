@@ -129,8 +129,8 @@ The butikkvare register:
 - `GET /api/butikkvarer` — all butikkvarer, alphabetically, with how many oppskrifter use each
 - `POST /api/butikkvarer` — bulk create from a list of names; names that already exist (ignoring case) are skipped
 - `PUT /api/butikkvarer/{id}` — rename and/or change avdeling; 409 if another butikkvare already has the name
-- `DELETE /api/butikkvarer/{id}` — 409 if any oppskrift uses it
-- `POST /api/butikkvarer/{id}/sla-sammen` — merge a duplicate into another: moves every ingrediens over, then deletes the duplicate
+- `DELETE /api/butikkvarer/{id}` — 409 if any oppskrift uses it, or it's in the matlager
+- `POST /api/butikkvarer/{id}/sla-sammen` — merge a duplicate into another: moves every ingrediens and lagervare over, then deletes the duplicate
 
 ---
 
@@ -149,6 +149,20 @@ The one shared handleliste (ADR-006). Every endpoint returns the **whole list**,
 - `PUT /api/handleliste/avdelingsrekkefolge` — the order of avdelinger (set by dragging on the Butikkvarer page or with the arrows on the handleliste)
 
 A måltid kilde is summed over the whole måltid, so it has no oppskrift of its own. `OppskrifterIMåltidet` fills in the oppskrift tittel anyway: the oppskrift(er) in that måltid that use the vare's butikkvare, e.g. "Kyllinggryte" or "Kyllinggryte, Ris".
+
+---
+
+### `Controllers/LagervarerController.cs`
+
+The household's one shared matlager. Like the handleliste, every endpoint returns the **whole list** (sorted by name, the same butikkvare's lagervarer oldest first):
+- `GET /api/lagervarer`
+- `POST /api/lagervarer` `{ butikkvareNavn, avdeling, oppbevaring, mengde, enhet, bestFør }` — put something in. The butikkvare is found by name or created in `avdeling`, like on the handleliste. Always a new lagervare, even if the same butikkvare is already in the same oppbevaring
+- `PUT /api/lagervarer/{id}` `{ oppbevaring, mengde, enhet, bestFør }` — move it or change amount/best før; `LagtInn` is kept
+- `DELETE /api/lagervarer/{id}` — "Brukt opp"
+
+### `DTOs/LagervareDtos.cs` and `Validators/LagervareRequestValidators.cs`
+
+`LagervareDto` (with the butikkvare's name and avdeling), `LeggInnLagervareRequest` and `EndreLagervareRequest`. The validators check the name, a valid oppbevaring, and that mengde and enhet are either both set or both missing.
 
 ---
 
@@ -225,6 +239,13 @@ There's no `Handleliste` table — there's only one list, so it *is* all the `Va
 
 ---
 
+### `Models/Lagervare.cs`
+
+- **`Lagervare`** — one butikkvare put in one oppbevaring at one time: `Oppbevaring`, optional `Mengde`/`Enhet` (only shown, never calculated with), `LagtInn` (set when it's put in, kept when it's moved) and optional `BestFør` (`DateOnly`). A butikkvare in the matlager can't be deleted (`Restrict`), so nothing at home disappears silently.
+- **`Oppbevaring`** — the four fixed places: Kjøleskap, Fryser, Kjøkkenskap, Bod. Stored as text.
+
+---
+
 ### `Models/Kategori.cs`
 
 A label that can be applied to oppskrifter (e.g. "Vegetar", "Rask", "Pasta"). Has a `Navn` and a `Farge`. Oppskrifter and kategorier have a many-to-many relationship — one oppskrift can have many kategorier, and one kategori can belong to many oppskrifter.
@@ -292,7 +313,7 @@ Builds the backend in two stages: the .NET SDK image compiles and publishes the 
 
 Auto-generated files created by the `dotnet ef migrations add` command. You never edit these by hand. Each migration file describes exactly what SQL to run to update the database schema.
 
-Usually you never edit these by hand — but a generated migration can lose data when it restructures tables. `MaltidMedFlereOppskrifter` was edited on purpose: it copies each måltid's old single `OppskriftId` into the new `MåltidOppskrift` table *before* dropping the column, and gives existing måltider 2 porsjoner instead of 0. `Butikkvarer` was edited the same way: it creates one butikkvare per distinct ingredient name, links every ingrediens to it, translates free-text units ("gram", "båter") to the fixed enheter (unknown ones become stk with the original text as merknad), and adds a case-insensitive unique index with raw SQL. `KategoriFarge` adds the `Farge` column and gives existing kategorier a colour with SQL: Hverdagsmiddag, Vegetar, Rask, Helg and Frokost get the colours chosen in the redesign, others get the remaining colours alphabetically (and Grønnteal once all eight are used). `HarHjemme` only adds the `HjemmeMengder` table. Always read the generated migration when EF warns "may result in the loss of data".
+Usually you never edit these by hand — but a generated migration can lose data when it restructures tables. `MaltidMedFlereOppskrifter` was edited on purpose: it copies each måltid's old single `OppskriftId` into the new `MåltidOppskrift` table *before* dropping the column, and gives existing måltider 2 porsjoner instead of 0. `Butikkvarer` was edited the same way: it creates one butikkvare per distinct ingredient name, links every ingrediens to it, translates free-text units ("gram", "båter") to the fixed enheter (unknown ones become stk with the original text as merknad), and adds a case-insensitive unique index with raw SQL. `KategoriFarge` adds the `Farge` column and gives existing kategorier a colour with SQL: Hverdagsmiddag, Vegetar, Rask, Helg and Frokost get the colours chosen in the redesign, others get the remaining colours alphabetically (and Grønnteal once all eight are used). `HarHjemme` only adds the `HjemmeMengder` table, and `Matlager` the `Lagervarer` table. Always read the generated migration when EF warns "may result in the loss of data".
 
 `AppDbContextModelSnapshot.cs` is a snapshot of the current schema — EF Core uses it to figure out what's changed since the last migration.
 
@@ -309,6 +330,10 @@ Starts one real Postgres 17 in Docker with [Testcontainers](https://dotnet.testc
 ### `HandlelisteServiceTests.cs`
 
 How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the måltid's porsjoner, the same vare + enhet summed into one kilde, different enheter kept apart, adding a måltid twice doesn't double, changed porsjoner update the amount, avkryssede varer keep their state and `KjøptMengde`, removing a måltid keeps avkryssede and manual ones, the week isn't added again after "Fjern handlede", "Legg til på nytt" brings deleted varer back without doubling the rest, har hjemme is replaced on a new marking and survives a måltid changing, and "Fjern handlede" removes avkryssede and har hjemme varer and clears har hjemme on the rest. "Kryss av" and "Fjern handlede" are done straight on the database, the way the controller does them.
+
+### `LagervarerTests.cs`
+
+The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, and merging butikkvarer moves its lagervarer.
 
 ---
 
@@ -408,13 +433,13 @@ The app shell that wraps all authenticated pages. It looks different on a phone 
 **Phone**
 - A navy **top bar** with the "mealmate" wordmark and a **"⋯" button**. The button opens a menu (a `Sheet`) with Kategorier, Butikkvarer, Konto and Logg ut — the things you rarely need (listed once in `INNSTILLINGER`).
 - A **`<main>`** area where the current page renders (via `<Outlet />`). It has extra padding at the bottom so nothing hides behind the bottom nav.
-- A **bottom nav** fixed to the bottom of the screen with Oppskrifter, Ukesmeny and Handleliste. The active page gets a light blue pill behind its icon. `safe-area-bottom` keeps it above the iPhone home indicator.
+- A **bottom nav** fixed to the bottom of the screen with Oppskrifter, Ukesmeny, Handleliste and Matlager. The active page gets a light blue pill behind its icon. `safe-area-bottom` keeps it above the iPhone home indicator.
 
 **Wider screens**
-- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the three main pages, and Kategorier, Butikkvarer, Konto + Logg ut at the bottom. It stays put while the page scrolls.
+- A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the four main pages, and Kategorier, Butikkvarer, Konto + Logg ut at the bottom. It stays put while the page scrolls.
 - The page content is centred with a maximum width so lines don't get too long on a big screen.
 
-The three main pages are listed once in `HOVEDSIDER` and used by both navs, so adding a page is a one-line change.
+The four main pages are listed once in `HOVEDSIDER` and used by both navs, so adding a page is a one-line change.
 
 ---
 
@@ -626,7 +651,41 @@ One vare as a row: a square `Checkbox`, the name, and the amount on the right in
 
 ### `components/handleliste/LeggTilVare.tsx`
 
-The input at the top of the handleliste, with a light blue + button. Same one-line format as ingredienser ("melk", "2 l melk"). Under it, small tags show how the line was read: the amount, a known vare with ✓, or "Ny vare: «…»" with an avdeling dropdown and suggestions of existing varer that start the same way — the same logic as `IngrediensLinje`.
+The input at the top of the handleliste, with a light blue + button. Same one-line format as ingredienser ("melk", "2 l melk"). Under it, small tags show how the line was read: the amount, a known vare with ✓, or "Ny vare: «…»" with an avdeling dropdown and suggestions of existing varer that start the same way — `VarelinjeTolkning`, shared with the matlager.
+
+---
+
+### `features/butikkvarer/useVarelinje.ts` and `components/butikkvarer/Varelinje.tsx`
+
+One line in the ingrediens format, shared by the handleliste and the matlager so they read lines the same way. `useVarelinje(tekst)` gives the parsed line, the butikkvare it matches (`treff`) and up to four suggestions for a new one. `VarelinjeTolkning` shows that under the field: the amount, the known butikkvare ✓, or "Ny vare" with an avdeling picker and the suggestions to tap. (The hook is in its own file because a component file may only export components, for hot reload.)
+
+---
+
+### `features/matlager/matlagerApi.ts`
+
+RTK Query endpoints for the matlager: `useGetLagervarerQuery`, `useLeggInnLagervareMutation`, `useEndreLagervareMutation`, `useFjernLagervareMutation`. Like the handleliste, every change writes the returned list straight into the cache. Putting something in invalidates `Butikkvare` (it may have created one); butikkvare renames, merges and deletes invalidate `Lagervare`.
+
+---
+
+### `pages/MatlagerPage.tsx`
+
+What the household has at home: search (once there's anything), `LeggInnLagervare` in a card, then one card per oppbevaring (Kjøleskap, Fryser, Kjøkkenskap, Bod — only those with something in them) in the same newspaper columns as the handleliste. Tapping a lagervare opens `EndreLagervare` in a `Sheet`.
+
+### `components/matlager/LeggInnLagervare.tsx`
+
+One line like on the handleliste ("2 pakker kjøttdeig", "ris") with `VarelinjeTolkning`, then — once something is typed — the oppbevaring as chips and an optional best før date. The oppbevaring is suggested from the butikkvare's avdeling (`foreslåOppbevaring`: frys → fryser, meieri and kjøtt og fisk → kjøleskap, else kjøkkenskap) until you pick one.
+
+### `components/matlager/LagervareRad.tsx`
+
+One lagervare: name, amount on the right, and under the name how long it's been there ("lagt inn i dag", "siden 3. okt.") and best før — in amber once it has passed.
+
+### `components/matlager/EndreLagervare.tsx`
+
+In the Sheet: move it (oppbevaring chips), amount + enhet, best før, "Lagre" and "Brukt opp" (deletes it). The butikkvare itself can't be changed.
+
+### `lib/matlager.ts`
+
+Date texts for the matlager: `lagtInnTekst`, `formatBestFør` (a "2026-12-10" date read as local time, not UTC midnight) and `erUtløpt`.
 
 ---
 
@@ -705,6 +764,12 @@ Vitest tests for the parser — every format above, plus "formatting then parsin
 ### `packages/schemas/src/handleliste.ts`
 
 Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). Tested in `handleliste.test.ts`.
+
+---
+
+### `packages/schemas/src/lagervare.ts`
+
+Zod schemas for the matlager (`Lagervare`, `Oppbevaring`, the requests), `OPPBEVARINGER` in the order the matlager shows them, and `foreslåOppbevaring(avdeling)`. Tested in `lagervare.test.ts`.
 
 ---
 

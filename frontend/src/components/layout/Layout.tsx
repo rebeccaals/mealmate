@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, NavLink, Link } from 'react-router-dom'
-import { BookOpen, CalendarDays, ShoppingCart, LogOut, Store, Tags, UserRound, MoreHorizontal, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, Refrigerator, ShoppingCart, LogOut, Store, Tags, UserRound, MoreHorizontal, type LucideIcon } from 'lucide-react'
 import { useAppDispatch } from '@/app/hooks'
 import { logout } from '@/features/auth/authSlice'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,7 @@ const HOVEDSIDER: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/oppskrifter', label: 'Oppskrifter', icon: BookOpen },
   { to: '/ukesmeny', label: 'Ukesmeny', icon: CalendarDays },
   { to: '/handleliste', label: 'Handleliste', icon: ShoppingCart },
+  { to: '/matlager', label: 'Matlager', icon: Refrigerator },
 ]
 
 // Pages you rarely need: in the "⋯" menu on a phone, at the bottom of the sidebar on wider screens
@@ -27,7 +28,7 @@ function Wordmark({ className }: { className?: string }) {
 
 /**
  * The app shell around every page after login.
- * Phone: navy top bar with a "⋯" menu, and a bottom nav for the three main pages.
+ * Phone: navy top bar with a "⋯" menu, and a bottom nav for the four main pages.
  * Wider screens (md and up): a sidebar on the left instead of both.
  */
 export default function Layout() {
@@ -114,7 +115,7 @@ export default function Layout() {
                 to={to}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-w-24 flex-col items-center gap-1 py-1 text-xs transition-colors',
+                    'flex min-w-20 flex-col items-center gap-1 py-1 text-xs transition-colors',
                     isActive ? 'font-bold text-primary' : 'font-medium text-muted-foreground',
                   )
                 }

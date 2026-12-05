@@ -14,15 +14,15 @@ export const butikkvarerApi = baseApi.injectEndpoints({
     updateButikkvare: builder.mutation<Butikkvare, { id: string; body: UpdateButikkvareRequest }>({
       query: ({ id, body }) => ({ url: `butikkvarer/${id}`, method: 'PUT', body }),
       // Names and avdelinger show up inside oppskrifter and on the handleliste too
-      invalidatesTags: ['Butikkvare', 'Oppskrift', 'Handleliste'],
+      invalidatesTags: ['Butikkvare', 'Oppskrift', 'Handleliste', 'Lagervare'],
     }),
     deleteButikkvare: builder.mutation<void, string>({
       query: (id) => ({ url: `butikkvarer/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Butikkvare', 'Handleliste'],
+      invalidatesTags: ['Butikkvare', 'Handleliste', 'Lagervare'],
     }),
     slåSammenButikkvarer: builder.mutation<void, { id: string; målId: string }>({
       query: ({ id, målId }) => ({ url: `butikkvarer/${id}/sla-sammen`, method: 'POST', body: { målId } }),
-      invalidatesTags: ['Butikkvare', 'Oppskrift', 'Handleliste'],
+      invalidatesTags: ['Butikkvare', 'Oppskrift', 'Handleliste', 'Lagervare'],
     }),
   }),
 })

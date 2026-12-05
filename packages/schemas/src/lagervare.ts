@@ -1,0 +1,59 @@
+import { z } from 'zod'
+import { AvdelingSchema, EnhetSchema, type Avdeling } from './ingrediens'
+
+// ── Matlager ─────────────────────────────────────────────────────────────────
+
+/** Where something is kept at home. Fixed, in the order the matlager shows them */
+export const OPPBEVARINGER = ['Kjøleskap', 'Fryser', 'Kjøkkenskap', 'Bod'] as const
+export const OppbevaringSchema = z.enum(OPPBEVARINGER)
+
+export const LagervareSchema = z.object({
+  id: z.string().uuid(),
+  butikkvareId: z.string().uuid(),
+  navn: z.string(),
+  avdeling: AvdelingSchema,
+  oppbevaring: OppbevaringSchema,
+  mengde: z.number().nullable(),
+  enhet: EnhetSchema.nullable(),
+  /** When it was put in (ISO time); kept when it's moved */
+  lagtInn: z.string(),
+  /** "2026-12-10", optional */
+  bestFør: z.string().nullable(),
+})
+
+export const LeggInnLagervareRequestSchema = z.object({
+  butikkvareNavn: z.string().min(1).max(100),
+  avdeling: AvdelingSchema.nullable(),
+  oppbevaring: OppbevaringSchema,
+  mengde: z.number().positive().nullable(),
+  enhet: EnhetSchema.nullable(),
+  bestFør: z.string().nullable(),
+})
+
+export const EndreLagervareRequestSchema = z.object({
+  oppbevaring: OppbevaringSchema,
+  mengde: z.number().positive().nullable(),
+  enhet: EnhetSchema.nullable(),
+  bestFør: z.string().nullable(),
+})
+
+export type Oppbevaring = z.infer<typeof OppbevaringSchema>
+export type Lagervare = z.infer<typeof LagervareSchema>
+export type LeggInnLagervareRequest = z.infer<typeof LeggInnLagervareRequestSchema>
+export type EndreLagervareRequest = z.infer<typeof EndreLagervareRequestSchema>
+
+/**
+ * Where a butikkvare from this avdeling is usually kept, as a starting suggestion: frys → fryser,
+ * meieri and kjøtt og fisk → kjøleskap, everything else → kjøkkenskap.
+ */
+export function foreslåOppbevaring(avdeling: Avdeling | null | undefined): Oppbevaring {
+  switch (avdeling) {
+    case 'Frys':
+      return 'Fryser'
+    case 'Meieri':
+    case 'KjøttOgFisk':
+      return 'Kjøleskap'
+    default:
+      return 'Kjøkkenskap'
+  }
+}

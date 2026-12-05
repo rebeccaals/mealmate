@@ -470,7 +470,16 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - "Har hjemme (n)" card at the bottom with "Trenger likevel"; not counted in "3 av 17 varer handlet"
 - "Fjern handlede" removes the har hjemme varer and clears "har noe" on the rest
 
-### 14b — Matlager page
+### 14b — Matlager page ✅ Done
+
+**Decisions made:**
+- Putting something in uses the same one-line format as the handleliste ("2 pakker kjøttdeig"); the parsing and "Ny vare" UI were moved into a shared `VarelinjeTolkning` so the two can't drift apart
+- The oppbevaring is suggested from the butikkvare's avdeling (the same rule 14e will use) until you pick one
+- Best før is shown in amber once it has passed — a small taste of D, since the date is there anyway
+- A butikkvare in the matlager can't be deleted (409), and merging butikkvarer moves the lagervarer, so nothing at home disappears silently
+- Editing happens in a Sheet; the butikkvare itself can't be changed (put in the right one instead). Moving to another oppbevaring keeps "lagt inn"
+- The bottom nav's tabs were narrowed (`min-w-20`) so four fit on a 375 px phone
+
 - `Lagervare` model + migration: butikkvare, oppbevaring, optional mengde + enhet, lagt inn, optional best før
 - API to list, add, edit and delete lagervarer; backend tests
 - Page grouped by oppbevaring, oldest first within a butikkvare; add with butikkvare autocomplete, oppbevaring, mengde and best før; edit and delete

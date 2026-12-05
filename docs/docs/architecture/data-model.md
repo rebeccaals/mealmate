@@ -50,6 +50,7 @@ Vare                               (the handleliste = all Vare rows; there is on
   id, butikkvareId → Butikkvare    unique
   avkrysset, kjøptMengde?, avkryssetAvId? → AppUser, avkryssetTidspunkt?
   kilder[] → Kilde                 amount = sum of kilder, not stored
+  harHjemme[] → HjemmeMengde       subtracted from the amount; cleared by "fjern handlede"
 
 Kilde
   id, vareId → Vare
@@ -57,8 +58,16 @@ Kilde
   måltidId? → Måltid (cascade), oppskriftId? → Oppskrift (set null)
   mengde?, enhet?, lagtTilAvId? → AppUser
 
+HjemmeMengde                       (har hjemme on a vare)
+  id, vareId → Vare (cascade), mengde?, enhet?
+
 AvdelingPosisjon
   avdeling (PK), posisjon
+
+Lagervare                          (the matlager = all Lagervare rows; one per time something is put in)
+  id, butikkvareId → Butikkvare (restrict)
+  oppbevaring (Kjøleskap|Fryser|Kjøkkenskap|Bod)
+  mengde?, enhet?, lagtInn, bestFør? (date)
 ```
 
 See [ADR-006](../decisions/adr-006-one-shared-handleliste.md) for why the handleliste works this way.
