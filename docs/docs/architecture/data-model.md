@@ -37,9 +37,8 @@ Butikkvare
 
 Kategori
   id, navn
-  måltider[] ↔ Måltid
   farge (enum KategoriFarge: Grønnteal | Blåteal | Rosa | Blå | Smørgul | Lilla | Sjøglass | Lavendel — each used by at most one kategori)
-  oppskrifter[] ↔ Oppskrift
+  måltider[] ↔ Måltid
 
 Ukesmeny
   id, ukestart (Monday's date)
