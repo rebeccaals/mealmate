@@ -464,7 +464,8 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - The backend only stores the amounts; what's left to buy, "all at home" and the − / + range are worked out in `@mealmate/schemas` (where the unit conversion already lives, tested with Vitest). So "Fjern handlede" gets the ids of the "Har hjemme" varer from the app instead of the backend converting units too
 - "Har noe" is only offered when the need is one kind of enhet with room for a step below it (steps 50 g/ml, 100 from 1 kg/l, 1 otherwise); "Har alt hjemme" always works
 - The "Har hjemme" card is open by default and can be folded; it doesn't count towards "3 av 17 varer handlet"
-- Later changed: marking "Har alt hjemme" leaves the vare where it is, crossed out with a "Har hjemme" mark, and "Flytt det dere har hjemme nederst (n)" moves them to the card. Rebecca found the jump confusing while going through the list. Which ones are moved is page state, so on reload all har hjemme varer start in the card
+- Later changed: marking "Har alt hjemme" leaves the vare where it is, crossed out with a "Har hjemme" mark, and "Flytt det dere har hjemme nederst (n)" moves them to the card. Rebecca found the jump confusing while going through the list. Which ones are moved is page state, so on reload all har hjemme varer start in the card. The button sits next to the field (no icon — an arrow down read as "download")
+- Also later: the kilde line ("Kyllinggryte (man)") was taken off the row and is only in the details, since the row had too much in too little room
 
 - Har hjemme stored on the vare ("alt" as the amount needed at the time, or an amount) and subtracted when the need is recalculated; backend tests for growing need, måltid changes and "Fjern handlede"
 - In the vare's details: "Har alt hjemme" / "Har noe" with − / +; the row shows what's left to buy and "har … hjemme"

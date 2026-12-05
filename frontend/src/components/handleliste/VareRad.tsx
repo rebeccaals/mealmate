@@ -27,22 +27,7 @@ import { Button } from '@/components/ui/Button'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Chip } from '@/components/ui/Chip'
 
-// Short form under the vare, always "Rett (dag)": "Kyllinggryte (man)", or "Middag (tir)"
-// when a måltid kilde has no oppskrift title. Manual ones say who added them.
-function kortKilde(k: Kilde): string {
-  switch (k.type) {
-    case 'Måltid': {
-      const dag = k.dag ? ` (${DAGNAVN[k.dag].slice(0, 3).toLowerCase()})` : ''
-      return `${k.oppskriftTittel ?? k.måltidstype ?? 'Måltid'}${dag}`
-    }
-    case 'Oppskrift':
-      return k.oppskriftTittel ?? 'Slettet oppskrift'
-    case 'Manuell':
-      return k.lagtTilAv ? `Lagt til av ${k.lagtTilAv}` : 'Lagt til for hånd'
-  }
-}
-
-// Long form in the expanded details: "Tirsdag middag (uke 48)", "Kyllinggryte · lagt til av Rebecca"
+// Each kilde in the expanded details (not on the row itself, to keep it tidy): "Tirsdag middag (uke 48)", "Kyllinggryte · lagt til av Rebecca"
 function beskrivKilde(k: Kilde): string {
   switch (k.type) {
     case 'Måltid':
@@ -147,7 +132,6 @@ export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagerva
   const avvik = harAvvik(vare)
   // Avkryssede varer show what was bought, har hjemme ones what was needed, the rest what's left to buy
   const visMengde = vare.avkrysset ? vare.kjøptMengde : hjemme ? behovMengde(vare) : mengde
-  const kilder = [...new Set(vare.kilder.map(kortKilde))].join(', ')
   // Some of it is at home: shown under the name, the amount on the right is what's left to buy
   const harNoeHjemme = vare.harHjemme.length > 0 && !erHeltHjemme(vare) ? summerMengder(vare.harHjemme) : ''
   // Where the matlager has it, until it's bought or marked: "Har i fryser (2), kjøleskap"
@@ -163,14 +147,13 @@ export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagerva
           role="checkbox"
           aria-checked={vare.avkrysset}
           onClick={() => kryssAv({ id: vare.id, avkrysset: !vare.avkrysset, kjøptMengde: vare.avkrysset ? null : mengde })}
-          // min-w-0 lets the row shrink, so a long kilde line is cut off with "…" instead of
+          // min-w-0 lets the row shrink, so a long 🏠 line is cut off with "…" instead of
           // pushing the amount out of the card
           className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-left"
         >
           <Checkbox checked={vare.avkrysset} />
           <span className={cn('flex min-w-0 flex-1 flex-col gap-px', ferdig && 'opacity-50')}>
             <span className={cn('font-semibold', ferdig && 'line-through')}>{vare.navn}</span>
-            {kilder && <span className="truncate text-xs text-muted-foreground">{kilder}</span>}
             {harNoeHjemme && <span className="text-xs text-primary">har {harNoeHjemme} hjemme</span>}
             {iMatlageret && (
               <span className="flex items-center gap-1 text-xs text-primary">

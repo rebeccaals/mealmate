@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowDownToLine, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
 import {
   AVDELINGSNAVN,
   behovMengde,
@@ -163,15 +163,17 @@ export default function HandlelistePage() {
         )}
       </PageHeader>
 
-      <div className="mb-5 md:max-w-xl">
-        <LeggTilVare />
+      {/* The move button sits next to the field; on a phone, where there's no room, it wraps under it */}
+      <div className="mb-5 flex flex-wrap items-start gap-2">
+        <div className="min-w-64 flex-1 md:max-w-xl">
+          <LeggTilVare />
+        </div>
+        {venter.length > 0 && (
+          <Button variant="secondary" onClick={flyttNed} className="h-12 shrink-0">
+            Flytt det dere har hjemme nederst ({venter.length})
+          </Button>
+        )}
       </div>
-
-      {venter.length > 0 && (
-        <Button variant="secondary" onClick={flyttNed} className="mb-4">
-          <ArrowDownToLine size={16} aria-hidden /> Flytt det dere har hjemme nederst ({venter.length})
-        </Button>
-      )}
 
       {isLoading && <SkeletonList rows={6} />}
       {tom && (

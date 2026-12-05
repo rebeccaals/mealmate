@@ -636,7 +636,7 @@ It sits outside `Layout` (no menus): a big "mealmate" wordmark centred on the gr
 
 The handleliste.
 - **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, "Fjern handlede" (when something is ticked), and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
-- **`LeggTilVare`** under the header, and under it **"Flytt det dere har hjemme nederst (n)"** while there are varer marked "Har alt hjemme" that are still in their avdeling.
+- **`LeggTilVare`** under the header, and next to it (under it on a phone) **"Flytt det dere har hjemme nederst (n)"** while there are varer marked "Har alt hjemme" that are still in their avdeling.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
 - **"Fjern handlede"**: if anything was bought, it first opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`, amounts from `kjøptSomMengde`, places from `foreslåOppbevaringFor`) — nothing is removed until you choose there, and closing it cancels. With nothing bought (only har hjemme / ikke funnet varer) it removes straight away.
@@ -649,9 +649,9 @@ Also loads the matlager once and hands each `VareRad` the lagervarer of its buti
 ### `components/handleliste/VareRad.tsx`
 
 One vare as a row: a square `Checkbox`, the name, and the amount on the right in muted text. Tap anywhere except the arrow to tick it (the current amount is saved as `kjøptMengde`).
-- Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
+- Where it comes from is **not** on the row, to keep it tidy — it's in the details (the arrow). A long 🏠 line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
 - **Ikke funnet** varer are faded and crossed out too, with a yellow "Ikke funnet" mark where the initial would be; tapping the row ticks it as bought after all.
-- Avkryssede varer are faded and crossed out and show what was bought. The kilde line stays; who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
+- Avkryssede varer are faded and crossed out and show what was bought. Who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
 - **Har alt hjemme** varer that haven't been moved down yet are faded and crossed out too, with a light blue "🏠 Har hjemme" mark and the whole need on the right; the details still offer "Har alt hjemme" so it can be undone.
 - When some of it is at home, "har 500 g hjemme" shows under the name and the amount on the right is what's left to buy.
 - When the matlager has it (and it isn't ticked or marked yet), a 🏠 line says where: "Har i fryser (2), kjøleskap" (`matlagerHint`).
