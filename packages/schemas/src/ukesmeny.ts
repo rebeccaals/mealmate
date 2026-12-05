@@ -25,6 +25,8 @@ export const SaveMåltidRequestSchema = z.object({
   oppskriftIder: z.array(z.string().uuid()),
   /** How the måltid is made; left out keeps the current ones */
   kategoriIder: z.array(z.string().uuid()).optional(),
+  /** Per oppskrift with a stykk: how many the måltid gets ("2 brød"). One left out keeps its antall */
+  antall: z.record(z.string().uuid(), z.number().int().min(1).max(50)).optional(),
 })
 
 // Response types — what the API returns
@@ -39,9 +41,11 @@ export const MåltidResponseSchema = z.object({
   oppskrifter: z.array(z.object({
     id: z.string().uuid(),
     tittel: z.string(),
-    /** What the oppskrift makes; with stykk it's made whole, whatever the måltid's porsjoner */
+    /** What the oppskrift makes: porsjoner, or of its stykk ("1 brød") */
     porsjoner: z.number(),
     stykk: z.string().nullable(),
+    /** How many of its stykk this måltid gets ("2 brød"); null for one in porsjoner, which follows the måltid */
+    antall: z.number().nullable(),
   })),
   /** How it's made ("Mealprep", "Fra fryseren"), sorted by name; the first one colours it */
   kategorier: z.array(KategoriSchema),

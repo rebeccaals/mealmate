@@ -25,11 +25,23 @@ public class Måltid
     public Guid UkesmenyId { get; set; }
     public Ukesmeny Ukesmeny { get; set; } = null!;
 
-    // Many-to-many: all oppskrifter in a måltid are scaled to its Porsjoner
+    // Many-to-many: oppskrifter in porsjoner are scaled to its Porsjoner; one with a Stykk ("brød")
+    // gets its own antall in MåltidOppskrifter instead
     public List<Oppskrift> Oppskrifter { get; set; } = [];
+    // The same links, with the antall on each
+    public List<MåltidOppskrift> MåltidOppskrifter { get; set; } = [];
 
     // How the måltid is made ("Mealprep", "Fra fryseren"); the first one colours it in the ukesmeny
     public List<Kategori> Kategorier { get; set; } = [];
+}
+
+// An oppskrift in a måltid. Antall: how many of the oppskrift's stykk the måltid gets ("2 brød");
+// null = the oppskrift's own number. Only set for oppskrifter with a Stykk: the others follow the måltid's porsjoner
+public class MåltidOppskrift
+{
+    public Guid MåltidId { get; set; }
+    public Guid OppskriftId { get; set; }
+    public int? Antall { get; set; }
 }
 
 public enum Måltidstype

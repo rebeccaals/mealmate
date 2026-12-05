@@ -68,12 +68,12 @@ export function formatUtbytte(antall: number, stykk: string | null | undefined):
 }
 
 /**
- * How much of an oppskrift a måltid gets, in the oppskrift's own unit: the måltid's porsjoner, or the
- * whole oppskrift when it makes something other than porsjoner ("1 brød" is one brød however many eat).
- * Same rule as the backend's HandlelisteService.
+ * How much of an oppskrift a måltid gets, in the oppskrift's own unit: its own antall when it makes
+ * something other than porsjoner ("2 brød"), otherwise the måltid's porsjoner. Same rule as the
+ * backend's HandlelisteService. `oppskrift` is the oppskrift as listed in the måltid.
  */
-export function antallIMåltid(oppskrift: { porsjoner: number; stykk: string | null }, måltidPorsjoner: number): number {
-  return oppskrift.stykk ? oppskrift.porsjoner : måltidPorsjoner
+export function antallIMåltid(oppskrift: { antall: number | null }, måltidPorsjoner: number): number {
+  return oppskrift.antall ?? måltidPorsjoner
 }
 
 export type IngrediensRequest = z.infer<typeof IngrediensRequestSchema>

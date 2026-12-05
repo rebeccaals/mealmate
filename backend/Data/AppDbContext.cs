@@ -111,14 +111,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             .Property(m => m.Notat)
             .HasMaxLength(200);
 
-        // Join table with readable column names: MåltidOppskrift(MåltidId, OppskriftId).
+        // Join table with readable column names: MåltidOppskrift(MåltidId, OppskriftId, Antall).
         // Deleting an oppskrift only removes it from måltider; the måltid itself stays.
         builder.Entity<Måltid>()
             .HasMany(m => m.Oppskrifter)
             .WithMany()
-            .UsingEntity(
-                "MåltidOppskrift",
-                r => r.HasOne(typeof(Oppskrift)).WithMany().HasForeignKey("OppskriftId"),
-                l => l.HasOne(typeof(Måltid)).WithMany().HasForeignKey("MåltidId"));
+            .UsingEntity<MåltidOppskrift>(
+                r => r.HasOne<Oppskrift>().WithMany().HasForeignKey(x => x.OppskriftId),
+                l => l.HasOne<Måltid>().WithMany(m => m.MåltidOppskrifter).HasForeignKey(x => x.MåltidId),
+                j => j.ToTable("MåltidOppskrift"));
     }
 }

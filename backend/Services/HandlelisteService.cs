@@ -19,6 +19,7 @@ public class HandlelisteService(AppDbContext db)
         var måltider = await db.Måltider
             .Where(m => ider.Contains(m.Id) && m.IHandlelisten)
             .Include(m => m.Oppskrifter).ThenInclude(o => o.Ingredienser)
+            .Include(m => m.MåltidOppskrifter)
             .ToListAsync();
         if (måltider.Count == 0) return;
 
@@ -173,10 +174,12 @@ public class HandlelisteService(AppDbContext db)
         return vare;
     }
 
-    // How much of the oppskrift a måltid gets: scaled to its porsjoner, or the whole oppskrift when it
-    // makes something other than porsjoner ("1 brød" is one brød however many eat)
+    // How much of the oppskrift a måltid gets: scaled to its porsjoner, or — when it makes something
+    // other than porsjoner ("brød") — the antall chosen in the måltid, by default the oppskrift's own number
     private static int IMåltid(Oppskrift oppskrift, Måltid måltid) =>
-        oppskrift.Stykk is null ? måltid.Porsjoner : oppskrift.Porsjoner;
+        oppskrift.Stykk is null
+            ? måltid.Porsjoner
+            : måltid.MåltidOppskrifter.FirstOrDefault(x => x.OppskriftId == oppskrift.Id)?.Antall ?? oppskrift.Porsjoner;
 
     // Every ingrediens scaled from the oppskrift's porsjoner to `porsjoner`
     private static IEnumerable<(Guid ButikkvareId, decimal? Mengde, Enhet? Enhet)> Skaler(Oppskrift oppskrift, int porsjoner)

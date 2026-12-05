@@ -11,7 +11,7 @@ A saved description of a dish: ingredienser, steps, and what it makes — a numb
 _Avoid_: Rett, matrett
 
 **Stykk**:
-What an oppskrift makes when that isn't porsjoner, e.g. "brød" in "Gir 1 brød" or "boller" in "Gir 12 boller". Such an oppskrift is made whole in a måltid: it isn't scaled to the måltid's porsjoner. On the oppskrift itself the number can still be changed ("2 brød" doubles it).
+What an oppskrift makes when that isn't porsjoner, e.g. "brød" in "Gir 1 brød" or "boller" in "Gir 12 boller". Such an oppskrift isn't scaled to a måltid's porsjoner: the måltid has its own antall of it ("2 brød"), starting at the oppskrift's own number. On the oppskrift itself the number can be changed the same way.
 _Avoid_: Enhet (that's for ingredienser), utbytte
 
 **Kategori**:
@@ -49,7 +49,7 @@ One of five fixed kinds of meal: frokost, lunsj, middag, kvelds, snack. The same
 _Avoid_: Måltid (when meaning the type), kategori
 
 **Måltid**:
-One day + one måltidstype in an ukesmeny, e.g. "tirsdag middag". Has a number of porsjoner (default 2), zero or more oppskrifter, and an optional notat. Its oppskrifter are scaled to the måltid's porsjoner, except those with a stykk, which are made whole.
+One day + one måltidstype in an ukesmeny, e.g. "tirsdag middag". Has a number of porsjoner (default 2), zero or more oppskrifter, and an optional notat. Its oppskrifter are scaled to the måltid's porsjoner, except those with a stykk, which have their own antall in the måltid ("2 brød").
 _Avoid_: Rute, slot, entry, menyoppskrift
 
 **Notat**:

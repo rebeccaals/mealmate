@@ -87,7 +87,7 @@ Two small validators for the butikkvarer API: bulk create (at least one name, ea
 
 ### `DTOs/UkesmenyDtos.cs`
 
-Data shapes for the ukesmeny API: `UkesmenyDto` (the full week with its måltider), `MåltidDto` (dag, måltidstype, porsjoner, notat and its oppskrifter), `MåltidOppskriftDto` (id, tittel, and the oppskrift's porsjoner and stykk, so the grid can say "1 brød"), and `SaveMåltidRequest` (what the frontend sends to save a måltid).
+Data shapes for the ukesmeny API: `UkesmenyDto` (the full week with its måltider), `MåltidDto` (dag, måltidstype, porsjoner, notat and its oppskrifter), `MåltidOppskriftDto` (id, tittel, the oppskrift's porsjoner and stykk, and `Antall`: how many of its stykk the måltid gets, null for one in porsjoner), and `SaveMåltidRequest` (what the frontend sends to save a måltid; `Antall` per oppskrift left out keeps it).
 
 ---
 
@@ -182,7 +182,7 @@ The household's one shared matlager. Like the handleliste, every endpoint return
 
 ### `Services/HandlelisteService.cs`
 
-The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner (an oppskrift with a `Stykk`, "1 brød", is taken whole) — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync`, `SettIkkeFunnetAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip; ikke funnet varer stay and become ordinary again), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
+The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner (an oppskrift with a `Stykk` at the måltid's antall of it instead, "2 brød") — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync`, `SettIkkeFunnetAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip; ikke funnet varer stay and become ordinary again), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
 
 ---
 
@@ -278,7 +278,7 @@ Contains two classes and an enum:
 - **`Måltid`** — one dag + måltidstype, e.g. "tirsdag middag". Has `Porsjoner` (default 2, `StandardPorsjoner`), an optional `Notat` ("Rester", "Spiser ute") and zero or more `Oppskrifter` (many-to-many — tirsdag middag can be kyllinggryte + ris + salat). All its oppskrifter are scaled to the måltid's porsjoner. `Dag` uses .NET's built-in `DayOfWeek`, which is why it's serialized as English day names ("Tuesday").
 - **`Måltidstype`** — `Frokost`, `Lunsj`, `Middag`, `Kvelds`, `Snack`. Used by måltider and by oppskrifter. Stored as a number on `Måltid`, so new values must go last.
 
-`AppDbContext` makes dag + måltidstype unique per ukesmeny and names the join table `MåltidOppskrift(MåltidId, OppskriftId)`.
+`AppDbContext` makes dag + måltidstype unique per ukesmeny and names the join table `MåltidOppskrift(MåltidId, OppskriftId, Antall)`. The join is a class (`MåltidOppskrift`), reached both through `Måltid.Oppskrifter` (skip navigation) and `Måltid.MåltidOppskrifter` (for the antall). When saving a måltid, the controller sets `Oppskrifter`, lets EF make the links (`DetectChanges`), then sets the antall on them.
 
 ---
 
@@ -363,6 +363,10 @@ Migrations that move data, run on a database of their own (`pg.NyDb(navn)`): mig
 ### `OppskrifterTests.cs`
 
 Laget on oppskrifter: a new oppskrift is "aldri laget før", and `SettLaget` marks several at once, unmarks one again, and ignores ids that don't exist.
+
+### `UkesmenyTests.cs`
+
+Antall per oppskrift in a måltid, through `UkesmenyController.SaveMåltid`: an oppskrift that makes "brød" starts at its own number, takes a new antall, keeps it when a save leaves it out, and starts over when taken out and put back; one in porsjoner never gets an antall. On the handleliste, 2 brød × 500 g plus the taco at the måltid's porsjoner.
 ---
 
 ## Frontend (`frontend/src/`)
@@ -518,7 +522,7 @@ The week at a glance on a phone, inside the page header: for each day a little c
 
 ### `components/ukesmeny/MåltidKort.tsx`
 
-One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner" (or "1 brød" when its only oppskrift makes that, nothing when several do). `kompakt` is a smaller, stacked version for the desktop week grid.
+One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner" (or "2 brød" when its only oppskrift makes that, nothing when several do). `kompakt` is a smaller, stacked version for the desktop week grid.
 
 ---
 
@@ -526,7 +530,7 @@ One planned måltid as a tappable card: a square in the first kategori's colour 
 
 The contents of the sheet for editing one måltid (the page wraps it in a `Sheet`, which gives the "Lørdag · Middag" title and the close button — a bottom sheet on a phone, a side panel on a wide screen). There is no save button — every change is saved immediately:
 - the chosen oppskrifter in the måltid's colour (its first kategori), each with ✕ to remove and a tap to open the oppskrift
-- a − / + stepper for porsjoner, hidden when every oppskrift makes a stykk ("1 brød" — made whole); such an oppskrift says "Hele oppskriften · 1 brød"
+- a − / + stepper for porsjoner, hidden when every oppskrift makes a stykk; such an oppskrift has its own small − "2 brød" + on its row instead (sent as `antall`)
 - **Kategori** — a chip per kategori (with its colour) to say how the måltid is made; several can be chosen, the first by name colours it. Disabled until the måltid has an oppskrift or a notat. Links to the Kategorier page when there are none
 - a notat field, saved when you leave it or press Enter
 - a search field to add oppskrifter (already chosen ones are hidden). Oppskrifter that suit this måltidstype come first; each shows its first bilde (or letter) and its måltidstyper
@@ -623,7 +627,7 @@ Key parts:
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
 - **Passer til** — a chip per måltidstype; pick as many as fit (kept in the fixed order)
 
-Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle, the text, and to the right ↑ / ↓ stacked with the bin beside them, so every steg is the same height with the same gaps. Måltidstyper are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
+Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle, the text, and to the right ↑, ↓ and the bin side by side, so every steg is the same height with the same gaps. Måltidstyper are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
 
 ---
 
@@ -748,7 +752,7 @@ In the Sheet: move it (oppbevaring chips), amount + enhet, best før, "Lagre" an
 
 ### `components/matlager/ViHarLagetMåltid.tsx`
 
-The same for a måltid, shown inside `MåltidPanel` with a back arrow: fetches the måltid's oppskrifter (`useGetOppskrifterMedIderQuery`) and adds up their ingredienser at the måltid's porsjoner (`antallIMåltid`: a "1 brød" oppskrift whole). In its own file because the lint rule for hot reload doesn't accept "å" in a named export next to other exports.
+The same for a måltid, shown inside `MåltidPanel` with a back arrow: fetches the måltid's oppskrifter (`useGetOppskrifterMedIderQuery`) and adds up their ingredienser at the måltid's porsjoner (`antallIMåltid`: a "brød" oppskrift at the antall chosen in the måltid). In its own file because the lint rule for hot reload doesn't accept "å" in a named export next to other exports.
 
 ### `lib/bilde.ts`
 

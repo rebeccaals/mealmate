@@ -16,10 +16,10 @@ describe('formatUtbytte', () => {
 
 describe('antallIMåltid', () => {
   it("follows the måltid's porsjoner for an oppskrift in porsjoner", () => {
-    expect(antallIMåltid({ porsjoner: 4, stykk: null }, 2)).toBe(2)
+    expect(antallIMåltid({ antall: null }, 2)).toBe(2)
   })
 
-  it('is the whole oppskrift for one in stykk', () => {
-    expect(antallIMåltid({ porsjoner: 1, stykk: 'brød' }, 4)).toBe(1)
+  it("is the måltid's own antall for one in stykk", () => {
+    expect(antallIMåltid({ antall: 3 }, 4)).toBe(3)
   })
 })

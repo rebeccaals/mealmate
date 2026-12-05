@@ -49,7 +49,8 @@ Måltid
   porsjoner (default 2), notat? (max 200)
   iHandlelisten (added to the handleliste; the list follows changes)
   ukesmenyId → Ukesmeny            unique (ukesmenyId, dag, måltidstype)
-  oppskrifter[] ↔ Oppskrift (many-to-many, join table MåltidOppskrift)
+  oppskrifter[] ↔ Oppskrift (many-to-many, join table MåltidOppskrift with antall?: how many of a
+    stykk-oppskrift the måltid gets, "2 brød"; null = the oppskrift's own number, or porsjoner)
   kategorier[] ↔ Kategori (many-to-many, join table KategoriMåltid — how it's made; the first by name colours it)
 
 Vare                               (the handleliste = all Vare rows; there is only one list)

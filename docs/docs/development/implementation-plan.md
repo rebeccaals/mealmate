@@ -602,10 +602,11 @@ Rebecca's question: how many porsjoner is a brød? With porsjoner = 1, a brød i
 
 **Decisions made:**
 - `Oppskrift.Stykk` (optional, max 30, stored in lower case): "Gir 1 brød". Null means porsjoner, as before, so existing oppskrifter don't change
-- In a måltid such an oppskrift is made whole, whatever the måltid's porsjoner — the same rule in `HandlelisteService` and `antallIMåltid` (schemas, for "Vi har laget dette"). No count per oppskrift in the måltid (that's the Delmåltid idea below)
+- In a måltid such an oppskrift doesn't follow the måltid's porsjoner: it has its own **antall** on the `MåltidOppskrift` link ("2 brød"), starting at the oppskrift's own number (null = that). Rebecca asked for the antall right after the first version. The same rule in `HandlelisteService` and `antallIMåltid` (schemas, for "Vi har laget dette"). Oppskrifter in porsjoner still all follow the måltid (per-oppskrift porsjoner is the Delmåltid idea below)
+- `SaveMåltidRequest.antall` (oppskriftId → antall) left out keeps the antall, like `kategoriIder`; an oppskrift taken out and put back starts again from its own number. Tested in `UkesmenyTests`
 - On the oppskrift the stepper is labelled with the stykk ("Brød") and still scales, so "2 brød" doubles what's added to the handleliste
-- The måltid panel hides the porsjoner stepper when every oppskrift in it has a stykk, and says "Hele oppskriften · 1 brød" under such an oppskrift; the måltid card shows "1 brød" instead of "2 porsjoner"
-- In the form: "Gir *" with the number, "porsjoner / noe annet …", and a text field for what it is. Steg and beskrivelse start one line high and grow with the text
+- The måltid panel hides the porsjoner stepper when every oppskrift in it has a stykk, and gives such an oppskrift a − "2 brød" + on its row; the måltid card shows "2 brød" instead of "2 porsjoner"
+- In the form: "Gir *" with the number, "porsjoner / noe annet …", and a text field for what it is. Steg and beskrivelse start one line high and grow with the text; ↑, ↓ and the bin sit side by side
 
 ---
 

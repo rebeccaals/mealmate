@@ -23,6 +23,7 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
 
         var ukesmeny = await db.Ukesmenyer
             .Include(u => u.Måltider).ThenInclude(m => m.Oppskrifter)
+            .Include(u => u.Måltider).ThenInclude(m => m.MåltidOppskrifter)
             .Include(u => u.Måltider).ThenInclude(m => m.Kategorier)
             .FirstOrDefaultAsync(u => u.Ukestart == dato);
 
@@ -53,6 +54,7 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
 
         var ukesmeny = await db.Ukesmenyer
             .Include(u => u.Måltider).ThenInclude(m => m.Oppskrifter)
+            .Include(u => u.Måltider).ThenInclude(m => m.MåltidOppskrifter)
             .Include(u => u.Måltider).ThenInclude(m => m.Kategorier)
             .FirstOrDefaultAsync(u => u.Ukestart == dato);
 
@@ -86,6 +88,16 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         måltid.Porsjoner = request.Porsjoner;
         måltid.Notat = notat;
         måltid.Oppskrifter = oppskrifter;
+        // EF makes the links for new oppskrifter; then set the antall on those with a stykk
+        db.ChangeTracker.DetectChanges();
+        foreach (var o in oppskrifter)
+        {
+            var link = måltid.MåltidOppskrifter.Single(x => x.OppskriftId == o.Id);
+            if (o.Stykk is null)
+                link.Antall = null;
+            else if (request.Antall?.TryGetValue(o.Id, out var antall) == true)
+                link.Antall = antall;
+        }
         if (request.KategoriIder is { } kategoriIder)
             måltid.Kategorier = await db.Kategorier.Where(k => kategoriIder.Contains(k.Id)).ToListAsync();
 
@@ -106,13 +118,17 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         m.IHandlelisten,
         m.Oppskrifter
             .OrderBy(o => o.Tittel)
-            .Select(o => new MåltidOppskriftDto(o.Id, o.Tittel, o.Porsjoner, o.Stykk))
+            .Select(o => new MåltidOppskriftDto(o.Id, o.Tittel, o.Porsjoner, o.Stykk, AntallI(m, o)))
             .ToList(),
         // In the order of the kategori list (by name), so the colour doesn't depend on the order they were picked
         m.Kategorier
             .OrderBy(k => k.Navn)
             .Select(k => new KategoriDto(k.Id, k.Navn, k.Farge))
             .ToList());
+
+    // How many of its stykk the måltid gets ("2 brød"), or null for an oppskrift in porsjoner
+    private static int? AntallI(Måltid m, Oppskrift o) =>
+        o.Stykk is null ? null : m.MåltidOppskrifter.FirstOrDefault(x => x.OppskriftId == o.Id)?.Antall ?? o.Porsjoner;
 
     private static bool TryParseUkestart(string ukestart, out DateOnly dato) =>
         DateOnly.TryParse(ukestart, out dato) && dato.DayOfWeek == DayOfWeek.Monday;

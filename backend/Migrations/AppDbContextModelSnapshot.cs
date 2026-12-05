@@ -332,6 +332,24 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("Måltider");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.MåltidOppskrift", b =>
+                {
+                    b.Property<Guid>("MåltidId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OppskriftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Antall")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MåltidId", "OppskriftId");
+
+                    b.HasIndex("OppskriftId");
+
+                    b.ToTable("MåltidOppskrift", (string)null);
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Oppskrift", b =>
                 {
                     b.Property<Guid>("Id")
@@ -598,21 +616,6 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
-            modelBuilder.Entity("MåltidOppskrift", b =>
-                {
-                    b.Property<Guid>("MåltidId")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("OppskriftId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("MåltidId", "OppskriftId");
-
-                    b.HasIndex("OppskriftId");
-
-                    b.ToTable("MåltidOppskrift");
-                });
-
             modelBuilder.Entity("KategoriMåltid", b =>
                 {
                     b.HasOne("Mealmate.Api.Models.Kategori", null)
@@ -712,6 +715,21 @@ namespace Mealmate.Api.Migrations
                     b.Navigation("Ukesmeny");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.MåltidOppskrift", b =>
+                {
+                    b.HasOne("Mealmate.Api.Models.Måltid", null)
+                        .WithMany("MåltidOppskrifter")
+                        .HasForeignKey("MåltidId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Mealmate.Api.Models.Oppskrift", null)
+                        .WithMany()
+                        .HasForeignKey("OppskriftId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Oppskrift", b =>
                 {
                     b.HasOne("Mealmate.Api.Models.AppUser", "OpprettetAv")
@@ -803,24 +821,14 @@ namespace Mealmate.Api.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("MåltidOppskrift", b =>
-                {
-                    b.HasOne("Mealmate.Api.Models.Måltid", null)
-                        .WithMany()
-                        .HasForeignKey("MåltidId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Mealmate.Api.Models.Oppskrift", null)
-                        .WithMany()
-                        .HasForeignKey("OppskriftId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("Mealmate.Api.Models.Butikkvare", b =>
                 {
                     b.Navigation("Ingredienser");
+                });
+
+            modelBuilder.Entity("Mealmate.Api.Models.Måltid", b =>
+                {
+                    b.Navigation("MåltidOppskrifter");
                 });
 
             modelBuilder.Entity("Mealmate.Api.Models.Oppskrift", b =>

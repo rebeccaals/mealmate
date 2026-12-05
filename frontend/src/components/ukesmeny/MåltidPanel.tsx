@@ -31,6 +31,10 @@ interface Props {
   alleOppskrifter: OppskriftListItem[]
 }
 
+// − / + for the antall of an oppskrift that makes "brød", on the oppskrift's coloured row
+const stykkKnapp =
+  'flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/15 transition-colors hover:bg-black/25 disabled:cursor-default disabled:opacity-40'
+
 // The contents of the måltid sheet (the title and close button come from <Sheet>).
 // Every change is saved straight away — no save button. The måltid is sent as a whole
 // (porsjoner + notat + oppskrifter); an empty måltid is removed by the backend.
@@ -93,7 +97,7 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
     .sort((a, b) => Number(b.måltidstyper.includes(måltidstype)) - Number(a.måltidstyper.includes(måltidstype)))
 
   const erTomt = valgte.length === 0 && !måltid?.notat
-  // Porsjoner only matter to oppskrifter in porsjoner; one that makes "1 brød" is made whole
+  // Porsjoner only matter to oppskrifter in porsjoner; one that makes "brød" has its own antall
   const brukerPorsjoner = valgte.length === 0 || valgte.some((o) => !o.stykk)
 
   if (laget && måltid && valgte.length > 0) return <ViHarLagetMåltid måltid={måltid} onTilbake={() => setLaget(false)} />
@@ -108,11 +112,36 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
               <button
                 type="button"
                 onClick={() => navigate(`/oppskrifter/${o.id}`)}
-                className="flex min-h-13 flex-1 cursor-pointer flex-col justify-center py-1.5 text-left font-bold"
+                className="min-h-13 flex-1 cursor-pointer text-left font-bold"
               >
                 {o.tittel}
-                {o.stykk && <span className="text-xs font-normal opacity-80">Hele oppskriften · {formatUtbytte(o.porsjoner, o.stykk)}</span>}
               </button>
+              {/* One that makes "brød": how many this måltid gets, instead of following the porsjoner */}
+              {o.stykk && o.antall !== null && (
+                <span className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => lagre({ antall: { [o.id]: o.antall! - 1 } })}
+                    disabled={isSaving || o.antall <= 1}
+                    aria-label={`Færre ${o.stykk}`}
+                    className={stykkKnapp}
+                  >
+                    <Minus size={14} aria-hidden />
+                  </button>
+                  <span className="min-w-12 text-center text-sm font-bold tabular-nums" aria-live="polite">
+                    {formatUtbytte(o.antall, o.stykk)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => lagre({ antall: { [o.id]: o.antall! + 1 } })}
+                    disabled={isSaving || o.antall >= 50}
+                    aria-label={`Flere ${o.stykk}`}
+                    className={stykkKnapp}
+                  >
+                    <Plus size={14} aria-hidden />
+                  </button>
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => fjern(o.id)}

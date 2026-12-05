@@ -24,14 +24,14 @@ interface Props {
 export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false }: Props) {
   const [første, ...resten] = måltid.oppskrifter
   const tittel = første ? første.tittel : (måltid.notat ?? '')
-  // The måltid's porsjoner, unless every oppskrift makes something else and is made whole ("1 brød"):
-  // then what that one makes, or nothing when there are several
+  // The måltid's porsjoner, unless every oppskrift makes something else ("2 brød", with its own antall):
+  // then that, or nothing when there are several
   const utbytte = !første
     ? null
     : måltid.oppskrifter.some((o) => !o.stykk)
       ? `${måltid.porsjoner} porsjoner`
       : resten.length === 0
-        ? formatUtbytte(første.porsjoner, første.stykk)
+        ? formatUtbytte(første.antall ?? første.porsjoner, første.stykk)
         : null
 
   const type = (

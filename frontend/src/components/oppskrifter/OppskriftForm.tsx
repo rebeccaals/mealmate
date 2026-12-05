@@ -307,8 +307,8 @@ export default function OppskriftForm() {
           {errors.steg?.message && <p className={errorClass}>{errors.steg.message}</p>}
           <Card className="flex flex-col gap-3 p-3">
             {stegFields.map((field, index) => (
-              // One row per steg: number, text, and to the right ↑ / ↓ stacked and the bin, centred on the
-              // text — like the bin on an ingrediens, so there's no extra row of buttons under each steg
+              // One row per steg: number, text, and to the right ↑, ↓ and the bin — like the bin on an
+              // ingrediens, so there's no extra row of buttons under each steg
               <div key={field.id} className="flex items-start gap-3">
                 <span className="mt-[7px] flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
                   {index + 1}
@@ -322,16 +322,14 @@ export default function OppskriftForm() {
                   />
                   {errors.steg?.[index]?.value && <p className={errorClass}>{errors.steg[index].value.message}</p>}
                 </div>
-                {/* ↑ / ↓ together exactly as tall as a one-line field (48 px), so a short steg is one even row */}
+                {/* ↑, ↓ and the bin side by side, centred on a one-line field (48 px) and staying at the top as it grows */}
                 <div className="-ml-2 flex h-12 shrink-0 items-center">
-                  <div className="flex flex-col">
-                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="h-6 w-9 rounded-lg text-muted-foreground">
-                      <ChevronUp size={18} />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="h-6 w-9 rounded-lg text-muted-foreground">
-                      <ChevronDown size={18} />
-                    </Button>
-                  </div>
+                  <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="size-9 text-muted-foreground">
+                    <ChevronUp size={18} />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="size-9 text-muted-foreground">
+                    <ChevronDown size={18} />
+                  </Button>
                   <Button variant="ghost" size="icon" onClick={() => removeSteg(index)} disabled={stegFields.length === 1} aria-label={`Fjern steg ${index + 1}`} className="size-9 text-muted-foreground hover:text-destructive">
                     <Trash2 size={16} />
                   </Button>
