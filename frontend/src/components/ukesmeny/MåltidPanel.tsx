@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { X, Minus, Plus, ShoppingCart } from 'lucide-react'
+import { ChefHat, X, Minus, Plus, ShoppingCart } from 'lucide-react'
 import {
   STANDARD_PORSJONER,
   type DayOfWeek,
@@ -15,6 +15,7 @@ import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input, SearchInput } from '@/components/ui/Input'
+import ViHarLagetMåltid from '@/components/matlager/ViHarLagetMåltid'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -36,6 +37,8 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
   const [fjernMåltid, { isLoading: fjerner }] = useFjernMåltidMutation()
   const [søk, setSøk] = useState('')
   const [notat, setNotat] = useState(måltid?.notat ?? '')
+  // "Vi har laget dette" replaces the panel's contents until you go back
+  const [laget, setLaget] = useState(false)
 
   const valgte = måltid?.oppskrifter ?? []
   const porsjoner = måltid?.porsjoner ?? STANDARD_PORSJONER
@@ -78,6 +81,8 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
     .filter((o) => o.tittel.toLowerCase().includes(søk.trim().toLowerCase()))
 
   const erTomt = valgte.length === 0 && !måltid?.notat
+
+  if (laget && måltid && valgte.length > 0) return <ViHarLagetMåltid måltid={måltid} onTilbake={() => setLaget(false)} />
 
   return (
     <div className="flex flex-col gap-4">
@@ -195,6 +200,13 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
             <ShoppingCart size={16} aria-hidden /> Legg i handlelisten
           </Button>
         ))}
+
+      {/* After cooking: mark what was used up in the matlager */}
+      {måltid && valgte.length > 0 && (
+        <Button variant="secondary" onClick={() => setLaget(true)}>
+          <ChefHat size={16} aria-hidden /> Vi har laget dette
+        </Button>
+      )}
 
       {!erTomt && (
         <Button variant="destructive" onClick={tøm} disabled={isSaving}>

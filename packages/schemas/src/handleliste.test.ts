@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   behovMengde,
   erHeltHjemme,
+  foreslåBruk,
   harAltHjemme,
   harAvvik,
   harNoeSkala,
@@ -156,5 +157,40 @@ describe('kjøptSomMengde', () => {
   it('has no amount for several kinds, or when the need changed after buying', () => {
     expect(kjøptSomMengde({ avkrysset: true, kjøptMengde: '250 g + 2 ss', kilder: [k(250, 'g'), k(2, 'ss')], harHjemme: [] })).toEqual(k(null, null))
     expect(kjøptSomMengde({ avkrysset: true, kjøptMengde: '500 g', kilder: [k(700, 'g')], harHjemme: [] })).toEqual(k(null, null))
+  })
+})
+
+describe('foreslåBruk', () => {
+  const b = (butikkvareId: string, mengde: number | null, enhet: Enhet | null) => ({ butikkvareId, mengde, enhet })
+  const l = (id: string, butikkvareId: string, mengde: number | null, enhet: Enhet | null, lagtInn: string) =>
+    ({ id, butikkvareId, mengde, enhet, lagtInn })
+  const kort = (r: ReturnType<typeof foreslåBruk>) => r.map(({ lagervare, bruktOpp, igjen }) => [lagervare.id, bruktOpp, igjen])
+
+  it('uses up what the dish needed all of, and leaves the rest', () => {
+    const r = foreslåBruk([b('kjøtt', 400, 'g'), b('ris', 400, 'g')], [
+      l('k', 'kjøtt', 400, 'g', '2026-11-01'),
+      l('r', 'ris', 1, 'kg', '2026-11-01'),
+    ])
+    expect(kort(r)).toEqual([['k', true, null], ['r', false, 0.6]])
+  })
+
+  it('uses the oldest first and leaves newer ones alone', () => {
+    const r = foreslåBruk([b('kjøtt', 400, 'g')], [
+      l('ny', 'kjøtt', 400, 'g', '2026-11-20'),
+      l('gammel', 'kjøtt', 400, 'g', '2026-10-01'),
+    ])
+    expect(kort(r)).toEqual([['gammel', true, null], ['ny', false, 400]])
+  })
+
+  it('leaves it as it is when the amounts cannot be compared', () => {
+    const r = foreslåBruk([b('kjøtt', 400, 'g'), b('salt', null, null)], [
+      l('k', 'kjøtt', 1, 'pakke', '2026-11-01'),
+      l('s', 'salt', null, null, '2026-11-01'),
+    ])
+    expect(kort(r)).toEqual([['k', false, 1], ['s', false, null]])
+  })
+
+  it('only lists lagervarer the dish needed', () => {
+    expect(foreslåBruk([b('kjøtt', 400, 'g')], [l('m', 'melk', 1, 'l', '2026-11-01')])).toEqual([])
   })
 })

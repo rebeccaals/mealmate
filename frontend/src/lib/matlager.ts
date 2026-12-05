@@ -1,3 +1,5 @@
+import type { Enhet, OppskriftDetail } from '@mealmate/schemas'
+
 const kortDato = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short' })
 
 // Midnight, local time, so "i dag" and "i går" follow the calendar and not 24-hour periods
@@ -23,4 +25,20 @@ export function formatBestFør(bestFør: string): string {
 export function erUtløpt(bestFør: string, nå = new Date()): boolean {
   const [år, måned, dag] = bestFør.split('-').map(Number)
   return new Date(år, måned - 1, dag).getTime() < dagStart(nå)
+}
+
+/** What a dish needed of one butikkvare, for "Vi har laget dette" */
+export interface Behov {
+  butikkvareId: string
+  mengde: number | null
+  enhet: Enhet | null
+}
+
+/** An oppskrift's ingredienser scaled to the porsjoner it was made for */
+export function behovFra(oppskrift: OppskriftDetail, porsjoner: number): Behov[] {
+  return oppskrift.ingredienser.map((i) => ({
+    butikkvareId: i.butikkvareId,
+    mengde: i.mengde === null ? null : (i.mengde * porsjoner) / oppskrift.porsjoner,
+    enhet: i.enhet,
+  }))
 }

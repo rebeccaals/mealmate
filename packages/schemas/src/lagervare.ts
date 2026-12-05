@@ -45,6 +45,13 @@ export const LagervareFraHandlelistenSchema = z.object({
   enhet: EnhetSchema.nullable(),
 })
 
+/** "Vi har laget dette": what was used up, and what's left of the rest (in the lagervare's own enhet) */
+export const BrukLagervarerRequestSchema = z.object({
+  bruktOpp: z.array(z.string().uuid()),
+  igjen: z.array(z.object({ id: z.string().uuid(), mengde: z.number().positive() })),
+})
+
+export type BrukLagervarerRequest = z.infer<typeof BrukLagervarerRequestSchema>
 export type Oppbevaring = z.infer<typeof OppbevaringSchema>
 export type LagervareFraHandlelisten = z.infer<typeof LagervareFraHandlelistenSchema>
 export type Lagervare = z.infer<typeof LagervareSchema>

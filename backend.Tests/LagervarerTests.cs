@@ -110,6 +110,26 @@ public class LagervarerTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Equal(1000m, lagt.Mengde);
     }
 
+    [Fact]
+    public async Task Vi_har_laget_dette_fjerner_brukt_opp_og_setter_det_som_ligger_igjen()
+    {
+        await LeggInn("Kjøttdeig", Oppbevaring.Fryser, 400, Enhet.G);
+        await LeggInn("Ris", Oppbevaring.Kjøkkenskap, 1, Enhet.Kg);
+        var liste = await LeggInn("Salt", Oppbevaring.Kjøkkenskap);
+        var kjøttdeig = liste.Single(l => l.Navn == "Kjøttdeig");
+        var ris = liste.Single(l => l.Navn == "Ris");
+        var salt = liste.Single(l => l.Navn == "Salt");
+
+        var etter = await Resultat(c => c.Bruk(new BrukLagervarerRequest(
+            [kjøttdeig.Id, Guid.NewGuid()],
+            [new LagervareIgjen(ris.Id, 0.6m), new LagervareIgjen(salt.Id, 3)])));
+
+        Assert.Equal(["Ris", "Salt"], etter.Select(l => l.Navn));
+        Assert.Equal(0.6m, etter.Single(l => l.Navn == "Ris").Mengde);
+        Assert.Equal(Enhet.Kg, etter.Single(l => l.Navn == "Ris").Enhet);
+        Assert.Null(etter.Single(l => l.Navn == "Salt").Mengde); // no enhet: amount left alone
+    }
+
     // ---------- Helpers ----------
 
     private Task<List<LagervareDto>> LeggInn(string navn, Oppbevaring oppbevaring, decimal? mengde = null, Enhet? enhet = null, Avdeling? avdeling = null) =>

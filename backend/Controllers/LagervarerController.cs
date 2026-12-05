@@ -77,6 +77,24 @@ public class LagervarerController(AppDbContext db) : ControllerBase
         return Ok(await HentAsync());
     }
 
+    // "Vi har laget dette": removes what was used up and sets what's left of the rest, in one go.
+    // Only the amount changes (the enhet stays), and only on lagervarer that have an enhet.
+    [HttpPost("brukt")]
+    public async Task<IActionResult> Bruk([FromBody] BrukLagervarerRequest request)
+    {
+        await using var transaksjon = await db.Database.BeginTransactionAsync();
+        if (request.BruktOpp.Count > 0)
+            await db.Lagervarer.Where(l => request.BruktOpp.Contains(l.Id)).ExecuteDeleteAsync();
+
+        var igjen = request.Igjen.ToDictionary(i => i.Id, i => i.Mengde);
+        var ider = igjen.Keys.ToList();
+        foreach (var lagervare in await db.Lagervarer.Where(l => ider.Contains(l.Id) && l.Enhet != null).ToListAsync())
+            lagervare.Mengde = igjen[lagervare.Id];
+        await db.SaveChangesAsync();
+        await transaksjon.CommitAsync();
+        return Ok(await HentAsync());
+    }
+
     // "Brukt opp" or a mistake: the lagervare goes
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Fjern(Guid id)

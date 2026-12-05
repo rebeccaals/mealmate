@@ -464,6 +464,7 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - The backend only stores the amounts; what's left to buy, "all at home" and the − / + range are worked out in `@mealmate/schemas` (where the unit conversion already lives, tested with Vitest). So "Fjern handlede" gets the ids of the "Har hjemme" varer from the app instead of the backend converting units too
 - "Har noe" is only offered when the need is one kind of enhet with room for a step below it (steps 50 g/ml, 100 from 1 kg/l, 1 otherwise); "Har alt hjemme" always works
 - The "Har hjemme" card is open by default and can be folded; it doesn't count towards "3 av 17 varer handlet"
+- Later changed: marking "Har alt hjemme" leaves the vare where it is, crossed out with a "Har hjemme" mark, and "Flytt det dere har hjemme nederst (n)" moves them to the card. Rebecca found the jump confusing while going through the list. Which ones are moved is page state, so on reload all har hjemme varer start in the card
 
 - Har hjemme stored on the vare ("alt" as the amount needed at the time, or an amount) and subtracted when the need is recalculated; backend tests for growing need, måltid changes and "Fjern handlede"
 - In the vare's details: "Har alt hjemme" / "Har noe" with − / +; the row shows what's left to buy and "har … hjemme"
@@ -516,7 +517,14 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 
 - Sheet with the bought varer (not ikke funnet, not har hjemme), ticked, each with a suggested oppbevaring and the bought amount; "Legg inn" and "Hopp over"
 
-### 14f — "Vi har laget dette"
+### 14f — "Vi har laget dette" ✅ Done
+
+**Decisions made:**
+- On a måltid it replaces the panel's contents (with a back arrow) instead of opening a sheet on top of the måltid sheet; on an oppskrift it's a sheet, at the porsjoner chosen on the page
+- The suggestion (`foreslåBruk`, in `@mealmate/schemas` with the other unit logic) goes per lagervare, oldest first: used up only when the dish needed all of it; otherwise "Ligger igjen" with what's left in the lagervare's own enhet ("1 kg" − 400 g → 0,6 kg). Lagervarer without an amount, or in an enhet that can't be compared, are left as they are
+- One `POST /api/lagervarer/brukt` in a transaction rather than a delete/put per lagervare, so it can't half-succeed; only the amount changes, never the enhet
+- The måltid's oppskrifter are fetched by a `queryFn` making one request each, rather than a new backend endpoint
+
 - On a måltid in the ukesmeny and on an oppskrift; lists the matching lagervarer with "Brukt opp" / "Ligger igjen" and an editable amount
 
 **Done when:** before shopping you mark what you already have so the handleliste is what you actually buy (helped by the matlager's suggestions), after shopping you put the varer in the matlager with a couple of taps, and after cooking you mark what was used up.

@@ -11,6 +11,16 @@ export const oppskrifterApi = baseApi.injectEndpoints({
       query: (id) => `oppskrifter/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Oppskrift', id }],
     }),
+    // Several at once (the oppskrifter of a måltid), one request each
+    getOppskrifterMedIder: builder.query<OppskriftDetail[], string[]>({
+      async queryFn(ider, _api, _extra, baseQuery) {
+        const svar = await Promise.all(ider.map((id) => baseQuery(`oppskrifter/${id}`)))
+        const feil = svar.find((s) => s.error)?.error
+        if (feil) return { error: feil }
+        return { data: svar.map((s) => s.data as OppskriftDetail) }
+      },
+      providesTags: (_result, _error, ider) => ider.map((id) => ({ type: 'Oppskrift' as const, id })),
+    }),
     createOppskrift: builder.mutation<OppskriftDetail, Omit<Oppskrift, 'id'>>({
       query: (body) => ({ url: 'oppskrifter', method: 'POST', body }),
       invalidatesTags: ['Oppskrift', 'Butikkvare', 'Kategori'],
@@ -29,6 +39,7 @@ export const oppskrifterApi = baseApi.injectEndpoints({
 export const {
   useGetOppskrifterQuery,
   useGetOppskriftQuery,
+  useGetOppskrifterMedIderQuery,
   useCreateOppskriftMutation,
   useUpdateOppskriftMutation,
   useDeleteOppskriftMutation,

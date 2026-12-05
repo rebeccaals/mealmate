@@ -1,4 +1,4 @@
-import type { EndreLagervareRequest, Lagervare, LagervareFraHandlelisten, LeggInnLagervareRequest } from '@mealmate/schemas'
+import type { BrukLagervarerRequest, EndreLagervareRequest, Lagervare, LagervareFraHandlelisten, LeggInnLagervareRequest } from '@mealmate/schemas'
 import { baseApi } from '@/features/api/baseApi'
 
 // Like the handleliste: every change returns the whole matlager, written straight into the cache
@@ -34,6 +34,11 @@ export const matlagerApi = baseApi.injectEndpoints({
       query: ({ id, ...body }) => ({ url: `lagervarer/${id}`, method: 'PUT', body }),
       ...oppdaterCache,
     }),
+    // "Vi har laget dette"
+    brukLagervarer: builder.mutation<Lagervare[], BrukLagervarerRequest>({
+      query: (body) => ({ url: 'lagervarer/brukt', method: 'POST', body }),
+      ...oppdaterCache,
+    }),
     fjernLagervare: builder.mutation<Lagervare[], string>({
       query: (id) => ({ url: `lagervarer/${id}`, method: 'DELETE' }),
       ...oppdaterCache,
@@ -47,4 +52,5 @@ export const {
   useLeggInnFraHandlelistenMutation,
   useEndreLagervareMutation,
   useFjernLagervareMutation,
+  useBrukLagervarerMutation,
 } = matlagerApi

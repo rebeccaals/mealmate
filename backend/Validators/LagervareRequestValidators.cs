@@ -33,6 +33,19 @@ public class LeggInnFraHandlelistenRequestValidator : AbstractValidator<LeggInnF
     }
 }
 
+public class BrukLagervarerRequestValidator : AbstractValidator<BrukLagervarerRequest>
+{
+    public BrukLagervarerRequestValidator()
+    {
+        RuleFor(x => x.BruktOpp).NotNull().Must(l => l.Count <= 200).WithMessage("For mange varer på én gang.");
+        RuleFor(x => x.Igjen).NotNull().Must(l => l.Count <= 200).WithMessage("For mange varer på én gang.");
+        RuleForEach(x => x.Igjen).ChildRules(l => l.RuleFor(x => x.Mengde).GreaterThan(0));
+        RuleFor(x => x)
+            .Must(x => x.BruktOpp is null || x.Igjen is null || !x.Igjen.Any(i => x.BruktOpp.Contains(i.Id)))
+            .WithMessage("En lagervare kan ikke både være brukt opp og ligge igjen.");
+    }
+}
+
 public class EndreLagervareRequestValidator : AbstractValidator<EndreLagervareRequest>
 {
     public EndreLagervareRequestValidator()

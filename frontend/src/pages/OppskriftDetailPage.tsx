@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ChevronLeft, MoreHorizontal, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
+import { ChefHat, ChevronLeft, MoreHorizontal, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
 import { formatMengde, type IngrediensResponse } from '@mealmate/schemas'
 import { useGetOppskriftQuery, useDeleteOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Sheet } from '@/components/ui/Sheet'
+import { ViHarLagetOppskrift } from '@/components/matlager/ViHarLagetDette'
 import { Skeleton, SkeletonList } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +32,7 @@ export default function OppskriftDetailPage() {
   // Ingredienser ticked off while cooking (only kept while the page is open)
   const [avkrysset, setAvkrysset] = useState<Set<string>>(new Set())
   const [menyÅpen, setMenyÅpen] = useState(false)
+  const [lagetÅpen, setLagetÅpen] = useState(false)
 
   const handleDelete = async () => {
     if (!confirm('Slette denne oppskriften? Det kan ikke angres.')) return
@@ -163,6 +165,10 @@ export default function OppskriftDetailPage() {
               })}
             </ul>
           </Card>
+          {/* After cooking: mark what was used up in the matlager, at the porsjoner chosen above */}
+          <Button variant="secondary" onClick={() => setLagetÅpen(true)} className="self-start">
+            <ChefHat size={16} aria-hidden /> Vi har laget dette
+          </Button>
         </section>
 
         <section className="flex flex-col gap-3.5">
@@ -179,6 +185,10 @@ export default function OppskriftDetailPage() {
           </ol>
         </section>
       </div>
+
+      <Sheet open={lagetÅpen} onClose={() => setLagetÅpen(false)} title="Vi har laget dette">
+        {lagetÅpen && <ViHarLagetOppskrift oppskrift={oppskrift} porsjoner={valgtePorsjoner} onFerdig={() => setLagetÅpen(false)} />}
+      </Sheet>
 
       <Sheet open={menyÅpen} onClose={() => setMenyÅpen(false)} title="Flere valg">
         <Button variant="destructive" size="lg" onClick={handleDelete} disabled={isDeleting} className="justify-start">

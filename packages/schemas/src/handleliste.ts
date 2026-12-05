@@ -245,6 +245,42 @@ export function matlagerForslag(vare: MedBehov, lagervarer: MedOppbevaring[]): {
   return har !== undefined && har > 0 ? { type: 'noe', mengde: har } : null
 }
 
+// ── Vi har laget dette ───────────────────────────────────────────────────────
+
+type Behov = { butikkvareId: string; mengde: number | null; enhet: Enhet | null }
+type LagervareLike = { id: string; butikkvareId: string; mengde: number | null; enhet: Enhet | null; lagtInn: string }
+
+/**
+ * "Vi har laget dette": for each lagervare of a butikkvare the dish needed, whether it's suggested
+ * as used up, and what's left of it (in its own enhet) otherwise. The oldest is used first. A
+ * lagervare is only suggested as used up when the dish needed all of it and the amounts can be
+ * compared; otherwise it's left as it is, so nothing goes that the household hasn't seen.
+ */
+export function foreslåBruk<L extends LagervareLike>(behov: Behov[], lagervarer: L[]): { lagervare: L; bruktOpp: boolean; igjen: number | null }[] {
+  const rest = new Map<string, Map<string, number>>()
+  for (const id of new Set(behov.map((b) => b.butikkvareId)))
+    rest.set(id, perGruppe(behov.filter((b) => b.butikkvareId === id)).summer)
+
+  return lagervarer
+    .filter((l) => rest.has(l.butikkvareId))
+    .sort((a, b) => a.lagtInn.localeCompare(b.lagtInn))
+    .map((lagervare) => {
+      if (lagervare.mengde === null || lagervare.enhet === null) return { lagervare, bruktOpp: false, igjen: null }
+      const summer = rest.get(lagervare.butikkvareId)!
+      const gruppe = gruppeFor(lagervare.enhet)
+      const faktor = GRUPPER.find((g) => g.navn === gruppe)?.enheter[lagervare.enhet] ?? 1
+      const har = lagervare.mengde * faktor
+      const trengs = summer.get(gruppe) ?? 0
+      if (trengs <= 1e-9) return { lagervare, bruktOpp: false, igjen: lagervare.mengde }
+      if (har <= trengs + 1e-9) {
+        summer.set(gruppe, trengs - har)
+        return { lagervare, bruktOpp: true, igjen: null }
+      }
+      summer.set(gruppe, 0)
+      return { lagervare, bruktOpp: false, igjen: Math.round(((har - trengs) / faktor) * 100) / 100 }
+    })
+}
+
 /** An avkrysset vare whose need has changed since it was bought (or that nothing needs any more) */
 export function harAvvik(vare: Pick<Vare, 'avkrysset' | 'kjøptMengde'> & MedBehov): boolean {
   if (!vare.avkrysset) return false

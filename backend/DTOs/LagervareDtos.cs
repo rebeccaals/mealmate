@@ -27,5 +27,11 @@ public record LeggInnFraHandlelistenRequest(List<LagervareFraHandlelisten> Lager
 
 public record LagervareFraHandlelisten(Guid ButikkvareId, Oppbevaring Oppbevaring, decimal? Mengde, Enhet? Enhet);
 
+// "Vi har laget dette": lagervarer that were used up go, and the ones with some left get a new amount
+// (in their own enhet). Lagervarer that are gone already are skipped.
+public record BrukLagervarerRequest(List<Guid> BruktOpp, List<LagervareIgjen> Igjen);
+
+public record LagervareIgjen(Guid Id, decimal Mengde);
+
 // The butikkvare can't be changed (delete it and put in another); moving keeps LagtInn
 public record EndreLagervareRequest(Oppbevaring Oppbevaring, decimal? Mengde, Enhet? Enhet, DateOnly? BestFør);

@@ -160,11 +160,12 @@ The household's one shared matlager. Like the handleliste, every endpoint return
 - `POST /api/lagervarer` `{ butikkvareNavn, avdeling, oppbevaring, mengde, enhet, bestFør }` — put something in. The butikkvare is found by name or created in `avdeling`, like on the handleliste. Always a new lagervare, even if the same butikkvare is already in the same oppbevaring
 - `POST /api/lagervarer/fra-handlelisten` `{ lagervarer: [{ butikkvareId, oppbevaring, mengde, enhet }] }` — "Legg i matlageret?" after shopping; butikkvarer deleted meanwhile are skipped
 - `PUT /api/lagervarer/{id}` `{ oppbevaring, mengde, enhet, bestFør }` — move it or change amount/best før; `LagtInn` is kept
+- `POST /api/lagervarer/brukt` `{ bruktOpp: [id], igjen: [{ id, mengde }] }` — "Vi har laget dette": removes what was used up and sets what's left of the rest (in the lagervare's own enhet; lagervarer without an enhet keep their amount), in one transaction
 - `DELETE /api/lagervarer/{id}` — "Brukt opp"
 
 ### `DTOs/LagervareDtos.cs` and `Validators/LagervareRequestValidators.cs`
 
-`LagervareDto` (with the butikkvare's name and avdeling), `LeggInnLagervareRequest` and `EndreLagervareRequest`. The validators check the name, a valid oppbevaring, and that mengde and enhet are either both set or both missing.
+`LagervareDto` (with the butikkvare's name and avdeling), `LeggInnLagervareRequest`, `EndreLagervareRequest` and `BrukLagervarerRequest`. The validators check that a lagervare isn't both used up and left, and check the name, a valid oppbevaring, and that mengde and enhet are either both set or both missing.
 
 ---
 
@@ -335,7 +336,7 @@ How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the målti
 
 ### `LagervarerTests.cs`
 
-The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, merging butikkvarer moves its lagervarer, and adding several from the handleliste skips butikkvarer that no longer exist.
+The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, merging butikkvarer moves its lagervarer, adding several from the handleliste skips butikkvarer that no longer exist, and "Vi har laget dette" removes what was used up and sets what's left (leaving lagervarer without an enhet alone).
 
 ---
 
@@ -503,6 +504,7 @@ The contents of the sheet for editing one måltid (the page wraps it in a `Sheet
 - a notat field, saved when you leave it or press Enter
 - a search field to add oppskrifter (already chosen ones are hidden)
 - "Legg i handlelisten" / "I handlelisten · Fjern fra handlelisten"
+- **"Vi har laget dette"** — replaces the panel's contents with `ViHarLagetMåltid` (with a back arrow) instead of opening a sheet on top of the sheet
 - "Tøm måltid" to clear everything
 
 Every action sends the whole måltid to `PUT …/maltider/{dag}/{maltidstype}` (built by the `lagre` helper from the current state plus the change). The page gives it a `key` per måltid so its local state (search text, notat being typed) resets when you tap a different måltid.
@@ -514,6 +516,7 @@ Every action sends the whole måltid to `PUT …/maltider/{dag}/{maltidstype}` (
 RTK Query endpoints for oppskrifter. Provides hooks for every operation:
 - `useGetOppskrifterQuery` — fetches the list (used on OppskrifterPage and UkesmenyPage)
 - `useGetOppskriftQuery` — fetches a single oppskrift by ID (used on OppskriftDetailPage and OppskriftForm in edit mode)
+- `useGetOppskrifterMedIderQuery` — several oppskrifter at once (a `queryFn` making one request each), for "Vi har laget dette" on a måltid
 - `useCreateOppskriftMutation` — creates an oppskrift
 - `useUpdateOppskriftMutation` — updates an oppskrift (full replace)
 - `useDeleteOppskriftMutation` — deletes an oppskrift
@@ -559,6 +562,7 @@ Full oppskrift view, built to be used while cooking.
 - **Hero:** a block in the first kategori's colour (edge to edge on a phone) with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button, the kategori names, tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
 - **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
+- **"Vi har laget dette"** under the ingredienser opens `ViHarLagetOppskrift` in a `Sheet`, at the porsjoner chosen above.
 - **Slik gjør du:** numbered steg with light blue number circles.
 - On a wide screen, ingredienser and steg sit side by side.
 
@@ -632,11 +636,11 @@ It sits outside `Layout` (no menus): a big "mealmate" wordmark centred on the gr
 
 The handleliste.
 - **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, "Fjern handlede" (when something is ticked), and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
-- **`LeggTilVare`** under the header.
+- **`LeggTilVare`** under the header, and under it **"Flytt det dere har hjemme nederst (n)"** while there are varer marked "Har alt hjemme" that are still in their avdeling.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
 - **"Fjern handlede"**: if anything was bought, it first opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`, amounts from `kjøptSomMengde`, places from `foreslåOppbevaringFor`) — nothing is removed until you choose there, and closing it cancels. With nothing bought (only har hjemme / ikke funnet varer) it removes straight away.
-- **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet" (ikke funnet varer do, as done); "Fjern handlede" also shows when there are some, and removes them.
+- **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". Only the ones that were at home when the page was opened, and the ones moved down with the button, are here (`nederst`, kept in the page's state): a vare marked "Har alt hjemme" now stays where it is, crossed out, so the list doesn't jump while you go through it. They don't count in "3 av 17 varer handlet" (ikke funnet varer do, as done); "Fjern handlede" also shows when there are some, and removes them.
 
 Also loads the matlager once and hands each `VareRad` the lagervarer of its butikkvare. Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
 
@@ -648,9 +652,10 @@ One vare as a row: a square `Checkbox`, the name, and the amount on the right in
 - Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
 - **Ikke funnet** varer are faded and crossed out too, with a yellow "Ikke funnet" mark where the initial would be; tapping the row ticks it as bought after all.
 - Avkryssede varer are faded and crossed out and show what was bought. The kilde line stays; who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
+- **Har alt hjemme** varer that haven't been moved down yet are faded and crossed out too, with a light blue "🏠 Har hjemme" mark and the whole need on the right; the details still offer "Har alt hjemme" so it can be undone.
 - When some of it is at home, "har 500 g hjemme" shows under the name and the amount on the right is what's left to buy.
 - When the matlager has it (and it isn't ticked or marked yet), a 🏠 line says where: "Har i fryser (2), kjøleskap" (`matlagerHint`).
-- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede varer) — first what's in the matlager ("I matlageret: Fryser · 400 g"), then "Har alt hjemme" and "Har noe". The one the matlager points to gets a yellow "forslag" mark (`matlagerForslag`), and "Har noe" then starts at the matlager's amount; nothing is applied until you tap — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`), and "Ikke funnet" (or "Angre «ikke funnet»") next to "Fjern fra listen".
+- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede or ikke funnet varer) — first what's in the matlager ("I matlageret: Fryser · 400 g"), then "Har alt hjemme" and "Har noe". The one the matlager points to gets a yellow "forslag" mark (`matlagerForslag`), and "Har noe" then starts at the matlager's amount; nothing is applied until you tap — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`), and "Ikke funnet" (or "Angre «ikke funnet»") next to "Fjern fra listen".
 
 ---
 
@@ -668,7 +673,7 @@ One line in the ingrediens format, shared by the handleliste and the matlager so
 
 ### `features/matlager/matlagerApi.ts`
 
-RTK Query endpoints for the matlager: `useGetLagervarerQuery`, `useLeggInnLagervareMutation`, `useEndreLagervareMutation`, `useFjernLagervareMutation`. Like the handleliste, every change writes the returned list straight into the cache. Putting something in invalidates `Butikkvare` (it may have created one); butikkvare renames, merges and deletes invalidate `Lagervare`.
+RTK Query endpoints for the matlager: `useGetLagervarerQuery`, `useLeggInnLagervareMutation`, `useLeggInnFraHandlelistenMutation`, `useEndreLagervareMutation`, `useFjernLagervareMutation`, `useBrukLagervarerMutation` ("Vi har laget dette"). Like the handleliste, every change writes the returned list straight into the cache. Putting something in invalidates `Butikkvare` (it may have created one); butikkvare renames, merges and deletes invalidate `Lagervare`.
 
 ---
 
@@ -692,9 +697,17 @@ One lagervare: name, amount on the right, and under the name how long it's been 
 
 In the Sheet: move it (oppbevaring chips), amount + enhet, best før, "Lagre" and "Brukt opp" (deletes it). The butikkvare itself can't be changed.
 
+### `components/matlager/ViHarLagetDette.tsx`
+
+"Vi har laget dette" after cooking. `ViHarLagetDette` takes what the dish needed (`Behov`) and lists the lagervarer of those butikkvarer — nothing else from the matlager — each with "Brukt opp" / "Ligger igjen" and, for one left with an enhet, how much is left. It starts from `foreslåBruk` (used up only when the dish needed all of it and the amounts can be compared; oldest first) and changes nothing until "Oppdater matlageret", which sends one `brukLagervarer`. If none of it is in the matlager it just says so. `ViHarLagetOppskrift` wraps it for one oppskrift at the chosen porsjoner (OppskriftDetailPage).
+
+### `components/matlager/ViHarLagetMåltid.tsx`
+
+The same for a måltid, shown inside `MåltidPanel` with a back arrow: fetches the måltid's oppskrifter (`useGetOppskrifterMedIderQuery`) and adds up their ingredienser at the måltid's porsjoner. In its own file because the lint rule for hot reload doesn't accept "å" in a named export next to other exports.
+
 ### `lib/matlager.ts`
 
-Date texts for the matlager: `lagtInnTekst`, `formatBestFør` (a "2026-12-10" date read as local time, not UTC midnight) and `erUtløpt`.
+Date texts for the matlager: `lagtInnTekst`, `formatBestFør` (a "2026-12-10" date read as local time, not UTC midnight) and `erUtløpt`. Also `behovFra(oppskrift, porsjoner)` — an oppskrift's ingredienser scaled to the porsjoner, as the `Behov` "Vi har laget dette" works from.
 
 ---
 
@@ -772,13 +785,13 @@ Vitest tests for the parser — every format above, plus "formatting then parsin
 
 ### `packages/schemas/src/handleliste.ts`
 
-Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). `kjøptSomMengde` is what was bought of an avkrysset vare as one amount for the matlager (none for several kinds of enhet, or if the need changed after buying). **The matlager on the list:** `matlagerHint` ("fryser (2), kjøleskap") and `matlagerForslag` — "alt" when the matlager has at least the need of every kind of enhet, "noe" with its amount when there's less of a one-kind need, nothing when amounts are unknown or can't be compared. Tested in `handleliste.test.ts`.
+Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Vi har laget dette:** `foreslåBruk(behov, lagervarer)` — for each lagervare of a needed butikkvare, oldest first, whether it's suggested as used up and what's left otherwise (in its own enhet). **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). `kjøptSomMengde` is what was bought of an avkrysset vare as one amount for the matlager (none for several kinds of enhet, or if the need changed after buying). **The matlager on the list:** `matlagerHint` ("fryser (2), kjøleskap") and `matlagerForslag` — "alt" when the matlager has at least the need of every kind of enhet, "noe" with its amount when there's less of a one-kind need, nothing when amounts are unknown or can't be compared. Tested in `handleliste.test.ts`.
 
 ---
 
 ### `packages/schemas/src/lagervare.ts`
 
-Zod schemas for the matlager (`Lagervare`, `Oppbevaring`, the requests), `OPPBEVARINGER` in the order the matlager shows them, `foreslåOppbevaring(avdeling)`, and `foreslåOppbevaringFor` — where the newest lagervare of the butikkvare is, else from the avdeling. Tested in `lagervare.test.ts`.
+Zod schemas for the matlager (`Lagervare`, `Oppbevaring`, the requests, including `BrukLagervarerRequest`), `OPPBEVARINGER` in the order the matlager shows them, `foreslåOppbevaring(avdeling)`, and `foreslåOppbevaringFor` — where the newest lagervare of the butikkvare is, else from the avdeling. Tested in `lagervare.test.ts`.
 
 ---
 
