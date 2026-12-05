@@ -180,7 +180,11 @@ function stegFor(gruppe: string, sum: number): number {
  * The − / + for "Har noe": only when the need is one kind of enhet with room for at least one step
  * below it. `har` is the current amount at home, or half the need to start from. In base units (g, ml, ts).
  */
-export function harNoeSkala(vare: MedBehov): { enhet: Enhet; steg: number; min: number; maks: number; har: number } | null {
+export function harNoeSkala(
+  vare: MedBehov,
+  /** Where to start when nothing is marked yet, e.g. the matlager's amount (base units); default half the need */
+  start?: number,
+): { enhet: Enhet; steg: number; min: number; maks: number; har: number } | null {
   const behov = perGruppe(vare.kilder)
   if (behov.summer.size !== 1) return null
   const [gruppe, sum] = [...behov.summer][0]
@@ -188,8 +192,44 @@ export function harNoeSkala(vare: MedBehov): { enhet: Enhet; steg: number; min: 
   const maks = sum - steg
   if (maks < steg) return null
   const nå = perGruppe(vare.harHjemme ?? []).summer.get(gruppe)
-  const har = nå !== undefined && nå < sum ? nå : Math.min(maks, Math.max(steg, Math.round(sum / 2 / steg) * steg))
+  const utgangspunkt = start ?? Math.round(sum / 2 / steg) * steg
+  const har = nå !== undefined && nå < sum ? nå : Math.min(maks, Math.max(steg, utgangspunkt))
   return { enhet: grunnenhet(gruppe), steg, min: steg, maks, har }
+}
+
+// ── The matlager on the handleliste ──────────────────────────────────────────
+
+type MedOppbevaring = { oppbevaring: string; mengde: number | null; enhet: Enhet | null }
+
+/**
+ * Where the household has a vare, for the 🏠 line: "fryser (2), kjøleskap". Several lagervarer in
+ * one oppbevaring are counted; the order is the matlager's (kjøleskap, fryser, kjøkkenskap, bod).
+ */
+export function matlagerHint(lagervarer: MedOppbevaring[], rekkefølge: readonly string[]): string {
+  return rekkefølge
+    .map((o) => ({ o, antall: lagervarer.filter((l) => l.oppbevaring === o).length }))
+    .filter(({ antall }) => antall > 0)
+    .map(({ o, antall }) => `${o.toLowerCase()}${antall > 1 ? ` (${antall})` : ''}`)
+    .join(', ')
+}
+
+/**
+ * What the matlager suggests for "Har dere … hjemme?" — never applied until tapped:
+ * - "alt" when the matlager has at least what's needed of every kind of enhet,
+ * - "noe" with the matlager's amount (base units) when the need is one kind of enhet and there's less,
+ * - null when the amounts are unknown or can't be compared ("1 pakke" vs 800 g).
+ */
+export function matlagerForslag(vare: MedBehov, lagervarer: MedOppbevaring[]): { type: 'alt' } | { type: 'noe'; mengde: number } | null {
+  if (lagervarer.length === 0) return null
+  const behov = perGruppe(vare.kilder)
+  const hjemme = perGruppe(lagervarer)
+  if (behov.summer.size === 0) return behov.utenMengde ? { type: 'alt' } : null
+  const dekket = [...behov.summer].every(([gruppe, sum]) => (hjemme.summer.get(gruppe) ?? 0) >= sum - 1e-9)
+  if (dekket) return { type: 'alt' }
+  if (behov.summer.size !== 1) return null
+  const [gruppe] = [...behov.summer][0]
+  const har = hjemme.summer.get(gruppe)
+  return har !== undefined && har > 0 ? { type: 'noe', mengde: har } : null
 }
 
 /** An avkrysset vare whose need has changed since it was bought (or that nothing needs any more) */

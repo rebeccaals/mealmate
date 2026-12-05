@@ -635,7 +635,7 @@ The handleliste.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
 - **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet"; "Fjern handlede" also shows when there are some, and removes them.
 
-Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
+Also loads the matlager once and hands each `VareRad` the lagervarer of its butikkvare. Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
 
 ---
 
@@ -645,7 +645,8 @@ One vare as a row: a square `Checkbox`, the name, and the amount on the right in
 - Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
 - Avkryssede varer are faded and crossed out and show what was bought. The kilde line stays; who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
 - When some of it is at home, "har 500 g hjemme" shows under the name and the amount on the right is what's left to buy.
-- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede varer) with "Har alt hjemme" and "Har noe" — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
+- When the matlager has it (and it isn't ticked or marked yet), a 🏠 line says where: "Har i fryser (2), kjøleskap" (`matlagerHint`).
+- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede varer) — first what's in the matlager ("I matlageret: Fryser · 400 g"), then "Har alt hjemme" and "Har noe". The one the matlager points to gets a yellow "forslag" mark (`matlagerForslag`), and "Har noe" then starts at the matlager's amount; nothing is applied until you tap — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
 
 ---
 
@@ -763,7 +764,7 @@ Vitest tests for the parser — every format above, plus "formatting then parsin
 
 ### `packages/schemas/src/handleliste.ts`
 
-Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). Tested in `handleliste.test.ts`.
+Zod schemas for the handleliste (`Vare`, `Kilde`, `Handleliste`) and the display logic: `summerMengder` turns kilder into one readable amount, converting within weight (g/kg), volume (ml/dl/l) and spoons (ts/ss) and keeping other enheter side by side ("250 g + 2 ss"); `harAvvik` tells whether an avkrysset vare's need has changed since it was bought. **Har hjemme:** `vareMengde` is what's left to buy (the need minus `harHjemme`, converted within each kind), `behovMengde` the whole need, `erHeltHjemme` whether nothing is left, `harAltHjemme` the amounts to store for "Har alt hjemme", and `harNoeSkala` the − / + range for "Har noe" (steps of 50 g/ml, 100 from 1 kg/l, 1 otherwise). **The matlager on the list:** `matlagerHint` ("fryser (2), kjøleskap") and `matlagerForslag` — "alt" when the matlager has at least the need of every kind of enhet, "noe" with its amount when there's less of a one-kind need, nothing when amounts are unknown or can't be compared. Tested in `handleliste.test.ts`.
 
 ---
 

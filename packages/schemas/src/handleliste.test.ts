@@ -5,6 +5,8 @@ import {
   harAltHjemme,
   harAvvik,
   harNoeSkala,
+  matlagerForslag,
+  matlagerHint,
   summerMengder,
   vareMengde,
 } from './handleliste'
@@ -108,5 +110,39 @@ describe('har hjemme', () => {
 
   it('compares an avkrysset vare with what was left to buy', () => {
     expect(harAvvik({ avkrysset: true, kjøptMengde: '300 g', kilder: [k(800, 'g')], harHjemme: [k(500, 'g')] })).toBe(false)
+  })
+})
+
+describe('matlageret på handlelisten', () => {
+  const l = (oppbevaring: string, mengde: number | null, enhet: Enhet | null) => ({ oppbevaring, mengde, enhet })
+  const REKKEFØLGE = ['Kjøleskap', 'Fryser', 'Kjøkkenskap', 'Bod']
+
+  it('says where the vare is, counting several in one place', () => {
+    expect(matlagerHint([l('Fryser', 1, 'pakke'), l('Kjøleskap', null, null), l('Fryser', null, null)], REKKEFØLGE)).toBe('kjøleskap, fryser (2)')
+    expect(matlagerHint([], REKKEFØLGE)).toBe('')
+  })
+
+  it('suggests "har alt" when the matlager has enough, converting units', () => {
+    expect(matlagerForslag({ kilder: [k(500, 'g')] }, [l('Kjøkkenskap', 1, 'kg')])).toEqual({ type: 'alt' })
+    expect(matlagerForslag({ kilder: [k(1, 'l')] }, [l('Kjøleskap', 5, 'dl'), l('Kjøleskap', 5, 'dl')])).toEqual({ type: 'alt' })
+  })
+
+  it('suggests "har noe" with the matlager amount when there is less', () => {
+    expect(matlagerForslag({ kilder: [k(800, 'g')] }, [l('Fryser', 400, 'g')])).toEqual({ type: 'noe', mengde: 400 })
+  })
+
+  it('suggests nothing when amounts are unknown or not comparable', () => {
+    expect(matlagerForslag({ kilder: [k(800, 'g')] }, [l('Fryser', 1, 'pakke')])).toBeNull()
+    expect(matlagerForslag({ kilder: [k(800, 'g')] }, [l('Fryser', null, null)])).toBeNull()
+    expect(matlagerForslag({ kilder: [k(800, 'g')] }, [])).toBeNull()
+  })
+
+  it('suggests "har alt" for a vare without an amount ("salt") that is in the matlager', () => {
+    expect(matlagerForslag({ kilder: [k(null, null)] }, [l('Kjøkkenskap', null, null)])).toEqual({ type: 'alt' })
+  })
+
+  it('starts "har noe" at a given amount', () => {
+    expect(harNoeSkala({ kilder: [k(800, 'g')], harHjemme: [] }, 400)?.har).toBe(400)
+    expect(harNoeSkala({ kilder: [k(800, 'g')], harHjemme: [] }, 10)?.har).toBe(50)
   })
 })

@@ -485,7 +485,14 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - Page grouped by oppbevaring, oldest first within a butikkvare; add with butikkvare autocomplete, oppbevaring, mengde and best før; edit and delete
 - Fourth tab in the bottom nav, and in the sidebar
 
-### 14c — The matlager on the handleliste
+### 14c — The matlager on the handleliste ✅ Done
+
+**Decisions made:**
+- The 🏠 line shows on varer that aren't ticked or marked yet; once you've decided (har hjemme or bought), it's no longer news
+- The details list each lagervare with its amount, so you can judge yourself when the suggestion can't ("1 pakke" vs 800 g)
+- The suggestion is a yellow "forslag" mark on the chip, shown only while nothing is chosen; "Har noe" starts at the matlager's amount (kept within the − / + range)
+- The handleliste loads the matlager once (no polling); it's the same household changing both
+
 - "🏠 Har i fryser (2), kjøleskap" on varer that are in the matlager
 - Pre-filled suggestion in the vare's details (see decisions)
 

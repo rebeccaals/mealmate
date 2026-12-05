@@ -1,13 +1,17 @@
 import { useState } from 'react'
-import { AlertTriangle, ChevronDown, ChevronUp, Minus, Plus, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronUp, House, Minus, Plus, X } from 'lucide-react'
 import {
   erHeltHjemme,
   harAltHjemme,
   harAvvik,
   harNoeSkala,
+  matlagerForslag,
+  matlagerHint,
+  OPPBEVARINGER,
   summerMengder,
   vareMengde,
   type Kilde,
+  type Lagervare,
   type Vare,
 } from '@mealmate/schemas'
 import { useFjernVareMutation, useKryssAvMutation, useSetHarHjemmeMutation } from '@/features/handleliste/handlelisteApi'
@@ -48,17 +52,30 @@ function beskrivKilde(k: Kilde): string {
 
 // "Har dere dette hjemme?" in the vare's details: all of it, or some with − / +. Tapping the chosen
 // one again clears it. "Har noe" is only offered when the need is one kind of enhet (harNoeSkala).
-function HarHjemmeValg({ vare }: { vare: Vare }) {
+// What's in the matlager is listed above, and the choice it points to is marked "forslag" — but
+// nothing is applied until you tap it.
+function HarHjemmeValg({ vare, lagervarer }: { vare: Vare; lagervarer: Lagervare[] }) {
   const [sett] = useSetHarHjemmeMutation()
-  const skala = harNoeSkala(vare)
+  const forslag = matlagerForslag(vare, lagervarer)
+  const skala = harNoeSkala(vare, forslag?.type === 'noe' ? forslag.mengde : undefined)
   const alt = erHeltHjemme(vare)
   const noe = vare.harHjemme.length > 0 && !alt
+  const ingenValgt = !alt && !noe
 
   const settMengde = (mengde: number) => sett({ id: vare.id, mengder: [{ mengde, enhet: skala!.enhet }] })
 
   return (
     <div className="flex flex-col gap-2.5">
       <span className="text-xs text-muted-foreground">Har dere {vare.navn.toLowerCase()} hjemme?</span>
+      {lagervarer.length > 0 && (
+        <span className="flex items-start gap-1.5 text-xs text-primary">
+          <House size={13} aria-hidden className="mt-px shrink-0" />
+          <span>
+            I matlageret:{' '}
+            {lagervarer.map((l) => [l.oppbevaring, summerMengder([l])].filter(Boolean).join(' · ')).join(', ')}
+          </span>
+        </span>
+      )}
       <div className="flex flex-wrap gap-1.5">
         <Chip
           selected={alt}
@@ -66,10 +83,12 @@ function HarHjemmeValg({ vare }: { vare: Vare }) {
           className="h-10"
         >
           Har alt hjemme
+          {ingenValgt && forslag?.type === 'alt' && <ForslagMerke />}
         </Chip>
         {skala && (
           <Chip selected={noe} onClick={() => (noe ? sett({ id: vare.id, mengder: [] }) : settMengde(skala.har))} className="h-10">
             Har noe
+            {ingenValgt && forslag?.type === 'noe' && <ForslagMerke />}
           </Chip>
         )}
       </div>
@@ -104,7 +123,11 @@ function HarHjemmeValg({ vare }: { vare: Vare }) {
   )
 }
 
-export default function VareRad({ vare }: { vare: Vare }) {
+function ForslagMerke() {
+  return <span className="ml-1.5 rounded-full bg-kategori-gul/20 px-2 py-0.5 text-[11px] font-bold text-kategori-gul">forslag</span>
+}
+
+export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagervarer?: Lagervare[] }) {
   const [åpen, setÅpen] = useState(false)
   const [kryssAv] = useKryssAvMutation()
   const [fjern, { isLoading: fjerner }] = useFjernVareMutation()
@@ -116,6 +139,8 @@ export default function VareRad({ vare }: { vare: Vare }) {
   const kilder = [...new Set(vare.kilder.map(kortKilde))].join(', ')
   // Some of it is at home: shown under the name, the amount on the right is what's left to buy
   const harNoeHjemme = vare.harHjemme.length > 0 && !erHeltHjemme(vare) ? summerMengder(vare.harHjemme) : ''
+  // Where the matlager has it, until it's bought or marked: "Har i fryser (2), kjøleskap"
+  const iMatlageret = !vare.avkrysset && vare.harHjemme.length === 0 ? matlagerHint(lagervarer, OPPBEVARINGER) : ''
 
   return (
     <li className="border-b last:border-b-0">
@@ -135,6 +160,12 @@ export default function VareRad({ vare }: { vare: Vare }) {
             <span className={cn('font-semibold', vare.avkrysset && 'line-through')}>{vare.navn}</span>
             {kilder && <span className="truncate text-xs text-muted-foreground">{kilder}</span>}
             {harNoeHjemme && <span className="text-xs text-primary">har {harNoeHjemme} hjemme</span>}
+            {iMatlageret && (
+              <span className="flex items-center gap-1 text-xs text-primary">
+                <House size={12} aria-hidden className="shrink-0" />
+                <span className="truncate">Har i {iMatlageret}</span>
+              </span>
+            )}
             {avvik && (
               <span className="mt-0.5 flex items-center gap-1 text-xs text-amber-400">
                 <AlertTriangle size={12} aria-hidden />
@@ -173,7 +204,7 @@ export default function VareRad({ vare }: { vare: Vare }) {
         <div className="mb-3 flex flex-col gap-1.5 rounded-2xl bg-white/6 px-3.5 py-2.5">
           {!vare.avkrysset && (
             <div className="mb-1.5 border-b border-white/10 pb-3">
-              <HarHjemmeValg vare={vare} />
+              <HarHjemmeValg vare={vare} lagervarer={lagervarer} />
             </div>
           )}
           {vare.kilder.length === 0 && <p className="text-xs text-muted-foreground">Ingen kilder lenger.</p>}

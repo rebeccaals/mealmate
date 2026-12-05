@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
-import { AVDELINGSNAVN, behovMengde, erHeltHjemme, type Avdeling } from '@mealmate/schemas'
+import { AVDELINGSNAVN, behovMengde, erHeltHjemme, type Avdeling, type Lagervare } from '@mealmate/schemas'
 import {
   useFjernAvkryssedeMutation,
   useGetHandlelisteQuery,
   useSetAvdelingsrekkefølgeMutation,
   useSetHarHjemmeMutation,
 } from '@/features/handleliste/handlelisteApi'
+import { useGetLagervarerQuery } from '@/features/matlager/matlagerApi'
 import LeggTilVare from '@/components/handleliste/LeggTilVare'
 import VareRad from '@/components/handleliste/VareRad'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -48,6 +49,7 @@ export default function HandlelistePage() {
   // Picks up the other person's changes while the list is open (ADR-006)
   const { data, isLoading } = useGetHandlelisteQuery(undefined, { pollingInterval: 5000, skipPollingIfUnfocused: true })
   const [fjernAvkryssede, { isLoading: fjerner }] = useFjernAvkryssedeMutation()
+  const { data: lagervarer } = useGetLagervarerQuery()
   const [setHarHjemme] = useSetHarHjemmeMutation()
   const [visRekkefølge, setVisRekkefølge] = useState(false)
   const [visHjemme, setVisHjemme] = useState(true)
@@ -66,6 +68,13 @@ export default function HandlelistePage() {
         .filter((g) => g.varer.length > 0),
     }
   }, [data])
+
+  // What the matlager has of each butikkvare, for the 🏠 line and the suggestions in a vare's details
+  const iMatlageret = useMemo(() => {
+    const kart = new Map<string, Lagervare[]>()
+    for (const l of lagervarer ?? []) kart.set(l.butikkvareId, [...(kart.get(l.butikkvareId) ?? []), l])
+    return kart
+  }, [lagervarer])
 
   const totalt = iListen.length
   const antallHandlet = iListen.filter((v) => v.avkrysset).length
@@ -124,7 +133,7 @@ export default function HandlelistePage() {
               </span>
             </div>
             <ul>
-              {varer.map((v) => <VareRad key={v.id} vare={v} />)}
+              {varer.map((v) => <VareRad key={v.id} vare={v} lagervarer={iMatlageret.get(v.butikkvareId) ?? []} />)}
             </ul>
           </Card>
         ))}
