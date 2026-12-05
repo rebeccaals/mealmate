@@ -60,7 +60,7 @@ export function Sheet({ open, onClose, title, children, className, midtstilt = f
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          'absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto bg-panel px-5 pt-2 pb-7 safe-area-bottom',
+          'absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto bg-panel px-5 pt-2 pb-[max(1.75rem,env(safe-area-inset-bottom))]',
           'rounded-t-[28px] focus:outline-none',
           midtstilt
             ? 'md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[460px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:px-6 md:pt-6 md:border md:border-white/20 md:shadow-[0_24px_70px_rgba(0,0,0,0.55)]'

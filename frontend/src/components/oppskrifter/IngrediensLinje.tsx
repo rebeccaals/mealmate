@@ -101,7 +101,7 @@ export default function IngrediensLinje({
                 value={avdeling ?? ''}
                 onChange={(e) => onAvdeling(e.target.value ? (e.target.value as Avdeling) : null)}
                 aria-label="Avdeling for ny vare"
-                className="h-9 w-auto px-3 text-xs"
+                className="h-9 w-auto pl-3 pr-9 text-xs"
               >
                 <option value="">Avdeling…</option>
                 {AVDELINGER.map((a) => (

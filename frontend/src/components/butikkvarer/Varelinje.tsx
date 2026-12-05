@@ -32,7 +32,7 @@ export function VarelinjeTolkning({ tekst, setTekst, avdeling, setAvdeling }: {
             value={avdeling ?? ''}
             onChange={(e) => setAvdeling(e.target.value ? (e.target.value as Avdeling) : null)}
             aria-label="Avdeling for ny vare"
-            className="h-9 w-auto px-3 text-xs"
+            className="h-9 w-auto pl-3 pr-9 text-xs"
           >
             <option value="">Avdeling…</option>
             {AVDELINGER.map((a) => <option key={a} value={a}>{AVDELINGSNAVN[a]}</option>)}

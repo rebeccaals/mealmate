@@ -2,6 +2,7 @@ import { AlertTriangle, ShoppingCart } from 'lucide-react'
 import type { MåltidResponse } from '@mealmate/schemas'
 import { cn } from '@/lib/utils'
 import { cardVariants } from '@/components/ui/variants'
+import { Tag } from '@/components/ui/Chip'
 
 interface Props {
   måltid: MåltidResponse
@@ -17,17 +18,12 @@ interface Props {
 /**
  * A planned måltid: a colour square with the first letter; then the måltidstype (with a cart when
  * it's in the handleliste, and a warning sign if something bought no longer matches), the first
- * oppskrift (or the notat in italics), the kategorier, and "+1 oppskrift · 4 porsjoner" — each on
- * its own line.
+ * oppskrift (or the notat in italics), the kategorier as labels in their colours, "+1 oppskrift",
+ * and the porsjoner — each on its own line.
  */
 export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false }: Props) {
   const [første, ...resten] = måltid.oppskrifter
   const tittel = første ? første.tittel : (måltid.notat ?? '')
-  const kategorier = måltid.kategorier.map((k) => k.navn).join(', ')
-  const porsjoner = [
-    resten.length > 0 && `+${resten.length} ${resten.length === 1 ? 'oppskrift' : 'oppskrifter'}`,
-    første && `${måltid.porsjoner} porsjoner`,
-  ].filter(Boolean).join(' · ')
 
   const type = (
     <span className={cn('flex items-center gap-1.5 font-bold tracking-[0.06em] text-muted-foreground uppercase', kompakt ? 'text-[10px]' : 'text-[11px]')}>
@@ -75,8 +71,17 @@ export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt =
         <span className={cn('leading-tight font-bold', kompakt ? 'text-sm' : 'text-base', !første && 'font-semibold text-primary italic')}>
           {tittel}
         </span>
-        {kategorier && <span className={linje}>{kategorier}</span>}
-        {porsjoner && <span className={linje}>{porsjoner}</span>}
+        {måltid.kategorier.length > 0 && (
+          <span className="my-0.5 flex flex-wrap gap-1">
+            {måltid.kategorier.map((k) => (
+              <Tag key={k.id} farge={k.farge} className={kompakt ? 'px-2 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'}>
+                {k.navn}
+              </Tag>
+            ))}
+          </span>
+        )}
+        {resten.length > 0 && <span className={linje}>+{resten.length} {resten.length === 1 ? 'oppskrift' : 'oppskrifter'}</span>}
+        {første && <span className={linje}>{måltid.porsjoner} porsjoner</span>}
       </span>
     </button>
   )

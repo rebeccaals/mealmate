@@ -13,9 +13,13 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return <textarea className={cn(fieldClass, 'min-h-24 rounded-2xl px-4 py-3 text-[15px]', className)} {...props} />
 }
 
-/** Native dropdown with the same look as Input. */
+/**
+ * Native dropdown with the same look as Input, and its own arrow (`select-pil`) with as much room on
+ * the right as the text has on the left. To make it narrower, pass `pl-3 pr-9` (not `px-…`, which
+ * would cover the arrow).
+ */
 export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(fieldClass, 'h-12 rounded-full px-4 text-[15px]', className)} {...props} />
+  return <select className={cn(fieldClass, 'select-pil h-12 cursor-pointer rounded-full pr-10 pl-4 text-[15px]', className)} {...props} />
 }
 
 /**

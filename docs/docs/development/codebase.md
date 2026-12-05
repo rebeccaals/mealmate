@@ -449,7 +449,8 @@ Small components that every page builds on, so a button or text field looks the 
 - **`Chip.tsx`** — `Chip` is a round filter button (`selected` makes it light blue and sets `aria-pressed`). `Tag` is a small label that can't be clicked, optionally in a kategori colour (`farge="rosa"`).
 - **`Card.tsx`** — a translucent box. For a clickable card, put `cardVariants({ interactive: true })` on the link or button instead.
 - **`Checkbox.tsx`** — the square tick box in handleliste and ingredient rows. It's only the picture: the whole row is what you tap, so the row gets `role="checkbox"` and `aria-checked`.
-- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open. With `midtstilt` it's a dialog in the middle of the screen on a wide screen instead, with a light border, a shadow and a darker backdrop so its edge stands out (used for "Vi har laget dette" and "Legg i matlageret?"); on a phone it's still a bottom sheet.
+- **`Input.tsx`** — `Select` has its own arrow (the `select-pil` utility in `index.css`) with as much room on the right as the text has on the left; the browser's own arrow sat tight against the edge. Make one narrower with `pl-3 pr-9`, not `px-…`.
+- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open. The bottom padding is `max(1.75rem, safe area)` (the `safe-area-bottom` utility used to replace it with 0 on a computer, leaving buttons against the edge). With `midtstilt` it's a dialog in the middle of the screen on a wide screen instead, with a light border, a shadow and a darker backdrop so its edge stands out (used for "Vi har laget dette" and "Legg i matlageret?"); on a phone it's still a bottom sheet.
 - **`Skeleton.tsx`** — pulsing grey placeholders shown while data loads. `SkeletonList` is a column of them and tells screen readers "Laster". Replaces the old "Laster…" text.
 
 ---
@@ -517,7 +518,7 @@ The week at a glance on a phone, inside the page header: for each day a little c
 
 ### `components/ukesmeny/MåltidKort.tsx`
 
-One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier, and "+1 oppskrift · 4 porsjoner". `kompakt` is a smaller, stacked version for the desktop week grid.
+One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner". `kompakt` is a smaller, stacked version for the desktop week grid.
 
 ---
 
@@ -575,7 +576,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
-- **Filters:** one row of `Chip`s — one per måltidstype, several at once (none chosen = all; an oppskrift shows if it suits any of the chosen), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). Every chip has an empty circle that gets a ✓ when chosen, so it reads as on/off rather than pick-one, and the chip keeps its width. They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Filters:** one row of `FilterKnapp`s (rounded rectangles with a small checkbox that gets a ✓ — they read as tick-as-many-as-you-like, unlike round chips) — one per måltidstype, several at once (none chosen = all; an oppskrift shows if it suits any of the chosen), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They keep their width whether chosen or not. They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
 - **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a plain block with the tittel's first letter in big type. Laget isn't shown on the card, then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".

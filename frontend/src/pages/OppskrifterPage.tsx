@@ -1,10 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Circle, CircleCheck, Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Chip } from '@/components/ui/Chip'
 import { SearchInput } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { buttonVariants, cardVariants } from '@/components/ui/variants'
@@ -52,6 +51,34 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
   )
 }
 
+// A filter you turn on and off: a rounded rectangle with a small checkbox in front, so it reads as
+// "tick as many as you like" (unlike a round chip, which reads as "pick one"). Same width either way
+function FilterKnapp({ valgt, onClick, children }: { valgt: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={valgt}
+      onClick={onClick}
+      className={cn(
+        'inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3.5 text-sm font-bold whitespace-nowrap transition-colors',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        valgt ? 'border-primary bg-primary/15' : 'border-input bg-card hover:bg-white/12',
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'flex size-4 shrink-0 items-center justify-center rounded-[5px] border-[1.5px]',
+          valgt ? 'border-primary bg-primary text-primary-foreground' : 'border-white/45',
+        )}
+      >
+        {valgt && <Check size={12} strokeWidth={3} />}
+      </span>
+      {children}
+    </button>
+  )
+}
+
 export default function OppskrifterPage() {
   const { data: oppskrifter = [], isLoading } = useGetOppskrifterQuery()
   const [søk, setSøk] = useState('')
@@ -91,24 +118,21 @@ export default function OppskrifterPage() {
       </PageHeader>
 
       {/* Filters in one row: måltidstyper (several at once, none = all), then "Aldri laget før" / "Laget"
-          (tap again to clear). Each has an empty circle that gets a ✓ when chosen — reads as on/off, and the chip keeps its width.
+          (tap again to clear). Each is a rounded rectangle with a small checkbox (FilterKnapp).
           They combine with the search */}
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         {MÅLTIDSTYPER.map((t) => (
-          <Chip key={t} selected={måltidstyper.includes(t)} onClick={() => veksleMåltidstype(t)} className="gap-1.5">
-            {måltidstyper.includes(t) ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
+          <FilterKnapp key={t} valgt={måltidstyper.includes(t)} onClick={() => veksleMåltidstype(t)}>
             {t}
-          </Chip>
+          </FilterKnapp>
         ))}
         <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-white/15" />
-        <Chip selected={laget === false} onClick={() => setLaget(laget === false ? null : false)} className="gap-1.5">
-          {laget === false ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
+        <FilterKnapp valgt={laget === false} onClick={() => setLaget(laget === false ? null : false)}>
           Aldri laget før
-        </Chip>
-        <Chip selected={laget === true} onClick={() => setLaget(laget === true ? null : true)} className="gap-1.5">
-          {laget === true ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
+        </FilterKnapp>
+        <FilterKnapp valgt={laget === true} onClick={() => setLaget(laget === true ? null : true)}>
           Laget
-        </Chip>
+        </FilterKnapp>
       </div>
 
 

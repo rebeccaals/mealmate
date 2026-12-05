@@ -48,7 +48,7 @@ function AvdelingVelger({ value, onChange, disabled, className }: { value: Avdel
       onChange={(e) => onChange(e.target.value as Avdeling)}
       disabled={disabled}
       aria-label="Avdeling"
-      className={cn('h-10 w-auto px-3 text-sm', className)}
+      className={cn('h-10 w-auto pl-3 pr-9 text-sm', className)}
     >
       {AVDELINGER.map((a) => (
         <option key={a} value={a}>{AVDELINGSNAVN[a]}</option>

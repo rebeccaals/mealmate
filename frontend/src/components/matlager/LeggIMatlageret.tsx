@@ -86,7 +86,7 @@ export default function LeggIMatlageret({ kjøpt, onFjern, onFerdig }: {
                 onChange={(e) => setOppbevaring((o) => ({ ...o, [v.butikkvareId]: e.target.value as Oppbevaring }))}
                 disabled={!valgt}
                 aria-label={`Oppbevaring for ${v.navn}`}
-                className="h-10 w-36 shrink-0 px-3 text-sm"
+                className="h-10 w-40 shrink-0 pl-3 pr-9 text-sm"
               >
                 {OPPBEVARINGER.map((o) => <option key={o} value={o}>{o}</option>)}
               </Select>
