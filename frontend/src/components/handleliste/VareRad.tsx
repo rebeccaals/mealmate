@@ -70,8 +70,9 @@ function HarHjemmeValg({ vare, lagervarer }: { vare: Vare; lagervarer: Lagervare
         <Chip
           selected={alt}
           onClick={() => sett({ id: vare.id, mengder: alt ? [] : harAltHjemme(vare.kilder) })}
-          className="h-10"
+          className="h-10 gap-1.5"
         >
+          <House size={14} aria-hidden />
           Har alt hjemme
           {ingenValgt && forslag?.type === 'alt' && <ForslagMerke />}
         </Chip>
@@ -136,8 +137,6 @@ export default function VareRad({ vare, lagervarer = [], åpen, onVeksle }: {
   const avvik = harAvvik(vare)
   // Avkryssede varer show what was bought, har hjemme ones what was needed, the rest what's left to buy
   const visMengde = vare.avkrysset ? vare.kjøptMengde : hjemme ? behovMengde(vare) : mengde
-  // Some of it is at home: shown under the name, the amount on the right is what's left to buy
-  const harNoeHjemme = vare.harHjemme.length > 0 && !erHeltHjemme(vare) ? summerMengder(vare.harHjemme) : ''
   // Where the matlager has it, until it's bought or marked: "Har i fryser (2), kjøleskap"
   const iMatlageret = !ferdig && vare.harHjemme.length === 0 ? matlagerHint(lagervarer, OPPBEVARINGER) : ''
 
@@ -158,7 +157,6 @@ export default function VareRad({ vare, lagervarer = [], åpen, onVeksle }: {
           <Checkbox checked={vare.avkrysset} />
           <span className={cn('flex min-w-0 flex-1 flex-col gap-px', ferdig && 'opacity-50')}>
             <span className={cn('font-semibold', ferdig && 'line-through')}>{vare.navn}</span>
-            {harNoeHjemme && <span className="text-xs text-primary">har {harNoeHjemme} hjemme</span>}
             {iMatlageret && (
               <span className="flex items-center gap-1 text-xs text-primary">
                 <House size={12} aria-hidden className="shrink-0" />
@@ -225,7 +223,7 @@ export default function VareRad({ vare, lagervarer = [], åpen, onVeksle }: {
               <span className="tabular-nums">{summerMengder([k])}</span>
             </p>
           ))}
-          {/* Indented like the chips above (1 px border + px-4), so the icon lines up under "Har alt hjemme" */}
+          {/* Indented like the chips above (1 px border + px-4), so the icon lines up under the house on "Har alt hjemme" */}
           <div className="flex flex-wrap">
             {vare.ikkeFunnet ? (
               <Button variant="ghost" onClick={() => setIkkeFunnet({ id: vare.id, ikkeFunnet: false })} className="ml-px h-10 px-4 text-primary">
