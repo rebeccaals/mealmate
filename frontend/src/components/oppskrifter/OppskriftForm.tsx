@@ -1,11 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { skipToken } from '@reduxjs/toolkit/query/react'
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
-import { useGetOppskriftQuery, useCreateOppskriftMutation, useUpdateOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
+import { useGetOppskriftQuery, useCreateOppskriftMutation, useUpdateOppskriftMutation, useLastOppBildeMutation } from '@/features/oppskrifter/oppskrifterApi'
+import { forminsk } from '@/lib/bilde'
 import { useGetButikkvarerQuery } from '@/features/butikkvarer/butikkvarerApi'
 import {
   AvdelingSchema,
@@ -19,6 +20,8 @@ import {
   type IngrediensRequest,
 } from '@mealmate/schemas'
 import IngrediensLinje from './IngrediensLinje'
+import BilderEditor from './BilderEditor'
+import NyeBilder from './NyeBilder'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -85,6 +88,10 @@ export default function OppskriftForm() {
   const { data: existing } = useGetOppskriftQuery(id ?? skipToken)
   const [createOppskrift] = useCreateOppskriftMutation()
   const [updateOppskrift] = useUpdateOppskriftMutation()
+  const [lastOppBilde] = useLastOppBildeMutation()
+  // A new oppskrift's bilder, uploaded once it's saved (an existing one's are saved straight away)
+  const [nyeBilder, setNyeBilder] = useState<File[]>([])
+  const [bildeStatus, setBildeStatus] = useState<string | null>(null)
 
   const { register, control, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
@@ -147,6 +154,16 @@ export default function OppskriftForm() {
       navigate(`/oppskrifter/${id}`)
     } else {
       const opprettet = await createOppskrift(payload).unwrap()
+      // One at a time, in the chosen order. If one fails, the oppskrift is still saved: the rest can be
+      // added from the oppskrift's "⋯" menu
+      try {
+        for (const [i, fil] of nyeBilder.entries()) {
+          setBildeStatus(`Laster opp bilde ${i + 1} av ${nyeBilder.length} …`)
+          await lastOppBilde({ oppskriftId: opprettet.id, bilde: await forminsk(fil) }).unwrap()
+        }
+      } catch {
+        alert('Oppskriften er lagret, men ikke alle bildene ble lastet opp. Legg dem til fra «⋯» på oppskriften.')
+      }
       navigate(`/oppskrifter/${opprettet.id}`)
     }
   }
@@ -193,6 +210,19 @@ export default function OppskriftForm() {
           </div>
         </div>
 
+        {/* Bilder: the first one is shown on the card */}
+        <section className="flex flex-col gap-2">
+          <h2 className={seksjonTittel}>Bilder</h2>
+          <p className="text-sm text-muted-foreground">
+            Det første bildet vises på oppskriftskortet.{isEdit && ' Endringer i bildene lagres med en gang.'}
+          </p>
+          {isEdit && existing ? (
+            <BilderEditor oppskriftId={existing.id} bilder={existing.bilder} visHjelpetekst={false} />
+          ) : (
+            <NyeBilder filer={nyeBilder} onChange={setNyeBilder} />
+          )}
+        </section>
+
         {/* Ingredienser */}
         <section className="flex flex-col gap-2">
           <h2 className={seksjonTittel}>Ingredienser *</h2>
@@ -233,8 +263,10 @@ export default function OppskriftForm() {
           {errors.steg?.message && <p className={errorClass}>{errors.steg.message}</p>}
           <Card className="flex flex-col gap-3 p-3">
             {stegFields.map((field, index) => (
+              // One row per steg: number, text, and to the right ↑ / ↓ stacked and the bin, centred on the
+              // text — like the bin on an ingrediens, so there's no extra row of buttons under each steg
               <div key={field.id} className="flex items-start gap-3">
-                <span className="mt-2.5 flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
+                <span className="mt-[18px] flex size-[34px] shrink-0 items-center justify-center rounded-full bg-primary font-display font-extrabold text-primary-foreground">
                   {index + 1}
                 </span>
                 <div className="flex flex-1 flex-col gap-1">
@@ -246,17 +278,19 @@ export default function OppskriftForm() {
                     {...register(`steg.${index}.value`)}
                   />
                   {errors.steg?.[index]?.value && <p className={errorClass}>{errors.steg[index].value.message}</p>}
-                  <div className="flex justify-end gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="text-muted-foreground">
+                </div>
+                <div className="-ml-2 flex shrink-0 items-center">
+                  <div className="flex flex-col">
+                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index - 1)} disabled={index === 0} aria-label={`Flytt steg ${index + 1} opp`} className="size-9 text-muted-foreground">
                       <ChevronUp size={18} />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="text-muted-foreground">
+                    <Button variant="ghost" size="icon" onClick={() => moveSteg(index, index + 1)} disabled={index === stegFields.length - 1} aria-label={`Flytt steg ${index + 1} ned`} className="size-9 text-muted-foreground">
                       <ChevronDown size={18} />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => removeSteg(index)} disabled={stegFields.length === 1} aria-label={`Fjern steg ${index + 1}`} className="text-muted-foreground hover:text-destructive">
-                      <Trash2 size={16} />
-                    </Button>
                   </div>
+                  <Button variant="ghost" size="icon" onClick={() => removeSteg(index)} disabled={stegFields.length === 1} aria-label={`Fjern steg ${index + 1}`} className="text-muted-foreground hover:text-destructive">
+                    <Trash2 size={16} />
+                  </Button>
                 </div>
               </div>
             ))}
@@ -280,7 +314,7 @@ export default function OppskriftForm() {
         </section>
 
         <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full md:w-auto md:self-start">
-          {isSubmitting ? 'Lagrer…' : isEdit ? 'Lagre endringer' : 'Opprett oppskrift'}
+          {bildeStatus ?? (isSubmitting ? 'Lagrer…' : isEdit ? 'Lagre endringer' : 'Opprett oppskrift')}
         </Button>
       </form>
     </div>

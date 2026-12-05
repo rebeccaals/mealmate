@@ -7,6 +7,7 @@ import {
 } from '@/features/oppskrifter/oppskrifterApi'
 import { bildeUrl, forminsk } from '@/lib/bilde'
 import { Button } from '@/components/ui/Button'
+import { cn } from '@/lib/utils'
 
 const MAKS = 10
 
@@ -14,7 +15,12 @@ const MAKS = 10
  * The oppskrift's bilder in a Sheet: add (several at once, made smaller first), move left/right,
  * delete. The first one is shown on the oppskrift's card. Every change is saved straight away.
  */
-export default function BilderEditor({ oppskriftId, bilder }: { oppskriftId: string; bilder: string[] }) {
+export default function BilderEditor({ oppskriftId, bilder, visHjelpetekst = true }: {
+  oppskriftId: string
+  bilder: string[]
+  /** Off in the form, which explains it itself */
+  visHjelpetekst?: boolean
+}) {
   const filvelger = useRef<HTMLInputElement>(null)
   const [lastOpp] = useLastOppBildeMutation()
   const [slett, { isLoading: sletter }] = useSlettBildeMutation()
@@ -49,10 +55,10 @@ export default function BilderEditor({ oppskriftId, bilder }: { oppskriftId: str
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Det første bildet vises på oppskriftskortet. Maks {MAKS} bilder.</p>
+      {visHjelpetekst && <p className="text-sm text-muted-foreground">Det første bildet vises på oppskriftskortet. Maks {MAKS} bilder.</p>}
 
       {bilder.length > 0 && (
-        <ul className="grid grid-cols-2 gap-3">
+        <ul className={cn('grid grid-cols-2 gap-3', !visHjelpetekst && 'md:grid-cols-3')}>
           {bilder.map((id, i) => (
             <li key={id} className="flex flex-col gap-1.5">
               <div className="relative">

@@ -601,7 +601,11 @@ Full oppskrift view, built to be used while cooking.
 
 ### `components/oppskrifter/BilderEditor.tsx`
 
-The oppskrift's bilder in a `Sheet` (from "⋯" → "Legg til bilder" / "Bilder (n)" on the oppskrift): thumbnails two by two, the first marked "På kortet", each with ← / → to move it and a bin to delete it, and "Legg til bilder" (several at once). Each photo is made smaller with `forminsk` and uploaded one at a time ("Laster opp 2 av 3 …"), so they keep the order they were picked in. Every change is saved straight away.
+The oppskrift's bilder in a `Sheet` (from "⋯" → "Legg til bilder" / "Bilder (n)" on the oppskrift): thumbnails two by two, the first marked "På kortet", each with ← / → to move it and a bin to delete it, and "Legg til bilder" (several at once). Each photo is made smaller with `forminsk` and uploaded one at a time ("Laster opp 2 av 3 …"), so they keep the order they were picked in. Every change is saved straight away. Also used in the form when editing (`visHjelpetekst={false}`, three across on a wide screen).
+
+### `components/oppskrifter/NyeBilder.tsx`
+
+Bilder for a new oppskrift in the form, before it exists: the same thumbnails, ← / →, bin and "Legg til bilder" as `BilderEditor`, but the picked files are only kept in the form (previews via object URLs). The form uploads them, made smaller and in order, once the oppskrift is created.
 
 ### `components/oppskrifter/Bildevisning.tsx`
 
@@ -613,17 +617,18 @@ Used for both creating (`/oppskrifter/ny`) and editing (`/oppskrifter/:id/redige
 
 Key parts:
 - Basic fields (tittel, beskrivelse, porsjoner, forberedelse/tilberedning in minutes)
+- **Bilder** — when editing, `BilderEditor` (saved straight away); when creating, `NyeBilder`, uploaded after the oppskrift is saved (the button shows "Laster opp bilde 1 av 3 …"). If an upload fails the oppskrift is still saved and the rest can be added from "⋯".
 - **Ingredienser** — one free-text line each (`{ tekst, avdeling }`), rendered by `IngrediensLinje`. Enter inserts a new line below; pasting several lines splits them into rows. When editing, existing ingredienser are turned back into text with `formatIngrediens`. On submit, `tilIngrediensRequest` parses each line and sends the butikkvare by name (the exact stored name if it matched, otherwise capitalised with the chosen avdeling). Blank lines are ignored; a line with only an amount gets an error.
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
 - **Passer til** — a chip per måltidstype; pick as many as fit (kept in the fixed order)
 
-Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Måltidstyper are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
+Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle, the text, and to the right ↑ / ↓ stacked with the bin beside them, so every steg is the same height with the same gaps. Måltidstyper are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
 
 ---
 
 ### `components/oppskrifter/IngrediensLinje.tsx`
 
-One ingredient line in the form. You type "2 ss smør, myk" and right below it the app shows what it understood as small `Tag`s: **2** · **ss** · **Smør ✓** (light blue when it's a known butikkvare) · *myk*. If the name doesn't match a butikkvare exactly, it shows "Ny vare: «…»" with an avdeling picker, and "Mente du:" buttons for close matches — tapping one swaps the name but keeps amount, enhet and merknad. Handles Enter (new line) and multi-line paste (handed back to the form to split into rows).
+One ingredient line in the form. You type "2 ss smør, myk" and right below it the app shows what it understood as small `Tag`s: **2** · **ss** · **Smør ✓** (light blue when it's a known butikkvare) · *myk*. If the name doesn't match a butikkvare exactly, it shows "Ny vare: «…»" with an avdeling picker, and "Mente du:" buttons for close matches — tapping one swaps the name but keeps amount, enhet and merknad. Every piece in that row (amount, enhet, vare, the avdeling picker, suggestions) is 36 px high with the same padding (`DEL`), and `Varelinje` on the handleliste and in the matlager does the same. Handles Enter (new line) and multi-line paste (handed back to the form to split into rows).
 
 ---
 

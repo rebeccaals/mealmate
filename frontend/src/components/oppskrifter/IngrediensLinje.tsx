@@ -14,7 +14,12 @@ import {
 } from '@mealmate/schemas'
 import { Button } from '@/components/ui/Button'
 import { Tag } from '@/components/ui/Chip'
+import { cn } from '@/lib/utils'
 import { Input, Select } from '@/components/ui/Input'
+
+// Every piece in the row under the field (amount, vare, avdeling, suggestions) is the same size:
+// 36 px high, the same padding and a 1 px border (transparent where there's none to see)
+const DEL = 'inline-flex h-9 items-center rounded-full border border-transparent px-3 py-0 text-xs font-bold'
 
 interface Props {
   tekst: string
@@ -85,23 +90,23 @@ export default function IngrediensLinje({
       {/* What the app understood: amount, enhet, the butikkvare (✓ known, or new with avdeling), merknad */}
       {tekst.trim() && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-2 text-xs">
-          {tolket.mengde !== null && <Tag>{formatMengde(tolket.mengde)}</Tag>}
-          {tolket.enhet !== null && <Tag>{tolket.enhet}</Tag>}
+          {tolket.mengde !== null && <Tag className={DEL}>{formatMengde(tolket.mengde)}</Tag>}
+          {tolket.enhet !== null && <Tag className={DEL}>{tolket.enhet}</Tag>}
 
           {treff && (
-            <Tag className="gap-1 bg-primary text-primary-foreground">
+            <Tag className={cn(DEL, 'gap-1 bg-primary text-primary-foreground')}>
               {treff.navn} <Check size={12} aria-hidden />
             </Tag>
           )}
 
           {!treff && tolket.navn && (
             <>
-              <Tag className="border border-dashed border-white/40 bg-transparent">Ny vare: «{tolket.navn}»</Tag>
+              <Tag className={cn(DEL, 'border-dashed border-white/40 bg-transparent')}>Ny vare: «{tolket.navn}»</Tag>
               <Select
                 value={avdeling ?? ''}
                 onChange={(e) => onAvdeling(e.target.value ? (e.target.value as Avdeling) : null)}
                 aria-label="Avdeling for ny vare"
-                className="h-9 w-auto pl-3 pr-9 text-xs"
+                className="h-9 w-auto rounded-full pl-3 pr-9 text-xs"
               >
                 <option value="">Avdeling…</option>
                 {AVDELINGER.map((a) => (
@@ -121,7 +126,7 @@ export default function IngrediensLinje({
                   key={b.id}
                   type="button"
                   onClick={() => brukForslag(b.navn)}
-                  className="h-9 cursor-pointer rounded-full border border-input px-3 font-bold text-foreground transition-colors hover:bg-accent"
+                  className={cn(DEL, 'cursor-pointer border-input text-foreground transition-colors hover:bg-accent')}
                 >
                   {b.navn}
                 </button>
