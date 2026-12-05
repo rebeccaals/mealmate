@@ -96,10 +96,10 @@ export default function Layout() {
           </Button>
         </header>
 
-        {/* pb-28 keeps the content clear of the bottom nav on a phone. Not centred: every page starts the
-            same distance from the sidebar (md:p-8), however narrow it is or wide the screen */}
+        {/* pb-28 keeps the content clear of the bottom nav on a phone. The content area is centred; pages
+            narrower than it keep to its left edge (no mx-auto), so every page starts in the same place */}
         <main className="flex-1 p-4 pb-28 md:p-8">
-          <div className="w-full max-w-6xl">
+          <div className="mx-auto w-full max-w-6xl">
             <Outlet />
           </div>
         </main>
