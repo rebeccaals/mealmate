@@ -32,6 +32,8 @@ export const VareSchema = z.object({
   navn: z.string(),
   avdeling: AvdelingSchema,
   avkrysset: z.boolean(),
+  /** Done with in the store without getting it; never avkrysset at the same time */
+  ikkeFunnet: z.boolean(),
   /** The amount as shown when it was checked off, e.g. "500 g" */
   kjøptMengde: z.string().nullable(),
   avkryssetAv: z.string().nullable(),

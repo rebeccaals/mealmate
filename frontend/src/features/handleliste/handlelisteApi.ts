@@ -58,6 +58,8 @@ export const handlelisteApi = baseApi.injectEndpoints({
           if (vare) {
             vare.avkrysset = avkrysset
             vare.kjøptMengde = kjøptMengde
+            // Bought after all: no longer ikke funnet
+            if (avkrysset) vare.ikkeFunnet = false
           }
         }))
         try {
@@ -71,6 +73,28 @@ export const handlelisteApi = baseApi.injectEndpoints({
     fjernVare: builder.mutation<Handleliste, string>({
       query: (id) => ({ url: `handleliste/varer/${id}`, method: 'DELETE' }),
       ...oppdaterCache,
+    }),
+    // Ikke funnet: the other way to tick a vare (it unticks it). Optimistic, like ticking
+    setIkkeFunnet: builder.mutation<Handleliste, { id: string; ikkeFunnet: boolean }>({
+      query: ({ id, ikkeFunnet }) => ({ url: `handleliste/varer/${id}/ikke-funnet`, method: 'PUT', body: { ikkeFunnet } }),
+      async onQueryStarted({ id, ikkeFunnet }, { dispatch, queryFulfilled }) {
+        const patch = dispatch(handlelisteApi.util.updateQueryData('getHandleliste', undefined, (liste) => {
+          const vare = liste.varer.find((v) => v.id === id)
+          if (!vare) return
+          vare.ikkeFunnet = ikkeFunnet
+          if (ikkeFunnet) {
+            vare.avkrysset = false
+            vare.kjøptMengde = null
+            vare.avkryssetAv = null
+          }
+        }))
+        try {
+          const { data } = await queryFulfilled
+          dispatch(handlelisteApi.util.upsertQueryData('getHandleliste', undefined, data))
+        } catch {
+          patch.undo()
+        }
+      },
     }),
     // Har hjemme: replaces what the household has of the vare (empty = "Trenger likevel").
     // Optimistic, so tapping − / + feels instant
@@ -127,5 +151,6 @@ export const {
   useFjernVareMutation,
   useFjernAvkryssedeMutation,
   useSetHarHjemmeMutation,
+  useSetIkkeFunnetMutation,
   useSetAvdelingsrekkefølgeMutation,
 } = handlelisteApi

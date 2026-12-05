@@ -58,7 +58,7 @@ export default function HandlelistePage() {
   // avdeling. Avkryssede varer stay where they are, just crossed out
   const { grupper, iListen, hjemme } = useMemo(() => {
     const varer = data?.varer ?? []
-    const hjemme = varer.filter((v) => !v.avkrysset && erHeltHjemme(v))
+    const hjemme = varer.filter((v) => !v.avkrysset && !v.ikkeFunnet && erHeltHjemme(v))
     const iListen = varer.filter((v) => !hjemme.includes(v))
     return {
       hjemme,
@@ -77,7 +77,8 @@ export default function HandlelistePage() {
   }, [lagervarer])
 
   const totalt = iListen.length
-  const antallHandlet = iListen.filter((v) => v.avkrysset).length
+  // Bought or ikke funnet: both are done with in the store
+  const antallHandlet = iListen.filter((v) => v.avkrysset || v.ikkeFunnet).length
   const tom = !isLoading && totalt === 0 && hjemme.length === 0
   const andelHandlet = totalt > 0 ? Math.round((100 * antallHandlet) / totalt) : 0
 

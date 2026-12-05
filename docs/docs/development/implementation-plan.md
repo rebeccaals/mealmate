@@ -496,7 +496,13 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 - "🏠 Har i fryser (2), kjøleskap" on varer that are in the matlager
 - Pre-filled suggestion in the vare's details (see decisions)
 
-### 14d — Ikke funnet
+### 14d — Ikke funnet ✅ Done
+
+**Decisions made:**
+- A separate `IkkeFunnet` flag on the vare, never together with `Avkrysset`: marking it unticks the vare, and ticking it (found it after all — tap the row) clears the mark
+- "Fjern handlede" keeps ikke funnet varer with their kilder and clears the flag; one is never removed as a "har hjemme" vare, even if the app sends it as one
+- Ikke funnet varer hide the "Har dere … hjemme?" choices and the 🏠 line, and count as done in the progress bar (the text still says "varer handlet")
+
 - New state on a vare, set and cleared from the vare's details; its own mark; counted as done in the progress bar
 - "Fjern handlede" keeps ikke funnet varer and resets them to ordinary varer
 

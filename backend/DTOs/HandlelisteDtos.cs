@@ -10,6 +10,7 @@ public record VareDto(
     string Navn,
     Avdeling Avdeling,
     bool Avkrysset,
+    bool IkkeFunnet,
     string? KjøptMengde,
     string? AvkryssetAv,
     List<KildeDto> Kilder,
@@ -40,6 +41,8 @@ public record LeggTilOppskriftRequest(Guid OppskriftId, int Porsjoner);
 public record LeggTilVareRequest(string ButikkvareNavn, Avdeling? Avdeling, decimal? Mengde, Enhet? Enhet);
 
 public record KryssAvRequest(bool Avkrysset, string? KjøptMengde);
+
+public record IkkeFunnetRequest(bool IkkeFunnet);
 
 // Replaces the vare's har hjemme amounts; an empty list clears it ("Trenger likevel")
 public record HarHjemmeRequest(List<MengdeDto> Mengder);

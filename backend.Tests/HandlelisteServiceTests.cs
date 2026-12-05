@@ -291,6 +291,47 @@ public class HandlelisteServiceTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Empty(igjen.HarHjemme);
     }
 
+    // ---------- Ikke funnet ----------
+
+    [Fact]
+    public async Task Ikke_funnet_krysser_ut_avkrysset()
+    {
+        var ris = await Butikkvare("Ris");
+        var måltid = await Måltid(porsjoner: 2, await Oppskrift("Ris", porsjoner: 2, (ris, 500, Enhet.G)));
+        await Service(s => s.LeggTilMåltiderAsync([måltid]));
+        await KryssAv(ris, "500 g");
+        var vareId = await VareId(ris);
+
+        await Service(s => s.SettIkkeFunnetAsync(vareId, true));
+
+        await using var db = pg.NyDb();
+        var vare = await db.Varer.SingleAsync();
+        Assert.True(vare.IkkeFunnet);
+        Assert.False(vare.Avkrysset);
+        Assert.Null(vare.KjøptMengde);
+    }
+
+    [Fact]
+    public async Task Fjern_handlede_beholder_ikke_funnet_som_vanlig_vare()
+    {
+        var ris = await Butikkvare("Ris");
+        var koriander = await Butikkvare("Koriander");
+        var måltid = await Måltid(porsjoner: 2, await Oppskrift("Gryte", porsjoner: 2, (ris, 500, Enhet.G), (koriander, 1, Enhet.Pakke)));
+        await Service(s => s.LeggTilMåltiderAsync([måltid]));
+        await KryssAv(ris, "500 g");
+        var korianderId = await VareId(koriander);
+        await Service(s => s.SettIkkeFunnetAsync(korianderId, true));
+
+        // Even if the app also sent it as a "har hjemme" vare, ikke funnet wins
+        await Service(s => s.FjernHandledeAsync([korianderId]));
+
+        await using var db = pg.NyDb();
+        var igjen = await db.Varer.Include(v => v.Kilder).SingleAsync();
+        Assert.Equal(koriander, igjen.ButikkvareId);
+        Assert.False(igjen.IkkeFunnet);
+        Assert.Single(igjen.Kilder);
+    }
+
     // ---------- Helpers ----------
 
     private async Task<Guid> VareId(Guid butikkvareId)

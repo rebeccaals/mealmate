@@ -404,6 +404,9 @@ namespace Mealmate.Api.Migrations
                     b.Property<Guid>("ButikkvareId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IkkeFunnet")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("KjøptMengde")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");

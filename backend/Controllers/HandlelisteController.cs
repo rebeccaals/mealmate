@@ -83,6 +83,8 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
             return NotFound();
 
         vare.Avkrysset = request.Avkrysset;
+        // Bought after all: no longer ikke funnet
+        if (request.Avkrysset) vare.IkkeFunnet = false;
         vare.KjøptMengde = request.Avkrysset ? request.KjøptMengde : null;
         vare.AvkryssetAvId = request.Avkrysset ? UserId : null;
         vare.AvkryssetTidspunkt = request.Avkrysset ? DateTime.UtcNow : null;
@@ -92,6 +94,14 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
         if (!request.Avkrysset)
             await handleliste.RyddTommeVarerAsync();
 
+        return Ok(await HentAsync());
+    }
+
+    [HttpPut("varer/{id:guid}/ikke-funnet")]
+    public async Task<IActionResult> SettIkkeFunnet(Guid id, [FromBody] IkkeFunnetRequest request)
+    {
+        if (!await handleliste.SettIkkeFunnetAsync(id, request.IkkeFunnet))
+            return NotFound();
         return Ok(await HentAsync());
     }
 
@@ -170,6 +180,7 @@ public class HandlelisteController(AppDbContext db, HandlelisteService handlelis
             v.Butikkvare.Navn,
             v.Butikkvare.Avdeling,
             v.Avkrysset,
+            v.IkkeFunnet,
             v.KjøptMengde,
             v.AvkryssetAv?.DisplayName,
             v.Kilder

@@ -21,6 +21,11 @@ public class Vare
     public AppUser? AvkryssetAv { get; set; }
     public DateTime? AvkryssetTidspunkt { get; set; }
 
+    // Ikke funnet: done with in the store without getting it (sold out, not stocked). The other way
+    // to tick a vare, so avkrysset keeps meaning bought; never both. "Fjern handlede" keeps the vare
+    // and makes it ordinary again, ready for the next shopping trip.
+    public bool IkkeFunnet { get; set; }
+
     public List<Kilde> Kilder { get; set; } = [];
 
     // Har hjemme: what the household already has of this vare, so it doesn't need buying. Empty =

@@ -126,14 +126,35 @@ public class HandlelisteService(AppDbContext db)
         return true;
     }
 
+    // Marks a vare as ikke funnet (or takes the mark off). It can't be avkrysset at the same time,
+    // so marking it unticks it. False if the vare doesn't exist.
+    public async Task<bool> SettIkkeFunnetAsync(Guid vareId, bool ikkeFunnet)
+    {
+        var vare = await db.Varer.FindAsync(vareId);
+        if (vare is null) return false;
+
+        vare.IkkeFunnet = ikkeFunnet;
+        if (ikkeFunnet)
+        {
+            vare.Avkrysset = false;
+            vare.KjøptMengde = null;
+            vare.AvkryssetAvId = null;
+            vare.AvkryssetTidspunkt = null;
+        }
+        await db.SaveChangesAsync();
+        return true;
+    }
+
     // "Fjern handlede" after shopping: the avkryssede varer and the ones the household had at home
     // go. Har hjemme only lasts one shopping trip, so it's cleared on the varer that stay — otherwise
-    // next week's need would be hidden by this week's. Måltider stay marked as added (ADR-006).
+    // next week's need would be hidden by this week's. Ikke funnet varer stay for the next trip, as
+    // ordinary varer again. Måltider stay marked as added (ADR-006).
     public async Task FjernHandledeAsync(IEnumerable<Guid> hjemmeIder)
     {
         var ider = hjemmeIder.ToList();
-        await db.Varer.Where(v => v.Avkrysset || ider.Contains(v.Id)).ExecuteDeleteAsync();
+        await db.Varer.Where(v => v.Avkrysset || (ider.Contains(v.Id) && !v.IkkeFunnet)).ExecuteDeleteAsync();
         await db.HjemmeMengder.ExecuteDeleteAsync();
+        await db.Varer.Where(v => v.IkkeFunnet).ExecuteUpdateAsync(s => s.SetProperty(v => v.IkkeFunnet, false));
     }
 
     // Removes varer that nothing needs any more. Avkryssede varer stay: they were bought.

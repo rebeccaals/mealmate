@@ -142,7 +142,8 @@ The one shared handleliste (ADR-006). Every endpoint returns the **whole list**,
 - `DELETE /api/handleliste/maltider/{id}` — take a måltid out of the list
 - `POST /api/handleliste/oppskrift` `{ oppskriftId, porsjoner }` — one-off top-up from an oppskrift
 - `POST /api/handleliste/varer` — add a vare by hand (butikkvare by name, created if new)
-- `PATCH /api/handleliste/varer/{id}` `{ avkrysset, kjøptMengde }` — check/uncheck; records who and when
+- `PATCH /api/handleliste/varer/{id}` `{ avkrysset, kjøptMengde }` — check/uncheck; records who and when. Ticking clears ikke funnet
+- `PUT /api/handleliste/varer/{id}/ikke-funnet` `{ ikkeFunnet }` — the other way to tick a vare (sold out, not stocked); marking it unticks it
 - `DELETE /api/handleliste/varer/{id}` — remove a vare
 - `PUT /api/handleliste/varer/{id}/har-hjemme` `{ mengder }` — what the household has at home of the vare (empty list = "Trenger likevel")
 - `POST /api/handleliste/fjern-avkryssede` `{ hjemmeIder }` — "Fjern handlede": the avkryssede varer and the ones the app shows in "Har hjemme", and clears har hjemme on the rest
@@ -168,7 +169,7 @@ The household's one shared matlager. Like the handleliste, every endpoint return
 
 ### `Services/HandlelisteService.cs`
 
-The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
+The logic that keeps the handleliste in step with the ukesmeny. `SynkMåltiderAsync` recalculates a måltid's kilder from its oppskrifter scaled to its porsjoner — it's called whenever a måltid is saved and whenever an oppskrift used in a måltid is edited or deleted. Also: add/remove måltider, add an oppskrift or a manual vare, `SettHarHjemmeAsync`, `SettIkkeFunnetAsync` and `FjernHandledeAsync` (har hjemme lasts one shopping trip; ikke funnet varer stay and become ordinary again), and `RyddTommeVarerAsync`, which removes varer nothing needs any more (except avkryssede ones — those were bought). Registered in `Program.cs` with `AddScoped`, so it shares the request's `AppDbContext`.
 
 ---
 
@@ -230,7 +231,7 @@ Something you buy, without an amount: `Navn` (unique ignoring case) and `Avdelin
 ### `Models/Handleliste.cs`
 
 There's no `Handleliste` table — there's only one list, so it *is* all the `Vare` rows:
-- **`Vare`** — a butikkvare on the list (at most one per butikkvare). Its amount isn't stored; it's the sum of its kilder. `Avkrysset`, `KjøptMengde` (the amount as shown when checked, e.g. "500 g"), `AvkryssetAv` and `AvkryssetTidspunkt`.
+- **`Vare`** — a butikkvare on the list (at most one per butikkvare). Its amount isn't stored; it's the sum of its kilder. `Avkrysset`, `KjøptMengde` (the amount as shown when checked, e.g. "500 g"), `AvkryssetAv` and `AvkryssetTidspunkt`. `IkkeFunnet` — done with in the store without getting it; never together with `Avkrysset`.
 - **`Kilde`** — why the vare is there and how much this reason needs: `Type` (Måltid, Oppskrift or Manuell), the `MåltidId`/`OppskriftId` it came from, `Mengde`/`Enhet`, and who added it. Måltid kilder are deleted with their måltid; oppskrift kilder survive the oppskrift being deleted.
 - **`HjemmeMengde`** — har hjemme: an amount of the vare the household already has (`Vare.HarHjemme`, empty = not marked). "Har alt" is stored as the amount needed at the time, one per kind of enhet, so a need that grows comes back with the difference; `Mengde`/`Enhet` both null = "har alt" for kilder without an amount. Not touched when kilder are recalculated. The backend only stores it — what's left to buy is worked out in `packages/schemas/src/handleliste.ts`.
 - **`AvdelingPosisjon`** — the household's order of avdelinger.
@@ -633,7 +634,7 @@ The handleliste.
 - **`LeggTilVare`** under the header.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
-- **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet"; "Fjern handlede" also shows when there are some, and removes them.
+- **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet" (ikke funnet varer do, as done); "Fjern handlede" also shows when there are some, and removes them.
 
 Also loads the matlager once and hands each `VareRad` the lagervarer of its butikkvare. Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
 
@@ -643,10 +644,11 @@ Also loads the matlager once and hands each `VareRad` the lagervarer of its buti
 
 One vare as a row: a square `Checkbox`, the name, and the amount on the right in muted text. Tap anywhere except the arrow to tick it (the current amount is saved as `kjøptMengde`).
 - Under the name, where it comes from, always written the same way: **"Rett (dag)"**, several separated by commas — "Kyllinggryte (man), Linsesuppe (ons)" (`kortKilde`). For a måltid kilde the backend names the oppskrift(er) in that måltid that use the vare; if it can't (e.g. the oppskrift was changed), the måltidstype is shown instead ("Middag (tir)"). Manual ones say "Lagt til av Nicolay". A long line is cut off with "…" — the row has `min-w-0` so it can shrink, otherwise the text pushes the amount out of the card.
+- **Ikke funnet** varer are faded and crossed out too, with a yellow "Ikke funnet" mark where the initial would be; tapping the row ticks it as bought after all.
 - Avkryssede varer are faded and crossed out and show what was bought. The kilde line stays; who ticked it is shown as their initial in a small light blue circle before the amount ("Handlet av Rebecca" on hover and for screen readers). If the need has changed since, an amber warning says "Trenger nå …" or "Trengs ikke lenger".
 - When some of it is at home, "har 500 g hjemme" shows under the name and the amount on the right is what's left to buy.
 - When the matlager has it (and it isn't ticked or marked yet), a 🏠 line says where: "Har i fryser (2), kjøleskap" (`matlagerHint`).
-- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede varer) — first what's in the matlager ("I matlageret: Fryser · 400 g"), then "Har alt hjemme" and "Har noe". The one the matlager points to gets a yellow "forslag" mark (`matlagerForslag`), and "Har noe" then starts at the matlager's amount; nothing is applied until you tap — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`) and "Fjern fra listen".
+- The arrow opens the details: **"Har dere … hjemme?"** (`HarHjemmeValg`, not on avkryssede varer) — first what's in the matlager ("I matlageret: Fryser · 400 g"), then "Har alt hjemme" and "Har noe". The one the matlager points to gets a yellow "forslag" mark (`matlagerForslag`), and "Har noe" then starts at the matlager's amount; nothing is applied until you tap — the latter with − / + and "→ kjøp 300 g", only when the need is one kind of enhet (`harNoeSkala`); tapping the chosen one again clears it. Then each kilde in full ("Kyllinggryte · Mandag middag (uke 48) — 300 g", `beskrivKilde`), and "Ikke funnet" (or "Angre «ikke funnet»") next to "Fjern fra listen".
 
 ---
 
