@@ -16,7 +16,8 @@ function tilpassHøyde(felt: HTMLTextAreaElement) {
 
 /**
  * Multi-line text field, e.g. for steps or a pasted ingredient list. With `voks` it starts one line
- * high (as tall as an Input) and grows with the text instead of scrolling.
+ * high (as tall as an Input) and grows with the text instead of scrolling. Its corners are half its
+ * height on one line (24 px), so it looks like an Input, and stay that round as it grows.
  */
 export function Textarea({ className, voks = false, ref, onInput, rows, ...props }: ComponentProps<'textarea'> & { voks?: boolean }) {
   const felt = useRef<HTMLTextAreaElement | null>(null)
@@ -37,7 +38,7 @@ export function Textarea({ className, voks = false, ref, onInput, rows, ...props
         if (voks) tilpassHøyde(e.currentTarget)
         onInput?.(e)
       }}
-      className={cn(fieldClass, 'min-h-24 rounded-2xl px-4 py-3 text-[15px]', voks && 'min-h-12 resize-none overflow-hidden', className)}
+      className={cn(fieldClass, 'min-h-24 rounded-2xl px-4 py-3 text-[15px]', voks && 'min-h-12 resize-none overflow-hidden rounded-3xl', className)}
       {...props}
     />
   )
