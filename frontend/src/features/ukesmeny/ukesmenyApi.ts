@@ -21,7 +21,16 @@ export const ukesmenyApi = baseApi.injectEndpoints({
       // Kategori: how many måltider use each one may have changed
       invalidatesTags: ['Ukesmeny', 'Handleliste', 'Kategori'],
     }),
+    // "Rediger" → "Fjern valgte": several måltider in one week; their varer leave the handleliste too
+    fjernMåltider: builder.mutation<void, { ukestart: string; måltidIder: string[] }>({
+      query: ({ ukestart, måltidIder }) => ({
+        url: `ukesmeny/${ukestart}/maltider/fjern`,
+        method: 'POST',
+        body: { måltidIder },
+      }),
+      invalidatesTags: ['Ukesmeny', 'Handleliste', 'Kategori'],
+    }),
   }),
 })
 
-export const { useGetUkesmenyQuery, useSaveMåltidMutation } = ukesmenyApi
+export const { useGetUkesmenyQuery, useSaveMåltidMutation, useFjernMåltiderMutation } = ukesmenyApi

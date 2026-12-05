@@ -34,6 +34,7 @@ You rarely need to touch this file except when adding a new service or changing 
 Manages the weekly meal plan (ukesmeny):
 - `GET /api/ukesmeny?ukestart=YYYY-MM-DD` — returns the ukesmeny for a given week; `ukestart` must be a Monday or returns 400. Each måltid comes with its porsjoner, notat and oppskrifter (id + tittel). Returns an empty list if nothing is planned yet (no DB row created).
 - `PUT /api/ukesmeny/{ukestart}/maltider/{dag}/{maltidstype}` — **upsert**: sets the whole måltid for one dag + måltidstype (`{ porsjoner, notat, oppskriftIder }`). Creates the `Ukesmeny` row lazily if needed. If the måltid ends up with no oppskrifter and no notat, it's deleted and the endpoint returns 204. Returns 400 if any oppskriftId doesn't exist.
+- `POST /api/ukesmeny/{ukestart}/maltider/fjern` `{ måltidIder }` — "Rediger" → "Fjern": removes several måltider in that week at once (ids from another week or that don't exist are ignored). Their kilder in the handleliste go with them, and varer left with nothing are removed. Returns 204.
 
 There's no separate "add"/"remove" endpoint: the frontend always sends the complete måltid, which keeps the API to one endpoint and makes every save idempotent. Routes use ASCII (`maltider`, `maltidstype`) so URLs aren't percent-encoded (ADR-005).
 
@@ -75,7 +76,11 @@ FluentValidation validators registered in `Program.cs` via `AddValidatorsFromAss
 
 ### `Validators/SaveMåltidRequestValidator.cs`
 
-Validates a måltid save — porsjoner between 1 and 50, notat at most 200 characters, `OppskriftIder` present (may be empty).
+Validates a måltid save — porsjoner between 1 and 50, notat at most 200 characters, `OppskriftIder` present (may be empty), each antall between 1 and 50.
+
+### `Validators/FjernMåltiderRequestValidator.cs`
+
+Validates "Fjern" in the ukesmeny: at least one måltid id, and at most 35 (a full week).
 
 ---
 
@@ -366,7 +371,7 @@ Laget on oppskrifter: a new oppskrift is "aldri laget før", and `SettLaget` mar
 
 ### `UkesmenyTests.cs`
 
-Antall per oppskrift in a måltid, through `UkesmenyController.SaveMåltid`: an oppskrift that makes "brød" starts at its own number, takes a new antall, keeps it when a save leaves it out, and starts over when taken out and put back; one in porsjoner never gets an antall. On the handleliste, 2 brød × 500 g plus the taco at the måltid's porsjoner.
+Antall per oppskrift in a måltid, through `UkesmenyController.SaveMåltid`: an oppskrift that makes "brød" starts at its own number, takes a new antall, keeps it when a save leaves it out, and starts over when taken out and put back; one in porsjoner never gets an antall. On the handleliste, 2 brød × 500 g plus the taco at the måltid's porsjoner. Also `FjernMåltider`: removes the chosen måltider (ignoring an unknown id), removes nothing when the ukestart is another week, and the handleliste keeps only the varer the remaining måltid needs.
 ---
 
 ## Frontend (`frontend/src/`)
@@ -490,7 +495,7 @@ RTK Query endpoints for the handleliste. Since every mutation returns the whole 
 
 ### `features/ukesmeny/ukesmenyApi.ts`
 
-RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's måltider) and `useSaveMåltidMutation` (save a whole måltid — porsjoner, notat and oppskrifter; returns `null` if the måltid became empty and was removed). Both use the `Ukesmeny` cache tag, so the grid refetches after every save.
+RTK Query endpoints for the ukesmeny: `useGetUkesmenyQuery` (fetch a week's måltider) `useSaveMåltidMutation` (save a whole måltid — porsjoner, notat and oppskrifter; returns `null` if the måltid became empty and was removed) and `useFjernMåltiderMutation` (remove several at once; also refreshes the handleliste and kategorier). All use the `Ukesmeny` cache tag, so the grid refetches after every save.
 
 ---
 
@@ -508,6 +513,8 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 **Wide screen — the whole week:** seven columns, each with all five måltider. Filled ones are compact `MåltidKort`s; empty ones are dashed buttons with the måltidstype and "+ Legg til" at the top. Today's column is highlighted. The grid scrolls sideways if the window is too narrow.
 
+**Rediger:** a "Rediger" button in the header (greyed out when the week is empty) turns tapping a måltid into ticking it: each card gets a round tick box in the corner and a light blue outline when ticked. A bar under the header says how many are ticked in the week (also on days not shown on a phone), with "Velg alle" / "Fjern markeringen" and "Fjern (n)", which asks first and then removes them, their varer in the handleliste too. While editing, "+ Måltid", the empty slots and "Legg uken i handlelisten" are put away; "Ferdig" ends it. Changing week clears the ticks.
+
 **Colours:** a måltid gets the colour of its first kategori (the API sends them sorted by name). A måltid without a kategori is faint.
 
 "Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added (plus "Legg til på nytt" — under the status on a phone, on the legend's line on a wide screen — which puts the week back after the varer were deleted by hand — `POST api/handleliste/maltider/pa-nytt` recalculates the måltider's kilder, so nothing still in the list is doubled), or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
@@ -522,7 +529,7 @@ The week at a glance on a phone, inside the page header: for each day a little c
 
 ### `components/ukesmeny/MåltidKort.tsx`
 
-One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner" (or "2 brød" when its only oppskrift makes that, nothing when several do). `kompakt` is a smaller, stacked version for the desktop week grid.
+One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier as labels in their own colours (`Tag`), "+1 oppskrift", and "4 porsjoner" (or "2 brød" when its only oppskrift makes that, nothing when several do). `kompakt` is a smaller, stacked version for the desktop week grid. `valgt` (only while editing the ukesmeny) adds a round tick box in the corner, filled and with a light blue outline when ticked.
 
 ---
 

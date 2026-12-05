@@ -1,4 +1,4 @@
-import { AlertTriangle, ShoppingCart } from 'lucide-react'
+import { AlertTriangle, Check, ShoppingCart } from 'lucide-react'
 import { formatUtbytte, type MåltidResponse } from '@mealmate/schemas'
 import { cn } from '@/lib/utils'
 import { cardVariants } from '@/components/ui/variants'
@@ -13,6 +13,8 @@ interface Props {
   onClick: () => void
   /** Smaller version for the desktop week grid */
   kompakt?: boolean
+  /** While editing the ukesmeny: ticked to be removed. Left out when not editing */
+  valgt?: boolean
 }
 
 /**
@@ -21,7 +23,8 @@ interface Props {
  * oppskrift (or the notat in italics), the kategorier as labels in their colours, "+1 oppskrift",
  * and the porsjoner — each on its own line.
  */
-export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false }: Props) {
+export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false, valgt }: Props) {
+  const velges = valgt !== undefined
   const [første, ...resten] = måltid.oppskrifter
   const tittel = første ? første.tittel : (måltid.notat ?? '')
   // The måltid's porsjoner, unless every oppskrift makes something else ("2 brød", with its own antall):
@@ -55,12 +58,27 @@ export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt =
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={velges ? valgt : undefined}
       className={cn(
         cardVariants({ interactive: true }),
-        'flex w-full text-left',
+        'relative flex w-full text-left',
+        velges && 'pr-9',
+        valgt && 'border-primary ring-2 ring-primary ring-inset',
         kompakt ? 'min-h-[104px] flex-col gap-1.5 rounded-2xl p-2.5' : 'items-center gap-3 rounded-[20px] p-2.5',
       )}
     >
+      {/* While editing: a round tick box in the corner */}
+      {velges && (
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full border-[1.5px]',
+            valgt ? 'border-primary bg-primary text-primary-foreground' : 'border-white/50 bg-black/20',
+          )}
+        >
+          {valgt && <Check size={13} strokeWidth={3} />}
+        </span>
+      )}
       <span className={cn('flex items-center gap-2', kompakt ? '' : 'contents')}>
         <span
           aria-hidden

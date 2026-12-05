@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Plus, RotateCcw, ShoppingCart } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, ShoppingCart, Trash2 } from 'lucide-react'
 import { harAvvik, MÅLTIDSTYPER, type DayOfWeek, type Måltidstype, type MåltidResponse } from '@mealmate/schemas'
-import { useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
+import { useFjernMåltiderMutation, useGetUkesmenyQuery } from '@/features/ukesmeny/ukesmenyApi'
 import {
   useGetHandlelisteQuery,
   useLeggTilMåltiderMutation,
@@ -17,6 +17,7 @@ import { Fargestripe } from '@/components/ukesmeny/Fargestripe'
 import { MåltidKort } from '@/components/ukesmeny/MåltidKort'
 import MåltidPanel from '@/components/ukesmeny/MåltidPanel'
 import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
 import { Tag } from '@/components/ui/Chip'
 import { Sheet } from '@/components/ui/Sheet'
 import { SkeletonList } from '@/components/ui/Skeleton'
@@ -124,6 +125,10 @@ export default function UkesmenyPage() {
   const [valgt, setValgt] = useState<ValgtMåltid | null>(null)
   // "+ Måltid" first asks which måltidstype; this is the day it was pressed for
   const [velgTypeFor, setVelgTypeFor] = useState<DayOfWeek | null>(null)
+  // "Rediger": tapping a måltid ticks it instead of opening it, and the ticked ones can be removed
+  const [redigerer, setRedigerer] = useState(false)
+  const [valgteIder, setValgteIder] = useState<Set<string>>(new Set())
+  const [fjernMåltider, { isLoading: fjerner }] = useFjernMåltiderMutation()
 
   const ukestart = formatUkestart(ukeMandag)
   const iDag = dagensIndeks(ukeMandag)
@@ -169,7 +174,32 @@ export default function UkesmenyPage() {
     const ny = leggTilDager(ukeMandag, dager)
     setUkeMandag(ny)
     setVisDag(dagensIndeks(ny) ?? 0)
+    setValgteIder(new Set())
   }
+
+  const veksleValgt = (id: string) =>
+    setValgteIder((forrige) => {
+      const neste = new Set(forrige)
+      if (neste.has(id)) neste.delete(id)
+      else neste.add(id)
+      return neste
+    })
+  const alleValgt = antall > 0 && valgteIder.size === antall
+  const avsluttRedigering = () => {
+    setRedigerer(false)
+    setValgteIder(new Set())
+  }
+  const fjernValgte = async () => {
+    const n = valgteIder.size
+    const tekst = n === 1 ? 'dette måltidet' : `disse ${n} måltidene`
+    if (!confirm(`Fjerne ${tekst} fra ukesmenyen? Det som er lagt i handlelisten fra dem, fjernes også.`)) return
+    await fjernMåltider({ ukestart, måltidIder: [...valgteIder] }).unwrap()
+    if (n === antall) avsluttRedigering()
+    else setValgteIder(new Set())
+  }
+
+  // A måltid card: opens the måltid, or while editing ticks it
+  const kortKlikk = (m: MåltidResponse) => (redigerer ? veksleValgt(m.id) : åpneMåltid(m.dag, m.måltidstype))
 
   const åpneMåltid = (d: DayOfWeek, måltidstype: Måltidstype) => {
     setVelgTypeFor(null)
@@ -199,13 +229,24 @@ export default function UkesmenyPage() {
             <Button size="icon" onClick={() => flyttUke(7)} aria-label="Neste uke">
               <ChevronRight size={20} />
             </Button>
-            <LeggUkenKnapp
-              antall={åLeggeTilUke.length}
-              harOppskrifter={harOppskrifter}
-              leggerTil={leggerTil}
-              onClick={() => legg(åLeggeTilUke)}
-              className="ml-2 hidden md:inline-flex"
-            />
+            {redigerer ? (
+              <Button variant="primary" onClick={avsluttRedigering} className="ml-2">
+                Ferdig
+              </Button>
+            ) : (
+              <>
+                <Button onClick={() => setRedigerer(true)} disabled={antall === 0} className="ml-2 pl-4">
+                  <Pencil size={16} aria-hidden /> Rediger
+                </Button>
+                <LeggUkenKnapp
+                  antall={åLeggeTilUke.length}
+                  harOppskrifter={harOppskrifter}
+                  leggerTil={leggerTil}
+                  onClick={() => legg(åLeggeTilUke)}
+                  className="hidden md:inline-flex"
+                />
+              </>
+            )}
           </>
         }
       >
@@ -240,6 +281,31 @@ export default function UkesmenyPage() {
           )}
         </div>
       </PageHeader>
+
+      {/* Editing: what to do, how many are ticked, and the actions. The ticks cover the whole week, also
+          the days not shown on a phone */}
+      {redigerer && (
+        <Card className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 pr-2 pl-4">
+          <span className="text-sm">
+            {valgteIder.size === 0
+              ? 'Trykk på måltidene du vil fjerne.'
+              : <><span className="font-bold">{valgteIder.size} valgt</span> i uken</>}
+          </span>
+          <span className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              onClick={() => setValgteIder(alleValgt ? new Set() : new Set(ukesmeny?.måltider.map((m) => m.id)))}
+              disabled={antall === 0}
+            >
+              {alleValgt ? 'Fjern markeringen' : 'Velg alle'}
+            </Button>
+            <Button variant="destructive" onClick={fjernValgte} disabled={fjerner || valgteIder.size === 0}>
+              <Trash2 size={16} aria-hidden />
+              Fjern{valgteIder.size > 0 && ` (${valgteIder.size})`}
+            </Button>
+          </span>
+        </Card>
+      )}
 
       {isLoading ? (
         <SkeletonList rows={4} />
@@ -285,7 +351,8 @@ export default function UkesmenyPage() {
                       måltid={m}
                       fargeClassName={fargeFor(m)}
                       avvik={måltiderMedAvvik.has(m.id)}
-                      onClick={() => åpneMåltid(dag, t)}
+                      onClick={() => kortKlikk(m)}
+                      valgt={redigerer ? valgteIder.has(m.id) : undefined}
                     />
                   )
                 )
@@ -293,13 +360,15 @@ export default function UkesmenyPage() {
               {!MÅLTIDSTYPER.some((t) => måltidFor(dag, t)) && (
                 <p className="px-1 text-muted-foreground">Ingenting planlagt ennå.</p>
               )}
-              <Button onClick={() => setVelgTypeFor(dag)} className="self-start pl-3.5">
-                <Plus size={16} aria-hidden />
-                Måltid
-              </Button>
+              {!redigerer && (
+                <Button onClick={() => setVelgTypeFor(dag)} className="self-start pl-3.5">
+                  <Plus size={16} aria-hidden />
+                  Måltid
+                </Button>
+              )}
             </div>
 
-            <div className="flex flex-col gap-2 pt-2">
+            <div className={cn('flex flex-col gap-2 pt-2', redigerer && 'hidden')}>
               <LeggUkenKnapp
                 size="lg"
                 antall={åLeggeTilUke.length}
@@ -346,16 +415,18 @@ export default function UkesmenyPage() {
                         måltid={m}
                         fargeClassName={fargeFor(m)}
                         avvik={måltiderMedAvvik.has(m.id)}
-                        onClick={() => åpneMåltid(d, t)}
+                        onClick={() => kortKlikk(m)}
                         kompakt
+                        valgt={redigerer ? valgteIder.has(m.id) : undefined}
                       />
                     ) : (
                       <button
                         key={t}
                         type="button"
                         onClick={() => åpneMåltid(d, t)}
+                        disabled={redigerer}
                         aria-label={`Legg til ${t.toLowerCase()} ${DAGNAVN[d].toLowerCase()}`}
-                        className="flex min-h-[104px] cursor-pointer flex-col justify-start gap-1 rounded-2xl border-[1.5px] border-dashed border-primary/28 p-2.5 text-left text-muted-foreground transition-colors hover:border-primary/60 hover:bg-white/6"
+                        className="flex min-h-[104px] cursor-pointer disabled:pointer-events-none disabled:opacity-30 flex-col justify-start gap-1 rounded-2xl border-[1.5px] border-dashed border-primary/28 p-2.5 text-left text-muted-foreground transition-colors hover:border-primary/60 hover:bg-white/6"
                       >
                         <span className="text-[10px] font-bold tracking-[0.06em] uppercase">{t}</span>
                         <span className="flex items-center gap-1 text-[13px] font-semibold text-primary">

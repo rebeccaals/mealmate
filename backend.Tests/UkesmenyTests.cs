@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Mealmate.Api.Tests;
 
-// Antall per oppskrift in a måltid ("2 brød"). Calls the controller directly with a fresh DbContext each time.
+// Antall per oppskrift in a måltid ("2 brød"), and removing several måltider at once. Calls the controller directly with a fresh DbContext each time.
 [Collection(PostgresCollection.Navn)]
 public class UkesmenyTests(PostgresFixture pg) : IAsyncLifetime
 {
@@ -49,11 +49,40 @@ public class UkesmenyTests(PostgresFixture pg) : IAsyncLifetime
         Assert.Equal(1, måltid.Oppskrifter.Single(o => o.Id == brød).Antall);
     }
 
-    private async Task<MåltidDto> Lagre(SaveMåltidRequest request)
+    [Fact]
+    public async Task Fjerner_valgte_måltider_og_varene_bare_de_trengte()
+    {
+        var mel = await Butikkvare("Hvetemel");
+        var ris = await Butikkvare("Ris");
+        var brød = await Oppskrift("Brød", 1, "brød", mel, 500);
+        var risrett = await Oppskrift("Risrett", 2, null, ris, 200);
+
+        var fredag = await Lagre(new SaveMåltidRequest(2, null, [brød]));
+        var lørdag = await Lagre(new SaveMåltidRequest(2, null, [risrett]), DayOfWeek.Saturday);
+        var søndag = await Lagre(new SaveMåltidRequest(2, "Rester", []), DayOfWeek.Sunday);
+        await using (var db = pg.NyDb())
+            await new HandlelisteService(db).LeggTilMåltiderAsync([fredag.Id, lørdag.Id]);
+
+        // Fredag and søndag go (and an id that doesn't exist is ignored); the wrong week removes nothing
+        await using (var db = pg.NyDb())
+        {
+            var controller = new UkesmenyController(db, new HandlelisteService(db));
+            Assert.IsType<NoContentResult>(await controller.FjernMåltider("2026-12-07", new FjernMåltiderRequest([lørdag.Id])));
+            Assert.IsType<NoContentResult>(await controller.FjernMåltider(Uke, new FjernMåltiderRequest([fredag.Id, søndag.Id, Guid.NewGuid()])));
+        }
+
+        await using (var db = pg.NyDb())
+        {
+            Assert.Equal([lørdag.Id], await db.Måltider.Select(m => m.Id).ToListAsync());
+            Assert.Equal([ris], await db.Varer.Select(v => v.ButikkvareId).ToListAsync());
+        }
+    }
+
+    private async Task<MåltidDto> Lagre(SaveMåltidRequest request, DayOfWeek dag = DayOfWeek.Friday)
     {
         await using var db = pg.NyDb();
         var svar = await new UkesmenyController(db, new HandlelisteService(db))
-            .SaveMåltid(Uke, DayOfWeek.Friday, Måltidstype.Middag, request);
+            .SaveMåltid(Uke, dag, Måltidstype.Middag, request);
         return Assert.IsType<MåltidDto>(Assert.IsType<OkObjectResult>(svar).Value);
     }
 

@@ -610,6 +610,18 @@ Rebecca's question: how many porsjoner is a brød? With porsjoner = 1, a brød i
 
 ---
 
+## Step 16 — Rediger ukesmenyen ✅ Done
+
+Rebecca's wish: a way to clear the week, or pick måltider to remove, instead of emptying them one by one.
+
+**Decisions made:**
+- One "Rediger" mode covers both: tap måltider to tick them, "Velg alle" for the whole week, then "Fjern (n)" (asks first). Not a separate "Tøm uken" button
+- Ticks cover the whole week, also on a phone where one day is shown at a time; the bar says how many are ticked
+- One request for all of them (`POST /api/ukesmeny/{ukestart}/maltider/fjern`), checked against the week. Like emptying one måltid, their varer leave the handleliste (cascade, then `RyddTommeVarerAsync`), and the confirm says so
+- While editing, adding måltider and "Legg uken i handlelisten" are put away, so a tap can't do two things
+
+---
+
 ## Future ideas (not planned yet)
 
 - **Delmåltid** — per-oppskrift porsjoner within a måltid (e.g. tirsdag middag: kyllinggryte ×2, ris ×4, salat ×1). Today porsjoner live on the måltid; if that proves too coarse, introduce *Delmåltid* (måltid → delmåltider → oppskrift + porsjoner) and move porsjoner there.

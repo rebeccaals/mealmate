@@ -109,6 +109,27 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         return Ok(ToDto(måltid));
     }
 
+    // "Rediger" → "Fjern valgte": several måltider in one week at once. Ids from another week, or that
+    // no longer exist, are ignored. Like emptying one måltid: its kilder in the handleliste go with it
+    // (cascade) and varer left with nothing are removed.
+    [HttpPost("{ukestart}/maltider/fjern")]
+    public async Task<IActionResult> FjernMåltider(string ukestart, [FromBody] FjernMåltiderRequest request)
+    {
+        if (!TryParseUkestart(ukestart, out var dato))
+            return BadRequest(UgyldigUkestart);
+
+        var måltider = await db.Måltider
+            .Where(m => request.MåltidIder.Contains(m.Id) && m.Ukesmeny.Ukestart == dato)
+            .ToListAsync();
+        if (måltider.Count == 0)
+            return NoContent();
+
+        db.Måltider.RemoveRange(måltider);
+        await db.SaveChangesAsync();
+        await handleliste.RyddTommeVarerAsync();
+        return NoContent();
+    }
+
     private static MåltidDto ToDto(Måltid m) => new(
         m.Id,
         m.Dag,
