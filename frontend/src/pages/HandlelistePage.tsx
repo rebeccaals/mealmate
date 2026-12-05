@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronsDownUp, ChevronsUpDown, ChevronUp, ListOrdered } from 'lucide-react'
 import {
   AVDELINGSNAVN,
   behovMengde,
@@ -66,6 +66,8 @@ export default function HandlelistePage() {
   const [setHarHjemme] = useSetHarHjemmeMutation()
   const [visRekkefølge, setVisRekkefølge] = useState(false)
   const [visHjemme, setVisHjemme] = useState(true)
+  // The varer whose details are open (the arrow on each row, or all at once from the header)
+  const [åpne, setÅpne] = useState<Set<string>>(new Set())
   // What was bought, for "Legg i matlageret?" — open while this is set
   const [kjøpt, setKjøpt] = useState<KjøptVare[] | null>(null)
 
@@ -91,6 +93,17 @@ export default function HandlelistePage() {
         .filter((g) => g.varer.length > 0),
     }
   }, [data, nederst])
+
+  const veksle = (id: string) =>
+    setÅpne((s) => {
+      const neste = new Set(s)
+      if (neste.has(id)) neste.delete(id)
+      else neste.add(id)
+      return neste
+    })
+  // If any are open, the button closes them all; otherwise it opens all
+  const noenÅpne = iListen.some((v) => åpne.has(v.id))
+  const veksleAlle = () => setÅpne(noenÅpne ? new Set() : new Set(iListen.map((v) => v.id)))
 
   const flyttNed = () => setNederst((s) => new Set([...(s ?? []), ...venter.map((v) => v.id)]))
   const trengerLikevel = (id: string) => {
@@ -145,6 +158,17 @@ export default function HandlelistePage() {
                 Fjern handlede
               </Button>
             )}
+            {iListen.length > 0 && (
+              <Button
+                variant="secondary"
+                size="icon"
+                onClick={veksleAlle}
+                aria-label={noenÅpne ? 'Skjul detaljer for alle varer' : 'Vis detaljer for alle varer'}
+                title={noenÅpne ? 'Skjul detaljer for alle varer' : 'Vis detaljer for alle varer'}
+              >
+                {noenÅpne ? <ChevronsDownUp size={20} /> : <ChevronsUpDown size={20} />}
+              </Button>
+            )}
             <Button variant="secondary" size="icon" onClick={() => setVisRekkefølge(true)} aria-label="Rekkefølge på avdelinger">
               <ListOrdered size={20} />
             </Button>
@@ -194,7 +218,13 @@ export default function HandlelistePage() {
               </span>
             </div>
             <ul>
-              {varer.map((v) => <VareRad key={v.id} vare={v} lagervarer={iMatlageret.get(v.butikkvareId) ?? []} />)}
+              {varer.map((v) => <VareRad
+                  key={v.id}
+                  vare={v}
+                  lagervarer={iMatlageret.get(v.butikkvareId) ?? []}
+                  åpen={åpne.has(v.id)}
+                  onVeksle={() => veksle(v.id)}
+                />)}
             </ul>
           </Card>
         ))}

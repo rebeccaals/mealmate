@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { AlertTriangle, ChevronDown, ChevronUp, House, Minus, Plus, SearchX, Undo2, X } from 'lucide-react'
 import {
   behovMengde,
@@ -118,8 +117,13 @@ function ForslagMerke() {
   return <span className="ml-1.5 rounded-full bg-kategori-gul/20 px-2 py-0.5 text-[11px] font-bold text-kategori-gul">forslag</span>
 }
 
-export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagervarer?: Lagervare[] }) {
-  const [åpen, setÅpen] = useState(false)
+// Whether the details are open is decided by the page, so "Vis detaljer for alle" can open or close every row
+export default function VareRad({ vare, lagervarer = [], åpen, onVeksle }: {
+  vare: Vare
+  lagervarer?: Lagervare[]
+  åpen: boolean
+  onVeksle: () => void
+}) {
   const [kryssAv] = useKryssAvMutation()
   const [fjern, { isLoading: fjerner }] = useFjernVareMutation()
   const [setIkkeFunnet] = useSetIkkeFunnetMutation()
@@ -197,7 +201,7 @@ export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagerva
         </button>
         <button
           type="button"
-          onClick={() => setÅpen((v) => !v)}
+          onClick={onVeksle}
           aria-expanded={åpen}
           aria-label={åpen ? `Skjul detaljer for ${vare.navn}` : `Vis hvorfor ${vare.navn} står på listen`}
           className="-mr-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"

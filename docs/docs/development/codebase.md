@@ -635,7 +635,7 @@ It sits outside `Layout` (no menus): a big "mealmate" wordmark centred on the gr
 ### `pages/HandlelistePage.tsx`
 
 The handleliste.
-- **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, "Fjern handlede" (when something is ticked), and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
+- **Top (`PageHeader`):** title, "3 av 17 varer handlet" with a light blue progress bar, "Fjern handlede" (when something is ticked), a button that opens or closes the details of every vare at once (closes them all if any are open, otherwise opens all — which rows are open is kept on the page, not in `VareRad`), and a list icon that opens a `Sheet` for the avdeling order (up/down arrows — set it the way your store is laid out).
 - **`LeggTilVare`** under the header, and next to it (under it on a phone) **"Flytt det dere har hjemme nederst (n)"** while there are varer marked "Har alt hjemme" that are still in their avdeling.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
