@@ -32,12 +32,6 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
           kategoriFarge(første?.id).className,
         )}
       >
-        {/* Kategorier aren't shown on the list (they're for the ukesmeny); new oppskrifter are marked instead */}
-        {!oppskrift.laget && (
-          <span className="absolute top-2.5 left-2.5 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#1B1E48]">
-            Aldri laget før
-          </span>
-        )}
         <span aria-hidden className="font-display text-[84px] leading-[0.8] font-extrabold tracking-tighter md:text-[104px]">
           {oppskrift.tittel.charAt(0)}
         </span>

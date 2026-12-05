@@ -556,7 +556,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
 - **Filters:** one row of `Chip`s — "Alle måltider" plus one per måltidstype (pick one), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They combine with the search. Kategorier aren't shown or filtered on here: they describe how a måltid is prepared and belong to the ukesmeny. On a phone the row scrolls sideways; on a wide screen it wraps.
-- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the tittel's first letter in big type — it stands in for a photo, and has an "Aldri laget før" mark on oppskrifter not made yet), then the tittel and "45 min · 4 porsjoner".
+- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the tittel's first letter in big type — it stands in for a photo). Neither kategorier nor laget are shown on the card, then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
 
@@ -567,11 +567,11 @@ Filtering happens in the browser on the list that's already loaded — fine for 
 ### `pages/OppskriftDetailPage.tsx`
 
 Full oppskrift view, built to be used while cooking.
-- **Hero:** a block in the first kategori's colour (edge to edge on a phone) with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button, the kategori names, tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
+- **Hero:** a block in the first kategori's colour (edge to edge on a phone) with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button (also holds "Merk som laget"), tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
 - **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
 - **"Vi har laget dette"** under the ingredienser opens `ViHarLagetOppskrift` in a `Sheet`, at the porsjoner chosen above.
-- **Laget:** in the hero, where the kategori names used to be (they're no longer shown), a pill shows "✓ Laget" or "Aldri laget før"; tapping it switches (`useSettLagetMutation`).
+- **Laget:** not shown on the page (nor are kategorier); "Merk som laget" / "Merk som aldri laget før" is in the "⋯" sheet (`useSettLagetMutation`). It's only used by the filter on the oppskrift list.
 - **Slik gjør du:** numbered steg with light blue number circles.
 - On a wide screen, ingredienser and steg sit side by side.
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ChefHat, ChevronLeft, MoreHorizontal, Sparkles, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
+import { ChefHat, ChevronLeft, MoreHorizontal, Pencil, Undo2, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
 import { formatMengde, type IngrediensResponse } from '@mealmate/schemas'
 import { useGetOppskriftQuery, useDeleteOppskriftMutation, useSettLagetMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
@@ -96,19 +96,6 @@ export default function OppskriftDetailPage() {
             </Button>
           </div>
         </div>
-        {/* Laget / aldri laget før, shown as it is now; tap to change it. (Kategorier aren't shown here:
-            they're about how a måltid is prepared, and belong in the ukesmeny) */}
-        <button
-          type="button"
-          aria-pressed={oppskrift.laget}
-          onClick={() => settLaget({ oppskriftIder: [oppskrift.id], laget: !oppskrift.laget })}
-          disabled={setterLaget}
-          title={oppskrift.laget ? 'Merk som aldri laget før' : 'Merk som laget'}
-          className="inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-sm font-bold text-[#1B1E48] transition-colors hover:bg-white disabled:opacity-60"
-        >
-          {oppskrift.laget ? <Check size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}
-          {oppskrift.laget ? 'Laget' : 'Aldri laget før'}
-        </button>
         <h1 className="text-[2rem] leading-[1.05] font-extrabold tracking-tight md:text-5xl">{oppskrift.tittel}</h1>
         {oppskrift.beskrivelse && <p className="max-w-2xl leading-relaxed">{oppskrift.beskrivelse}</p>}
       </div>
@@ -202,6 +189,21 @@ export default function OppskriftDetailPage() {
       </Sheet>
 
       <Sheet open={menyÅpen} onClose={() => setMenyÅpen(false)} title="Flere valg">
+        {/* Laget / aldri laget før is set here (and by "Vi har laget dette"); it isn't shown on the page,
+            only used by the filter on the oppskrift list */}
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={async () => {
+            await settLaget({ oppskriftIder: [oppskrift.id], laget: !oppskrift.laget }).unwrap()
+            setMenyÅpen(false)
+          }}
+          disabled={setterLaget}
+          className="justify-start"
+        >
+          {oppskrift.laget ? <Undo2 size={18} aria-hidden /> : <Check size={18} aria-hidden />}
+          {oppskrift.laget ? 'Merk som aldri laget før' : 'Merk som laget'}
+        </Button>
         <Button variant="destructive" size="lg" onClick={handleDelete} disabled={isDeleting} className="justify-start">
           <Trash2 size={18} aria-hidden />
           Slett oppskriften
