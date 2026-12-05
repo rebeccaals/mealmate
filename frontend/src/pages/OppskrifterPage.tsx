@@ -51,9 +51,10 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
   )
 }
 
-// A filter you turn on and off: a rounded rectangle with a small checkbox in front, so it reads as
-// "tick as many as you like" (unlike a round chip, which reads as "pick one"). Same width either way
-function FilterKnapp({ valgt, onClick, children }: { valgt: boolean; onClick: () => void; children: ReactNode }) {
+// A filter you turn on and off: a rounded rectangle with a small box in front. `rund` makes the box a
+// radio circle (a dot when chosen) for filters where only one can be on, like "Aldri laget før" / "Laget";
+// otherwise it's a checkbox (a ✓ when chosen) for "tick as many as you like". Same width either way
+function FilterKnapp({ valgt, onClick, rund = false, children }: { valgt: boolean; onClick: () => void; rund?: boolean; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -68,11 +69,12 @@ function FilterKnapp({ valgt, onClick, children }: { valgt: boolean; onClick: ()
       <span
         aria-hidden
         className={cn(
-          'flex size-4 shrink-0 items-center justify-center rounded-[5px] border-[1.5px]',
-          valgt ? 'border-primary bg-primary text-primary-foreground' : 'border-white/45',
+          'flex size-4 shrink-0 items-center justify-center border-[1.5px]',
+          rund ? 'rounded-full' : 'rounded-[5px]',
+          valgt ? (rund ? 'border-primary' : 'border-primary bg-primary text-primary-foreground') : 'border-white/45',
         )}
       >
-        {valgt && <Check size={12} strokeWidth={3} />}
+        {valgt && (rund ? <span className="size-2 rounded-full bg-primary" /> : <Check size={12} strokeWidth={3} />)}
       </span>
       {children}
     </button>
@@ -127,10 +129,10 @@ export default function OppskrifterPage() {
           </FilterKnapp>
         ))}
         <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-white/15" />
-        <FilterKnapp valgt={laget === false} onClick={() => setLaget(laget === false ? null : false)}>
+        <FilterKnapp rund valgt={laget === false} onClick={() => setLaget(laget === false ? null : false)}>
           Aldri laget før
         </FilterKnapp>
-        <FilterKnapp valgt={laget === true} onClick={() => setLaget(laget === true ? null : true)}>
+        <FilterKnapp rund valgt={laget === true} onClick={() => setLaget(laget === true ? null : true)}>
           Laget
         </FilterKnapp>
       </div>
