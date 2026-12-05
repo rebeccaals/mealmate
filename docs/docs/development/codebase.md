@@ -42,7 +42,7 @@ There's no separate "add"/"remove" endpoint: the frontend always sends the compl
 ### `Controllers/OppskrifterController.cs`
 
 Full CRUD for oppskrifter, all endpoints requiring a valid JWT:
-- `GET /api/oppskrifter` (`GetOppskrifter`) — list all oppskrifter (tittel, beskrivelse, kategorier, porsjoner/time info — no ingredienser)
+- `GET /api/oppskrifter` (`GetOppskrifter`) — list all oppskrifter (tittel, beskrivelse, porsjoner/time info, måltidstyper, laget, first bilde — no ingredienser)
 - `GET /api/oppskrifter/{id}` (`GetOppskrift`) — full oppskrift including ingredienser and steg
 - `POST /api/oppskrifter` (`CreateOppskrift`) — creates an oppskrift; records `OpprettetAvId` from the JWT. Each ingrediens' butikkvare is looked up by name (ignoring case) and created if it doesn't exist (`ToIngredienser`)
 - `PUT /api/oppskrifter/{id}` (`UpdateOppskrift`) — full replace; old ingredienser are deleted and recreated from the request
@@ -94,8 +94,8 @@ Data shapes for the ukesmeny API: `UkesmenyDto` (the full week with its måltide
 ### `DTOs/KategoriDtos.cs`
 
 Data shapes for the kategorier API:
-- `KategoriDto` — id, navn and farge; used inside oppskrifter (by `OppskrifterController`).
-- `KategoriListeDto` — the same plus `AntallOppskrifter`; returned by `GET /api/kategorier`, so the frontend can say how many oppskrifter lose the label if a kategori is deleted.
+- `KategoriDto` — id, navn and farge; used inside måltider (by `UkesmenyController`).
+- `KategoriListeDto` — the same plus `AntallMåltider`; returned by `GET /api/kategorier`, so the frontend can say how many måltider lose the label if a kategori is deleted.
 - `KategoriRequest` — what the API accepts: `Navn` and an optional `Farge`. Leaving `Farge` out means "pick the first free colour" when creating and "keep the colour" when updating.
 
 ---
@@ -117,10 +117,10 @@ Data shapes for the butikkvarer API: `ButikkvareDto` (incl. `AntallOppskrifter` 
 ### `Controllers/KategorierController.cs`
 
 Full CRUD for kategorier, all endpoints requiring a valid JWT:
-- `GET /api/kategorier` — all kategorier sorted alphabetically, with farge and how many oppskrifter use each
+- `GET /api/kategorier` — all kategorier sorted alphabetically, with farge and how many måltider use each
 - `POST /api/kategorier` — creates a kategori. Without a `Farge` it gets the first colour no other kategori uses; returns 409 Conflict if there are already five kategorier or the chosen colour is taken
 - `PUT /api/kategorier/{id}` — renames and/or changes colour; 409 if the new colour belongs to another kategori, 404 if not found
-- `DELETE /api/kategorier/{id}` — deletes a kategori. If oppskrifter use it, they just lose the label (the oppskrifter themselves are kept); the frontend asks for confirmation first
+- `DELETE /api/kategorier/{id}` — deletes a kategori. If måltider use it, they just lose the label (the måltider themselves are kept); the frontend asks for confirmation first
 
 ---
 
@@ -222,7 +222,6 @@ The core domain model. An oppskrift has:
 - Basic info: `Tittel`, `Beskrivelse`, `Porsjoner`, `ForberedelsestidMinutter`, `TilberedningstidMinutter`
 - A list of `Steg` (stored as `List<string>` — ordered text)
 - A list of `Ingredienser` (separate rows in the database, each with navn/mengde/enhet)
-- A many-to-many relationship with `Kategorier`
 - `Bilder` — `OppskriftBilde` rows (rekkefølge, content type and the bytes), deleted with the oppskrift
 - `Måltidstyper` — the kinds of meal it suits (several, or none), stored by name in a `text[]` column
 - `Laget` — made at least once (false = "aldri laget før")
@@ -265,7 +264,7 @@ There's no `Handleliste` table — there's only one list, so it *is* all the `Va
 
 ### `Models/Kategori.cs`
 
-A label that can be applied to oppskrifter (e.g. "Vegetar", "Rask", "Pasta"). Has a `Navn` and a `Farge`. Oppskrifter and kategorier have a many-to-many relationship — one oppskrift can have many kategorier, and one kategori can belong to many oppskrifter.
+A label on a måltid in the ukesmeny saying how it's made (e.g. "Mealprep", "Fra fryseren", "Ingredienser kuttet opp"). Has a `Navn` and a `Farge`. Måltider and kategorier have a many-to-many relationship. (Until step 15d kategorier were on oppskrifter; the `KategorierPåMåltider` migration gave each måltid the kategorier its oppskrifter had.)
 
 `Farge` is one of eight fixed palette colours (the `KategoriFarge` enum: Grønnteal, Blåteal, Rosa, Blå, Smørgul, Lilla, Sjøglass, Lavendel), stored as text. Each colour belongs to at most one kategori. A household can have at most five kategorier (`Kategori.MaksAntall`), so the colours stay easy to tell apart. The real colour values live in the frontend; the backend only knows the names. `KategoriFarger.FørsteLedige` finds the first unused colour for a new kategori.
 
@@ -287,7 +286,7 @@ Contains two classes and an enum:
 
 The database context — Entity Framework Core's representation of the database. Every table in the database has a corresponding `DbSet<T>` property here. EF Core uses this to generate SQL queries when your code does things like `db.Oppskrifter.ToListAsync()`.
 
-The `OnModelCreating` method configures the many-to-many join table between oppskrifter and kategorier (`KategoriOppskrift`) (EF Core needs to know about this explicitly).
+The `OnModelCreating` method configures the many-to-many join table between måltider and kategorier (`KategoriMåltid`) (EF Core needs to know about this explicitly).
 
 ---
 
@@ -308,7 +307,7 @@ docker compose run --rm backend --seed-testoppskrifter    # with Docker (build t
 dotnet run -- --seed-testoppskrifter                      # without Docker, from backend/
 ```
 
-`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer and kategorier are reused by name; a new kategori gets the first free colour, and kategorier beyond the maximum of five are skipped.
+`Program.cs` sees the flag, runs migrations and user seeding as usual, adds the oppskrifter, prints which ones, and exits instead of starting the API. It refuses to run unless `ASPNETCORE_ENVIRONMENT=Development`. Only oppskrifter whose tittel doesn't exist yet are added, so running it twice does no harm and it never touches your own oppskrifter. Butikkvarer are reused by name. The test data's old kategori names that are måltidstyper ("Middag") become the oppskrift's måltidstyper.
 
 The set is chosen to exercise the handleliste: butikkvarer shared between oppskrifter (løk, hvitløk, kjøttdeig, smør, melk, egg), units that convert (g/kg, dl/ml) and ones that don't (fedd, boks, pakke), ingredienser without an amount, merknader, and most avdelinger.
 
@@ -356,6 +355,10 @@ The matlager, calling `LagervarerController` directly: a new butikkvare is creat
 ### `BilderTests.cs`
 
 Bilder on oppskrifter: uploads keep their order and the first is the list's `Forsidebilde`, a new order changes it, fetching returns the bytes and type, deleting one and deleting the oppskrift remove them, and other file types are refused.
+
+### `MigreringTests.cs`
+
+Migrations that move data, run on a database of their own (`pg.NyDb(navn)`): migrate to just before, put data in the old way with SQL, migrate on and check. Covers `KategorierPåMåltider` (each måltid gets the kategorier its oppskrifter had).
 
 ### `OppskrifterTests.cs`
 
@@ -500,7 +503,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 **Wide screen — the whole week:** seven columns, each with all four måltider. Filled ones are compact `MåltidKort`s; empty ones are dashed "+ Legg til" buttons. Today's column is highlighted. The grid scrolls sideways if the window is too narrow.
 
-**Colours:** a måltid gets the colour of its first oppskrift's first kategori (looked up in the oppskrifter list, since the ukesmeny API only sends oppskrift id + tittel). A notat-only måltid has no colour.
+**Colours:** a måltid gets the colour of its first kategori (the API sends them sorted by name). A måltid without a kategori is faint.
 
 "Legg uken i handlelisten" (`LeggUkenKnapp`) adds the måltider that have oppskrifter and aren't added yet. When there's nothing to add it says why instead of just greying out: "Uken er i handlelisten" with a tick when everything is already added (plus "Legg til på nytt" — under the status on a phone, on the legend's line on a wide screen — which puts the week back after the varer were deleted by hand — `POST api/handleliste/maltider/pa-nytt` recalculates the måltider's kilder, so nothing still in the list is doubled), or a disabled button with "Ingen oppskrifter å legge til denne uken" when the week only has notater or nothing. The API sends days as English `DayOfWeek` names; `DAGNAVN` maps them to Norwegian. Week and day state is local — navigating away and back resets to this week and today.
 
@@ -508,23 +511,24 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 
 ### `components/ukesmeny/Fargestripe.tsx`
 
-The week at a glance on a phone, inside the page header: for each day a little column of five bars (Frokost at the top, Snack at the bottom). A planned måltid's bar has its kategori colour; an empty måltid or a notat is a faint bar. Above it the week ("23.–29. november"); under it "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
+The week at a glance on a phone, inside the page header: for each day a little column of five bars (Frokost at the top, Snack at the bottom). A planned måltid's bar has its first kategori's colour; an empty måltid or one without a kategori is a faint bar. Above it the week ("23.–29. november"); under it "9 måltider planlagt" with an **ⓘ** button that opens a speech bubble listing what each colour means (just the kategorier).
 
 ---
 
 ### `components/ukesmeny/MåltidKort.tsx`
 
-One planned måltid as a tappable card: a coloured square with the first letter, the måltidstype, the first oppskrift (or the notat in italics), and "+1 oppskrift · 4 porsjoner". A cart icon shows it's in the handleliste; a warning sign (amber) if something already bought no longer matches. `kompakt` is a smaller, stacked version for the desktop week grid.
+One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, the måltidstype, the first oppskrift (or the notat in italics), and "Mealprep · +1 oppskrift · 4 porsjoner" (kategorier first). A cart icon shows it's in the handleliste; a warning sign (amber) if something already bought no longer matches. `kompakt` is a smaller, stacked version for the desktop week grid.
 
 ---
 
 ### `components/ukesmeny/MåltidPanel.tsx`
 
 The contents of the sheet for editing one måltid (the page wraps it in a `Sheet`, which gives the "Lørdag · Middag" title and the close button — a bottom sheet on a phone, a side panel on a wide screen). There is no save button — every change is saved immediately:
-- the chosen oppskrifter in their kategori colour, each with ✕ to remove and a tap to open the oppskrift
+- the chosen oppskrifter in the måltid's colour (its first kategori), each with ✕ to remove and a tap to open the oppskrift
 - a − / + stepper for porsjoner
+- **Kategori** — a chip per kategori (with its colour) to say how the måltid is made; several can be chosen, the first by name colours it. Disabled until the måltid has an oppskrift or a notat. Links to the Kategorier page when there are none
 - a notat field, saved when you leave it or press Enter
-- a search field to add oppskrifter (already chosen ones are hidden)
+- a search field to add oppskrifter (already chosen ones are hidden). Oppskrifter that suit this måltidstype come first; each shows its first bilde (or letter) and its måltidstyper
 - "Legg i handlelisten" / "I handlelisten · Fjern fra handlelisten"
 - **"Vi har laget dette"** — replaces the panel's contents with `ViHarLagetMåltid` (with a back arrow) instead of opening a sheet on top of the sheet
 - "Tøm måltid" to clear everything
@@ -549,19 +553,19 @@ RTK Query endpoints for oppskrifter. Provides hooks for every operation:
 
 ### `features/kategorier/kategorierApi.ts`
 
-RTK Query endpoints for kategorier. Provides four hooks used by the oppskrift form:
+RTK Query endpoints for kategorier. Provides four hooks (used by the Kategorier page, the måltid panel and the ukesmeny):
 - `useGetKategorierQuery` — fetches all kategorier, sorted alphabetically
 - `useCreateKategoriMutation` — creates a new kategori
 - `useUpdateKategoriMutation` — renames a kategori and/or changes its colour
-- `useDeleteKategoriMutation` — deletes a kategori (oppskrifter that used it just lose the label)
+- `useDeleteKategoriMutation` — deletes a kategori (måltider that used it just lose the label)
 
-All mutations invalidate the `Kategori` cache tag, so any component using `useGetKategorierQuery` automatically refetches after a change. Renaming, recolouring and deleting also invalidate `Oppskrift`, since oppskrifter show the kategori's name and colour.
+All mutations invalidate the `Kategori` cache tag, so any component using `useGetKategorierQuery` automatically refetches after a change. Renaming, recolouring and deleting also invalidate `Ukesmeny`, since måltider show the kategori's name and colour; saving a måltid invalidates `Kategori` (the counts).
 
 ---
 
 ### `features/kategorier/useKategoriFarge.ts`
 
-A hook that answers "which colour does this kategori have?". It returns a function: give it a kategori id and you get the palette colour and the Tailwind classes for it (`bg-kategori-… text-kategori-…-foreground`); give it nothing (an oppskrift with no kategori) and you get a neutral grey.
+A hook that answers "which colour does this kategori have?". It returns a function: give it a kategori id and you get the palette colour and the Tailwind classes for it (`bg-kategori-… text-kategori-…-foreground`); give it nothing (a måltid with no kategori) and you get a neutral grey.
 
 It looks the colour up in the list of kategorier (each kategori stores its own `farge`), so a colour changed on the Kategorier page shows everywhere at once.
 
@@ -571,8 +575,8 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
-- **Filters:** one row of `Chip`s — "Alle måltider" plus one per måltidstype (pick one), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They combine with the search. Kategorier aren't shown or filtered on here: they describe how a måltid is prepared and belong to the ukesmeny. On a phone the row scrolls sideways; on a wide screen it wraps.
-- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a colour block in its first kategori's colour (with the tittel's first letter in big type — it stands in for a photo). Neither kategorier nor laget are shown on the card, then the tittel and "45 min · 4 porsjoner".
+- **Filters:** one row of `Chip`s — "Alle måltider" plus one per måltidstype (pick one), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a plain block with the tittel's first letter in big type. Laget isn't shown on the card, then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
 
@@ -583,12 +587,12 @@ Filtering happens in the browser on the list that's already loaded — fine for 
 ### `pages/OppskriftDetailPage.tsx`
 
 Full oppskrift view, built to be used while cooking.
-- **Hero:** a block in the first kategori's colour (edge to edge on a phone) with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button (also holds "Merk som laget"), tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
+- **Hero:** a plain block (edge to edge on a phone), or the first bilde with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button (also holds "Merk som laget"), tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
 - **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
 - **"Vi har laget dette"** under the ingredienser opens `ViHarLagetOppskrift` in a `Sheet`, at the porsjoner chosen above.
-- **Bilder:** the first fills the hero, darkened at the bottom so the white title can be read (without one, the hero has the first kategori's colour). With more than one, a row of thumbnails under the hero; tapping one opens `Bildevisning`. Added, moved and deleted in `BilderEditor`, from "⋯".
-- **Laget:** not shown on the page (nor are kategorier); "Merk som laget" / "Merk som aldri laget før" is in the "⋯" sheet (`useSettLagetMutation`). It's only used by the filter on the oppskrift list.
+- **Bilder:** the first fills the hero, darkened at the bottom so the white title can be read (without one, the hero is a plain block). With more than one, a row of thumbnails under the hero; tapping one opens `Bildevisning`. Added, moved and deleted in `BilderEditor`, from "⋯".
+- **Laget:** not shown on the page; "Merk som laget" / "Merk som aldri laget før" is in the "⋯" sheet (`useSettLagetMutation`). It's only used by the filter on the oppskrift list.
 - **Slik gjør du:** numbered steg with light blue number circles.
 - On a wide screen, ingredienser and steg sit side by side.
 
@@ -611,9 +615,8 @@ Key parts:
 - **Ingredienser** — one free-text line each (`{ tekst, avdeling }`), rendered by `IngrediensLinje`. Enter inserts a new line below; pasting several lines splits them into rows. When editing, existing ingredienser are turned back into text with `formatIngrediens`. On submit, `tilIngrediensRequest` parses each line and sends the butikkvare by name (the exact stored name if it matched, otherwise capitalised with the chosen avdeling). Blank lines are ignored; a line with only an amount gets an error.
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
 - **Passer til** — a chip per måltidstype; pick as many as fit (kept in the fixed order)
-- **Kategorier** — explained as being for the ukesmeny ("Mealprep", "Fra fryseren"); toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection. Hidden when there are already five kategorier (the maximum)
 
-Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Kategorier are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
+Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Måltidstyper are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
 
 ---
 
@@ -634,7 +637,7 @@ The logged-in user's page, reached from the "⋯" menu (phone) or the bottom of 
 Where you set up your own kategorier, reached from the "⋯" menu (phone) or the bottom of the sidebar (wide screen). Each kategori is a card with:
 - a **colour square** — tap it to open the eight palette colours; colours another kategori uses are faded and can't be picked
 - the **name**, edited in place and saved when you leave the field or press Enter
-- a **delete** button. If oppskrifter use the kategori, the confirmation says how many will lose the label; the oppskrifter themselves are kept
+- a **delete** button. If måltider use the kategori, the confirmation says how many will lose the label; the måltider themselves are kept
 - "Brukes av 3 oppskrifter" underneath
 
 At the bottom, "Ny kategori" + "Legg til" creates one with the first free colour (the backend picks it). There can be at most five kategorier (`MAKS_KATEGORIER`); the text under the field says "3 av maks 5 kategorier", and the field is disabled when there are five. Error messages from the backend (409, e.g. "the colour is taken") are shown under the card.
@@ -786,7 +789,7 @@ See [Deploy to Railway](deploy-railway.md) for the production setup.
 
 ### `packages/schemas/src/kategori.ts`
 
-Zod schemas for kategorier. `KATEGORI_FARGER` lists the eight palette colours in the order new kategorier get them, and `KategoriFargeSchema` validates one. `KategoriSchema` is a kategori as part of an oppskrift (id, navn, farge); `KategoriListeItemSchema` adds `antallOppskrifter` for the list of all kategorier. `KategoriRequestSchema` validates creating or updating one: navn (not empty, max 100 characters) and an optional farge.
+Zod schemas for kategorier. `KATEGORI_FARGER` lists the eight palette colours in the order new kategorier get them, and `KategoriFargeSchema` validates one. `KategoriSchema` is a kategori as part of a måltid (id, navn, farge); `KategoriListeItemSchema` adds `antallMåltider` for the list of all kategorier. `KategoriRequestSchema` validates creating or updating one: navn (not empty, max 100 characters) and an optional farge.
 
 ---
 

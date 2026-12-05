@@ -24,7 +24,6 @@ Oppskrift
   innholdstype (image/jpeg|png|webp), data (bytea, made smaller in the browser), opprettet
 
 Ingrediens
-  kategorier[] ↔ Kategori (many-to-many, join table KategoriOppskrift)
 
 Ingrediens
   id, rekkefølge
@@ -38,6 +37,7 @@ Butikkvare
 
 Kategori
   id, navn
+  måltider[] ↔ Måltid
   farge (enum KategoriFarge: Grønnteal | Blåteal | Rosa | Blå | Smørgul | Lilla | Sjøglass | Lavendel — each used by at most one kategori)
   oppskrifter[] ↔ Oppskrift
 
@@ -51,6 +51,7 @@ Måltid
   iHandlelisten (added to the handleliste; the list follows changes)
   ukesmenyId → Ukesmeny            unique (ukesmenyId, dag, måltidstype)
   oppskrifter[] ↔ Oppskrift (many-to-many, join table MåltidOppskrift)
+  kategorier[] ↔ Kategori (many-to-many, join table KategoriMåltid — how it's made; the first by name colours it)
 
 Vare                               (the handleliste = all Vare rows; there is only one list)
   id, butikkvareId → Butikkvare    unique

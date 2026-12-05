@@ -11,8 +11,8 @@ A saved description of a dish: ingredienser, steps, and the number of portions i
 _Avoid_: Rett, matrett
 
 **Kategori**:
-A label for grouping oppskrifter, e.g. "Vegetar" or "Hverdagsmiddag". An oppskrift can have several. Each kategori has its own farge from a fixed palette of eight, used on oppskrift cards and in the ukesmeny; no two kategorier share a farge. The household sets up its own kategorier. Deleting one only removes the label from its oppskrifter.
-_Avoid_: Tag, avdeling
+A label on a måltid saying how it's made, e.g. "Mealprep", "Fra fryseren" or "Ingredienser kuttet opp". A måltid can have several. Each kategori has its own farge from a fixed palette of eight, used to colour måltider in the ukesmeny; no two kategorier share a farge. The household sets up its own kategorier. Not on oppskrifter (an oppskrift has måltidstyper instead). Deleting one only removes the label from its måltider.
+_Avoid_: Tag, avdeling, måltidstype
 
 **Laget**:
 An oppskrift the household has made at least once. New oppskrifter are "aldri laget før"; "vi har laget dette" marks one as laget, and it can be set or unset by hand.

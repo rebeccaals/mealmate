@@ -5,7 +5,7 @@ import { cardVariants } from '@/components/ui/variants'
 
 interface Props {
   måltid: MåltidResponse
-  /** Colour classes for the first oppskrift's kategori; null for a notat */
+  /** Colour classes for the måltid's first kategori; null when it has none */
   fargeClassName: string | null
   /** Something already bought for this måltid no longer matches */
   avvik: boolean
@@ -23,7 +23,9 @@ interface Props {
 export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false }: Props) {
   const [første, ...resten] = måltid.oppskrifter
   const tittel = første ? første.tittel : (måltid.notat ?? '')
+  // The kategorier first ("Mealprep"): how it's made is the point of them in the ukesmeny
   const detaljer = [
+    måltid.kategorier.length > 0 && måltid.kategorier.map((k) => k.navn).join(', '),
     resten.length > 0 && `+${resten.length} ${resten.length === 1 ? 'oppskrift' : 'oppskrifter'}`,
     første && `${måltid.porsjoner} porsjoner`,
   ].filter(Boolean)

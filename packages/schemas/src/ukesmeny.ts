@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { KategoriSchema } from './kategori'
 
 // Mirrors .NET's System.DayOfWeek, which the API serializes as English names
 export const DayOfWeekSchema = z.enum([
@@ -17,11 +18,13 @@ export const MåltidstypeSchema = z.enum(MÅLTIDSTYPER)
 
 export const STANDARD_PORSJONER = 2
 
-// Replaces the whole måltid. No oppskrifter and no notat removes it.
+// Replaces the whole måltid. No oppskrifter and no notat removes it (kategorier alone don't keep it).
 export const SaveMåltidRequestSchema = z.object({
   porsjoner: z.number().int().min(1).max(50),
   notat: z.string().max(200).nullable(),
   oppskriftIder: z.array(z.string().uuid()),
+  /** How the måltid is made; left out keeps the current ones */
+  kategoriIder: z.array(z.string().uuid()).optional(),
 })
 
 // Response types — what the API returns
@@ -37,6 +40,8 @@ export const MåltidResponseSchema = z.object({
     id: z.string().uuid(),
     tittel: z.string(),
   })),
+  /** How it's made ("Mealprep", "Fra fryseren"), sorted by name; the first one colours it */
+  kategorier: z.array(KategoriSchema),
 })
 
 export const UkesmenyResponseSchema = z.object({

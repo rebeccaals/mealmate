@@ -4,7 +4,6 @@ import { ChefHat, ChevronLeft, ImagePlus, MoreHorizontal, Pencil, Undo2, Trash2,
 import { formatMengde, type IngrediensResponse } from '@mealmate/schemas'
 import { useGetOppskriftQuery, useDeleteOppskriftMutation, useSettLagetMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
-import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Checkbox'
@@ -30,7 +29,6 @@ export default function OppskriftDetailPage() {
   const [deleteOppskrift, { isLoading: isDeleting }] = useDeleteOppskriftMutation()
   const [settLaget, { isLoading: setterLaget }] = useSettLagetMutation()
   const [leggTilOppskrift, { isLoading: leggerTil, isSuccess: lagtTil, reset: nullstill }] = useLeggTilOppskriftMutation()
-  const kategoriFarge = useKategoriFarge()
   // null = the oppskrift's own porsjoner
   const [porsjoner, setPorsjoner] = useState<number | null>(null)
   // Ingredienser ticked off while cooking (only kept while the page is open)
@@ -60,7 +58,6 @@ export default function OppskriftDetailPage() {
   const valgtePorsjoner = porsjoner ?? oppskrift.porsjoner
   const faktor = valgtePorsjoner / oppskrift.porsjoner
   const totalTid = (oppskrift.forberedelsestidMinutter ?? 0) + (oppskrift.tilberedningstidMinutter ?? 0)
-  const farge = kategoriFarge(oppskrift.kategorier[0]?.id)
   const forside = oppskrift.bilder[0]
 
   const endrePorsjoner = (ny: number) => {
@@ -77,13 +74,12 @@ export default function OppskriftDetailPage() {
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
-      {/* Hero: the first bilde (darkened at the bottom so the title can be read), or the first
-          kategori's colour when there's none */}
+      {/* Hero: the first bilde (darkened at the bottom so the title can be read), or a plain block */}
       <div
         className={cn(
           'relative isolate -mx-4 -mt-4 flex flex-col gap-2.5 overflow-hidden rounded-b-[28px] px-5 pt-1 pb-6',
           'md:mx-0 md:mt-0 md:rounded-xl md:p-8',
-          forside ? 'min-h-80 text-white md:min-h-96' : farge.className,
+          forside ? 'min-h-80 text-white md:min-h-96' : 'bg-secondary text-secondary-foreground',
         )}
       >
         {forside && (

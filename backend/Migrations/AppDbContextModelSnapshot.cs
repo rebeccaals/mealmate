@@ -23,19 +23,19 @@ namespace Mealmate.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("KategoriOppskrift", b =>
+            modelBuilder.Entity("KategoriMåltid", b =>
                 {
                     b.Property<Guid>("KategorierId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("OppskrifterId")
+                    b.Property<Guid>("MåltiderId")
                         .HasColumnType("uuid");
 
-                    b.HasKey("KategorierId", "OppskrifterId");
+                    b.HasKey("KategorierId", "MåltiderId");
 
-                    b.HasIndex("OppskrifterId");
+                    b.HasIndex("MåltiderId");
 
-                    b.ToTable("KategoriOppskrift");
+                    b.ToTable("KategoriMåltid");
                 });
 
             modelBuilder.Entity("Mealmate.Api.Models.AppUser", b =>
@@ -609,7 +609,7 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("MåltidOppskrift");
                 });
 
-            modelBuilder.Entity("KategoriOppskrift", b =>
+            modelBuilder.Entity("KategoriMåltid", b =>
                 {
                     b.HasOne("Mealmate.Api.Models.Kategori", null)
                         .WithMany()
@@ -617,9 +617,9 @@ namespace Mealmate.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Mealmate.Api.Models.Oppskrift", null)
+                    b.HasOne("Mealmate.Api.Models.Måltid", null)
                         .WithMany()
-                        .HasForeignKey("OppskrifterId")
+                        .HasForeignKey("MåltiderId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

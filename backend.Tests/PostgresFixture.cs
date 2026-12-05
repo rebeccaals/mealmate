@@ -23,6 +23,13 @@ public class PostgresFixture : IAsyncLifetime
     public AppDbContext NyDb() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(container.GetConnectionString()).Options);
 
+    // A DbContext for another database in the same container (created on first migrate), for tests
+    // that need to control which migrations have run
+    public AppDbContext NyDb(string database) =>
+        new(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(new Npgsql.NpgsqlConnectionStringBuilder(container.GetConnectionString()) { Database = database }.ConnectionString)
+            .Options);
+
     public async Task TømAsync()
     {
         await using var db = NyDb();

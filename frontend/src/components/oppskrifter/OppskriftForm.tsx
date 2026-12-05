@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -6,11 +6,9 @@ import { z } from 'zod'
 import { skipToken } from '@reduxjs/toolkit/query/react'
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react'
 import { useGetOppskriftQuery, useCreateOppskriftMutation, useUpdateOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
-import { useGetKategorierQuery, useCreateKategoriMutation } from '@/features/kategorier/kategorierApi'
 import { useGetButikkvarerQuery } from '@/features/butikkvarer/butikkvarerApi'
 import {
   AvdelingSchema,
-  MAKS_KATEGORIER,
   MÅLTIDSTYPER,
   MåltidstypeSchema,
   finnButikkvare,
@@ -56,7 +54,6 @@ const FormSchema = z.object({
   steg: z.array(z.object({
     value: z.string().min(1, 'Steget kan ikke være tomt'),
   })).min(1, 'Legg til minst ett steg'),
-  kategoriIder: z.array(z.string()),
   måltidstyper: z.array(MåltidstypeSchema),
 })
 
@@ -86,13 +83,8 @@ export default function OppskriftForm() {
   const isEdit = Boolean(id)
 
   const { data: existing } = useGetOppskriftQuery(id ?? skipToken)
-  const { data: alleKategorier = [] } = useGetKategorierQuery()
   const [createOppskrift] = useCreateOppskriftMutation()
   const [updateOppskrift] = useUpdateOppskriftMutation()
-  const [createKategori] = useCreateKategoriMutation()
-
-  const [nyKategoriNavn, setNyKategoriNavn] = useState('')
-  const [kategoriError, setKategoriError] = useState('')
 
   const { register, control, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
@@ -102,7 +94,6 @@ export default function OppskriftForm() {
       porsjoner: 2,
       ingredienser: [{ tekst: '', avdeling: null }],
       steg: [{ value: '' }],
-      kategoriIder: [],
       måltidstyper: [],
     },
   })
@@ -112,7 +103,6 @@ export default function OppskriftForm() {
   const { data: butikkvarer = [] } = useGetButikkvarerQuery()
   const { fields: stegFields, append: appendSteg, remove: removeSteg, move: moveSteg } = useFieldArray({ control, name: 'steg' })
 
-  const valgteKategoriIder = watch('kategoriIder')
   const valgteMåltidstyper = watch('måltidstyper')
 
   // Populate form when editing an existing oppskrift
@@ -126,19 +116,10 @@ export default function OppskriftForm() {
         tilberedningstidMinutter: existing.tilberedningstidMinutter ?? undefined,
         ingredienser: existing.ingredienser.map((i) => ({ tekst: formatIngrediens(i), avdeling: null })),
         steg: existing.steg.map((value) => ({ value })),
-        kategoriIder: existing.kategorier.map((k) => k.id),
         måltidstyper: existing.måltidstyper,
       })
     }
   }, [existing, reset])
-
-  const toggleKategori = (kategoriId: string) => {
-    if (valgteKategoriIder.includes(kategoriId)) {
-      setValue('kategoriIder', valgteKategoriIder.filter((id) => id !== kategoriId))
-    } else {
-      setValue('kategoriIder', [...valgteKategoriIder, kategoriId])
-    }
-  }
 
   // Kept in the fixed order (Frokost → Snack) whatever order they're tapped in
   const toggleMåltidstype = (type: (typeof MÅLTIDSTYPER)[number]) =>
@@ -146,21 +127,6 @@ export default function OppskriftForm() {
       'måltidstyper',
       MÅLTIDSTYPER.filter((t) => (t === type ? !valgteMåltidstyper.includes(t) : valgteMåltidstyper.includes(t))),
     )
-
-  const handleAddKategori = async () => {
-    const navn = nyKategoriNavn.trim()
-    if (!navn) return
-    try {
-      const opprettet = await createKategori({ navn }).unwrap()
-      setValue('kategoriIder', [...valgteKategoriIder, opprettet.id])
-      setNyKategoriNavn('')
-      setKategoriError('')
-    } catch (e) {
-      // The backend explains a 409 (e.g. "maks 5 kategorier") in plain text
-      const data = (e as { data?: unknown })?.data
-      setKategoriError(typeof data === 'string' ? data : 'Klarte ikke å opprette kategorien')
-    }
-  }
 
   const onSubmit = async (data: FormValues) => {
     const payload = {
@@ -173,7 +139,6 @@ export default function OppskriftForm() {
         .filter((l) => l.tekst.trim())
         .map((l) => tilIngrediensRequest(l.tekst, l.avdeling, butikkvarer)),
       steg: data.steg.map((s) => s.value),
-      kategoriIder: data.kategoriIder,
       måltidstyper: data.måltidstyper,
     }
 
@@ -312,42 +277,6 @@ export default function OppskriftForm() {
               </Chip>
             ))}
           </div>
-        </section>
-
-        {/* Kategorier */}
-        <section className="flex flex-col gap-3">
-          <h2 className={seksjonTittel}>Kategorier</h2>
-          <p className="-mt-1 text-sm text-muted-foreground">Vises i ukesmenyen, f.eks. hvordan måltidet lages: «Mealprep» eller «Fra fryseren».</p>
-          {alleKategorier.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {alleKategorier.map((k) => (
-                <Chip key={k.id} selected={valgteKategoriIder.includes(k.id)} onClick={() => toggleKategori(k.id)}>
-                  {k.navn}
-                </Chip>
-              ))}
-            </div>
-          )}
-          {alleKategorier.length >= MAKS_KATEGORIER ? (
-            <p className="text-sm text-muted-foreground">
-              Dere har {MAKS_KATEGORIER} kategorier, som er maks. Endre dem under Kategorier i menyen.
-            </p>
-          ) : (
-            <div className="flex gap-2 md:max-w-md">
-              <Input
-                type="text"
-                placeholder="Ny kategori…"
-                aria-label="Ny kategori"
-                value={nyKategoriNavn}
-                onChange={(e) => setNyKategoriNavn(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddKategori() } }}
-                className="flex-1"
-              />
-              <Button onClick={handleAddKategori} className="h-12">
-                Legg til
-              </Button>
-            </div>
-          )}
-          {kategoriError && <p className={errorClass}>{kategoriError}</p>}
         </section>
 
         <Button type="submit" variant="primary" size="lg" disabled={isSubmitting} className="w-full md:w-auto md:self-start">

@@ -583,6 +583,19 @@ Three things for the oppskrift list: find oppskrifter by the kind of meal they s
 - Upload several, change their order, delete; resized in the browser
 - The first one on the card and at the top of the oppskrift; the rest in the oppskrift
 
+### 15d — Kategorier on måltider instead of oppskrifter ✅ Done
+
+Rebecca's wish after 15c: kategorier say how a måltid is made ("Mealprep", "Fra fryseren", "Ingredienser kuttet opp"), so she can see in the ukesmeny how the week is prepared. That belongs to the måltid (Havregrøt is mealprep one Monday, not every time), not the oppskrift.
+
+**Decisions made:**
+- `Måltid.Kategorier` (many-to-many, several allowed), and `Oppskrift.Kategorier` removed. The migration gives each måltid the kategorier its oppskrifter had before dropping the old table, so the ukesmeny keeps its colours; tested in `MigreringTests`
+- A måltid's colour is its first kategori by name (not by the order they were picked, so it doesn't jump). A måltid without one is faint, also when it has oppskrifter
+- Chosen with chips in the måltid panel; disabled until the måltid has an oppskrift or a notat (kategorier alone don't keep a måltid). `kategoriIder` left out of the save keeps them, so the other saves don't need to send them
+- The måltid card shows the kategori names first ("Mealprep · 4 porsjoner")
+- Oppskrift cards and the hero without a bilde are a plain grey block now — the kategori colours mean something in the ukesmeny and would mislead there
+- While in the panel: oppskrifter that suit the måltidstype (15a) are listed first, with their bilde and måltidstyper instead of the kategori
+- The test oppskrifter' old kategori names that are måltidstyper ("Middag") become måltidstyper
+
 ---
 
 ## Future ideas (not planned yet)

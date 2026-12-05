@@ -18,7 +18,8 @@ export const ukesmenyApi = baseApi.injectEndpoints({
         body,
       }),
       // A måltid in the handleliste updates the list when it changes
-      invalidatesTags: ['Ukesmeny', 'Handleliste'],
+      // Kategori: how many måltider use each one may have changed
+      invalidatesTags: ['Ukesmeny', 'Handleliste', 'Kategori'],
     }),
   }),
 })

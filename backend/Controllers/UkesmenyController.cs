@@ -22,8 +22,8 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
             return BadRequest(UgyldigUkestart);
 
         var ukesmeny = await db.Ukesmenyer
-            .Include(u => u.Måltider)
-            .ThenInclude(m => m.Oppskrifter)
+            .Include(u => u.Måltider).ThenInclude(m => m.Oppskrifter)
+            .Include(u => u.Måltider).ThenInclude(m => m.Kategorier)
             .FirstOrDefaultAsync(u => u.Ukestart == dato);
 
         var måltider = ukesmeny?.Måltider.Select(ToDto).ToList() ?? [];
@@ -52,8 +52,8 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         var notat = string.IsNullOrWhiteSpace(request.Notat) ? null : request.Notat.Trim();
 
         var ukesmeny = await db.Ukesmenyer
-            .Include(u => u.Måltider)
-            .ThenInclude(m => m.Oppskrifter)
+            .Include(u => u.Måltider).ThenInclude(m => m.Oppskrifter)
+            .Include(u => u.Måltider).ThenInclude(m => m.Kategorier)
             .FirstOrDefaultAsync(u => u.Ukestart == dato);
 
         var måltid = ukesmeny?.Måltider
@@ -86,6 +86,8 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         måltid.Porsjoner = request.Porsjoner;
         måltid.Notat = notat;
         måltid.Oppskrifter = oppskrifter;
+        if (request.KategoriIder is { } kategoriIder)
+            måltid.Kategorier = await db.Kategorier.Where(k => kategoriIder.Contains(k.Id)).ToListAsync();
 
         await db.SaveChangesAsync();
 
@@ -105,6 +107,11 @@ public class UkesmenyController(AppDbContext db, HandlelisteService handleliste)
         m.Oppskrifter
             .OrderBy(o => o.Tittel)
             .Select(o => new MåltidOppskriftDto(o.Id, o.Tittel))
+            .ToList(),
+        // In the order of the kategori list (by name), so the colour doesn't depend on the order they were picked
+        m.Kategorier
+            .OrderBy(k => k.Navn)
+            .Select(k => new KategoriDto(k.Id, k.Navn, k.Farge))
             .ToList());
 
     private static bool TryParseUkestart(string ukestart, out DateOnly dato) =>

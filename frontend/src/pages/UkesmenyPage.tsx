@@ -150,12 +150,9 @@ export default function UkesmenyPage() {
   }, [ukesmeny?.måltider])
   const måltidFor = (dag: DayOfWeek, type: Måltidstype) => måltidMap.get(`${dag}-${type}`)
 
-  // A måltid's colour: the first kategori of its first oppskrift. Notat-only måltider have none
-  const fargeFor = (m: MåltidResponse): string | null => {
-    const første = m.oppskrifter[0]
-    if (!første) return null
-    return kategoriFarge(oppskrifter.find((o) => o.id === første.id)?.kategorier[0]?.id).className
-  }
+  // A måltid's colour: its first kategori (how it's made). Without one it's faint
+  const fargeFor = (m: MåltidResponse): string | null =>
+    m.kategorier[0] ? kategoriFarge(m.kategorier[0].id).className : null
 
   const antall = ukesmeny?.måltider.length ?? 0
   const antallTekst = `${antall} ${antall === 1 ? 'måltid' : 'måltider'} planlagt`

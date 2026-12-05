@@ -12,9 +12,13 @@ import {
 import { useSaveMåltidMutation } from '@/features/ukesmeny/ukesmenyApi'
 import { useFjernMåltidMutation, useLeggTilMåltiderMutation } from '@/features/handleliste/handlelisteApi'
 import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
+import { useGetKategorierQuery } from '@/features/kategorier/kategorierApi'
+import { Link } from 'react-router-dom'
+import { bildeUrl } from '@/lib/bilde'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input, SearchInput } from '@/components/ui/Input'
+import { Chip } from '@/components/ui/Chip'
 import ViHarLagetMåltid from '@/components/matlager/ViHarLagetMåltid'
 import { cn } from '@/lib/utils'
 
@@ -42,8 +46,10 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
 
   const valgte = måltid?.oppskrifter ?? []
   const porsjoner = måltid?.porsjoner ?? STANDARD_PORSJONER
-  const fargeFor = (oppskriftId: string) =>
-    kategoriFarge(alleOppskrifter.find((o) => o.id === oppskriftId)?.kategorier[0]?.id).className
+  const { data: alleKategorier = [] } = useGetKategorierQuery()
+  const valgteKategorier = måltid?.kategorier.map((k) => k.id) ?? []
+  // The chosen oppskrifter are shown in the måltid's colour (its first kategori)
+  const farge = kategoriFarge(måltid?.kategorier[0]?.id).className
 
   const lagre = (endring: Partial<SaveMåltidRequest>) =>
     saveMåltid({
@@ -75,10 +81,15 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
     lagre({ notat: null, oppskriftIder: [] })
   }
 
+  const veksleKategori = (id: string) =>
+    lagre({ kategoriIder: valgteKategorier.includes(id) ? valgteKategorier.filter((k) => k !== id) : [...valgteKategorier, id] })
+
+  // Oppskrifter that suit this måltidstype first, then the rest (the sort keeps their order otherwise)
   const valgteIder = new Set(valgte.map((o) => o.id))
   const forslag = alleOppskrifter
     .filter((o) => !valgteIder.has(o.id))
     .filter((o) => o.tittel.toLowerCase().includes(søk.trim().toLowerCase()))
+    .sort((a, b) => Number(b.måltidstyper.includes(måltidstype)) - Number(a.måltidstyper.includes(måltidstype)))
 
   const erTomt = valgte.length === 0 && !måltid?.notat
 
@@ -90,7 +101,7 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
       {valgte.length > 0 && (
         <ul className="flex flex-col gap-2">
           {valgte.map((o) => (
-            <li key={o.id} className={cn('flex items-center rounded-2xl pl-3.5', fargeFor(o.id))}>
+            <li key={o.id} className={cn('flex items-center rounded-2xl pl-3.5', farge)}>
               <button
                 type="button"
                 onClick={() => navigate(`/oppskrifter/${o.id}`)}
@@ -135,6 +146,31 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
         </div>
       </Card>
 
+      {/* Kategorier: how this måltid is made. They colour it in the ukesmeny (the first one) */}
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-bold text-muted-foreground">Kategori</span>
+        {alleKategorier.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {alleKategorier.map((k) => (
+              <Chip
+                key={k.id}
+                selected={valgteKategorier.includes(k.id)}
+                onClick={() => veksleKategori(k.id)}
+                disabled={isSaving || erTomt}
+                className="h-10 gap-1.5"
+              >
+                <span aria-hidden className={cn('size-2.5 rounded-[3px]', kategoriFarge(k.id).className)} />
+                {k.navn}
+              </Chip>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Ingen kategorier ennå. <Link to="/kategorier" className="font-bold text-primary">Lag dem her</Link>, f.eks. «Mealprep» eller «Fra fryseren».
+          </p>
+        )}
+      </div>
+
       <label className="flex flex-col gap-1.5 text-[13px] font-bold text-muted-foreground">
         Notat
         <Input
@@ -163,18 +199,19 @@ export default function MåltidPanel({ ukestart, dag, måltidstype, måltid, all
                 disabled={isSaving}
                 className="flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-xl p-1 text-left transition-colors hover:bg-accent disabled:opacity-50"
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'flex size-11 shrink-0 items-center justify-center rounded-xl font-display text-xl font-extrabold',
-                    kategoriFarge(o.kategorier[0]?.id).className,
-                  )}
-                >
-                  {o.tittel.charAt(0)}
-                </span>
+                {o.forsidebilde ? (
+                  <img src={bildeUrl(o.forsidebilde)} alt="" loading="lazy" className="size-11 shrink-0 rounded-xl object-cover" />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/12 font-display text-xl font-extrabold"
+                  >
+                    {o.tittel.charAt(0)}
+                  </span>
+                )}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-bold">{o.tittel}</span>
-                  {o.kategorier[0] && <span className="text-xs text-muted-foreground">{o.kategorier[0].navn}</span>}
+                  {o.måltidstyper.length > 0 && <span className="text-xs text-muted-foreground">{o.måltidstyper.join(' · ')}</span>}
                 </span>
                 <Plus size={20} className="text-primary" aria-hidden />
               </button>

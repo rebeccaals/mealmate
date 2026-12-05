@@ -9,7 +9,6 @@ public record OppskriftListDto(
     int Porsjoner,
     int? ForberedelsestidMinutter,
     int? TilberedningstidMinutter,
-    List<KategoriDto> Kategorier,
     List<Måltidstype> Måltidstyper,
     bool Laget,
     Guid? Forsidebilde);
@@ -23,7 +22,6 @@ public record OppskriftDetailDto(
     int? TilberedningstidMinutter,
     List<string> Steg,
     List<IngrediensDto> Ingredienser,
-    List<KategoriDto> Kategorier,
     List<Måltidstype> Måltidstyper,
     bool Laget,
     List<Guid> Bilder);
@@ -46,7 +44,6 @@ public record OppskriftRequest(
     int? TilberedningstidMinutter,
     List<IngrediensRequestItem> Ingredienser,
     List<string> Steg,
-    List<Guid> KategoriIder,
     List<Måltidstype>? Måltidstyper = null);
 
 // The butikkvare is given by name: an existing one is reused (ignoring case), otherwise it's

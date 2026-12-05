@@ -9,7 +9,8 @@ public class Kategori
     public string Navn { get; set; } = string.Empty;
     public KategoriFarge Farge { get; set; } = KategoriFarge.Grønnteal;
 
-    public List<Oppskrift> Oppskrifter { get; set; } = [];
+    // Kategorier belong to måltider in the ukesmeny (how a måltid is made), not to oppskrifter
+    public List<Måltid> Måltider { get; set; } = [];
 }
 
 // The fixed palette a kategori picks its colour from (shown on oppskrift cards and in the ukesmeny).

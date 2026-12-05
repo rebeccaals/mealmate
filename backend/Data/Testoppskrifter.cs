@@ -131,9 +131,8 @@ public static class Testoppskrifter
         var nye = Oppskrifter.Where(o => !finnes.Contains(o.Tittel.ToLowerInvariant())).ToList();
         if (nye.Count == 0) return [];
 
-        // Reuse existing butikkvarer and kategorier by name (ignoring case); create the missing ones
+        // Reuse existing butikkvarer by name (ignoring case); create the missing ones
         var butikkvarer = (await db.Butikkvarer.ToListAsync()).ToDictionary(b => ButikkvareNavn.Normalisert(b.Navn));
-        var kategorier = (await db.Kategorier.ToListAsync()).ToDictionary(k => k.Navn.ToLowerInvariant());
 
         foreach (var o in nye)
         {
@@ -146,19 +145,13 @@ public static class Testoppskrifter
                 TilberedningstidMinutter = o.Tilberedning,
                 Steg = [.. o.Steg],
                 OpprettetAvId = eier.Id,
-                // Kategorier beyond the maximum of five are skipped (the oppskrift just gets fewer)
-                Kategorier = o.Kategorier.Select(navn =>
-                {
-                    if (!kategorier.TryGetValue(navn.ToLowerInvariant(), out var kategori))
-                    {
-                        if (kategorier.Count >= Kategori.MaksAntall) return null;
-                        // First free colour; if all eight are taken, reuse the first
-                        var farge = KategoriFarger.FørsteLedige(kategorier.Values.Select(k => k.Farge)) ?? KategoriFarge.Grønnteal;
-                        kategori = new Kategori { Navn = navn, Farge = farge };
-                        kategorier[navn.ToLowerInvariant()] = kategori;
-                    }
-                    return kategori;
-                }).OfType<Kategori>().ToList(),
+                // The old kategori names that are måltidstyper ("Middag") become måltidstyper; the rest are dropped
+                Måltidstyper = o.Kategorier
+                    .Select(navn => Enum.TryParse<Måltidstype>(navn, true, out var type) ? type : (Måltidstype?)null)
+                    .OfType<Måltidstype>()
+                    .Distinct()
+                    .Order()
+                    .ToList(),
                 Ingredienser = o.Ingredienser.Select((i, index) =>
                 {
                     var nøkkel = ButikkvareNavn.Normalisert(i.Navn);

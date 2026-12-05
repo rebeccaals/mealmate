@@ -13,13 +13,13 @@ export const kategorierApi = baseApi.injectEndpoints({
     }),
     updateKategori: builder.mutation<KategoriListeItem, { id: string; body: KategoriRequest }>({
       query: ({ id, body }) => ({ url: `kategorier/${id}`, method: 'PUT', body }),
-      // Oppskrifter show the kategori's name and colour
-      invalidatesTags: ['Kategori', 'Oppskrift'],
+      // Måltider in the ukesmeny show the kategori's name and colour
+      invalidatesTags: ['Kategori', 'Ukesmeny'],
     }),
     deleteKategori: builder.mutation<void, string>({
       query: (id) => ({ url: `kategorier/${id}`, method: 'DELETE' }),
-      // Oppskrifter that used it lose the label
-      invalidatesTags: ['Kategori', 'Oppskrift'],
+      // Måltider that used it lose the label
+      invalidatesTags: ['Kategori', 'Ukesmeny'],
     }),
   }),
 })

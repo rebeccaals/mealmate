@@ -47,9 +47,9 @@ function KategoriRad({ kategori, brukteFarger }: { kategori: KategoriListeItem; 
   }
 
   const handleSlett = async () => {
-    const antall = kategori.antallOppskrifter
+    const antall = kategori.antallMåltider
     const spørsmål = antall > 0
-      ? `Slette «${kategori.navn}»? ${antall} ${antall === 1 ? 'oppskrift mister' : 'oppskrifter mister'} kategorien, men selve oppskriftene beholdes.`
+      ? `Slette «${kategori.navn}»? ${antall} ${antall === 1 ? 'måltid mister' : 'måltider mister'} kategorien, men selve måltidene beholdes.`
       : `Slette «${kategori.navn}»?`
     if (!confirm(spørsmål)) return
     try {
@@ -113,9 +113,9 @@ function KategoriRad({ kategori, brukteFarger }: { kategori: KategoriListeItem; 
         </div>
       )}
 
-      {kategori.antallOppskrifter > 0 && !feil && (
+      {kategori.antallMåltider > 0 && !feil && (
         <p className="px-1 text-xs text-muted-foreground">
-          Brukes av {kategori.antallOppskrifter} {kategori.antallOppskrifter === 1 ? 'oppskrift' : 'oppskrifter'}
+          Brukes av {kategori.antallMåltider} {kategori.antallMåltider === 1 ? 'måltid' : 'måltider'}
         </p>
       )}
       {feil && <p className="px-1 text-sm text-destructive">{feil}</p>}
@@ -151,7 +151,7 @@ export default function KategorierPage() {
     <div className="mx-auto md:max-w-2xl">
       <PageHeader title="Kategorier">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Fargen brukes på oppskriftskortene og i ukesmenyen. Trykk på fargen for å bytte. Dere kan ha opptil {MAKS_KATEGORIER} kategorier, og hver farge kan brukes av én av dem.
+          Kategorier settes på måltider i ukesmenyen, f.eks. hvordan de lages: «Mealprep», «Fra fryseren». Fargen viser dem i ukesmenyen. Trykk på fargen for å bytte. Dere kan ha opptil {MAKS_KATEGORIER} kategorier, og hver farge kan brukes av én av dem.
         </p>
       </PageHeader>
 
@@ -173,7 +173,7 @@ export default function KategorierPage() {
           <Input
             value={nyttNavn}
             onChange={(e) => setNyttNavn(e.target.value)}
-            placeholder="Ny kategori, f.eks. «Fest»"
+            placeholder="Ny kategori, f.eks. «Mealprep»"
             aria-label="Ny kategori"
             maxLength={100}
             disabled={fullt}

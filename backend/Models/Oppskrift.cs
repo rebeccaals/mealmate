@@ -19,7 +19,6 @@ public class Oppskrift
     public AppUser OpprettetAv { get; set; } = null!;
 
     public List<Ingrediens> Ingredienser { get; set; } = [];
-    public List<Kategori> Kategorier { get; set; } = [];
     public List<OppskriftBilde> Bilder { get; set; } = [];
 }
 

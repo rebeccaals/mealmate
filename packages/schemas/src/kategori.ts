@@ -26,8 +26,8 @@ export const KategoriSchema = z.object({
 
 /** A kategori in the list of all kategorier (GET /kategorier) */
 export const KategoriListeItemSchema = KategoriSchema.extend({
-  /** How many oppskrifter use it — they lose the label if it's deleted */
-  antallOppskrifter: z.number(),
+  /** How many måltider use it — they lose the label if it's deleted */
+  antallMåltider: z.number(),
 })
 
 export const KategoriRequestSchema = z.object({

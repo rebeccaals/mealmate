@@ -18,7 +18,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
     public async Task<IActionResult> GetOppskrifter()
     {
         var oppskrifter = await db.Oppskrifter
-            .Include(o => o.Kategorier)
             .OrderByDescending(o => o.Opprettet)
             .Select(o => new OppskriftListDto(
                 o.Id,
@@ -27,7 +26,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
                 o.Porsjoner,
                 o.ForberedelsestidMinutter,
                 o.TilberedningstidMinutter,
-                o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
                 o.Måltidstyper,
                 o.Laget,
                 o.Bilder.OrderBy(b => b.Rekkefølge).Select(b => (Guid?)b.Id).FirstOrDefault()))
@@ -41,7 +39,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
     {
         var oppskrift = await db.Oppskrifter
             .Include(o => o.Ingredienser).ThenInclude(i => i.Butikkvare)
-            .Include(o => o.Kategorier)
             .FirstOrDefaultAsync(o => o.Id == id);
 
         if (oppskrift is null)
@@ -54,10 +51,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
     public async Task<IActionResult> CreateOppskrift([FromBody] OppskriftRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var kategorier = await db.Kategorier
-            .Where(k => request.KategoriIder.Contains(k.Id))
-            .ToListAsync();
-
         var oppskrift = new Oppskrift
         {
             Tittel = request.Tittel.Trim(),
@@ -68,7 +61,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             Steg = request.Steg,
             OpprettetAvId = userId,
             Ingredienser = await ToIngredienser(request.Ingredienser),
-            Kategorier = kategorier,
             Måltidstyper = Måltidstyper(request),
         };
 
@@ -83,15 +75,10 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
     {
         var oppskrift = await db.Oppskrifter
             .Include(o => o.Ingredienser)
-            .Include(o => o.Kategorier)
             .FirstOrDefaultAsync(o => o.Id == id);
 
         if (oppskrift is null)
             return NotFound();
-
-        var kategorier = await db.Kategorier
-            .Where(k => request.KategoriIder.Contains(k.Id))
-            .ToListAsync();
 
         oppskrift.Tittel = request.Tittel.Trim();
         oppskrift.Beskrivelse = request.Beskrivelse?.Trim();
@@ -99,7 +86,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         oppskrift.ForberedelsestidMinutter = request.ForberedelsestidMinutter;
         oppskrift.TilberedningstidMinutter = request.TilberedningstidMinutter;
         oppskrift.Steg = request.Steg;
-        oppskrift.Kategorier = kategorier;
         oppskrift.Måltidstyper = Måltidstyper(request);
 
         db.Ingredienser.RemoveRange(oppskrift.Ingredienser);
@@ -212,7 +198,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             .OrderBy(i => i.Rekkefølge)
             .Select(i => new IngrediensDto(i.Id, i.ButikkvareId, i.Butikkvare.Navn, i.Butikkvare.Avdeling, i.Mengde, i.Enhet, i.Merknad))
             .ToList(),
-        oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
         oppskrift.Måltidstyper,
         oppskrift.Laget,
         bilder);

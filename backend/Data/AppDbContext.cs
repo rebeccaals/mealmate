@@ -24,9 +24,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<Oppskrift>()
-            .HasMany(o => o.Kategorier)
-            .WithMany(k => k.Oppskrifter);
+        // Join table KategoriMåltid(KategorierId, MåltiderId); deleting either side only removes the link
+        builder.Entity<Måltid>()
+            .HasMany(m => m.Kategorier)
+            .WithMany(k => k.Måltider);
 
         builder.Entity<Kategori>(k => k.Property(x => x.Farge).HasConversion<string>().HasMaxLength(20));
 

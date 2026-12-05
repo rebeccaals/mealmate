@@ -27,6 +27,9 @@ public class Måltid
 
     // Many-to-many: all oppskrifter in a måltid are scaled to its Porsjoner
     public List<Oppskrift> Oppskrifter { get; set; } = [];
+
+    // How the måltid is made ("Mealprep", "Fra fryseren"); the first one colours it in the ukesmeny
+    public List<Kategori> Kategorier { get; set; } = [];
 }
 
 public enum Måltidstype

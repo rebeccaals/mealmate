@@ -17,7 +17,7 @@ public class KategorierController(AppDbContext db) : ControllerBase
     {
         var kategorier = await db.Kategorier
             .OrderBy(k => k.Navn)
-            .Select(k => new KategoriListeDto(k.Id, k.Navn, k.Farge, k.Oppskrifter.Count))
+            .Select(k => new KategoriListeDto(k.Id, k.Navn, k.Farge, k.Måltider.Count))
             .ToListAsync();
 
         return Ok(kategorier);
@@ -70,23 +70,23 @@ public class KategorierController(AppDbContext db) : ControllerBase
         kategori.Navn = request.Navn.Trim();
         await db.SaveChangesAsync();
 
-        var antall = await db.Oppskrifter.CountAsync(o => o.Kategorier.Any(k => k.Id == id));
+        var antall = await db.Måltider.CountAsync(m => m.Kategorier.Any(k => k.Id == id));
         return Ok(new KategoriListeDto(kategori.Id, kategori.Navn, kategori.Farge, antall));
     }
 
-    // Deleting a kategori in use only removes the label from those oppskrifter — the oppskrifter
+    // Deleting a kategori in use only removes the label from those måltider — the måltider
     // themselves are kept. The frontend asks for confirmation first, showing how many are affected.
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteKategori(Guid id)
     {
         var kategori = await db.Kategorier
-            .Include(k => k.Oppskrifter)
+            .Include(k => k.Måltider)
             .FirstOrDefaultAsync(k => k.Id == id);
 
         if (kategori is null)
             return NotFound();
 
-        kategori.Oppskrifter.Clear();
+        kategori.Måltider.Clear();
         db.Kategorier.Remove(kategori);
         await db.SaveChangesAsync();
 

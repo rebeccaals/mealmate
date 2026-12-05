@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { KategoriSchema } from './kategori'
 import { AvdelingSchema, EnhetSchema } from './ingrediens'
 import { MåltidstypeSchema } from './ukesmeny'
 
@@ -22,7 +21,6 @@ export const OppskriftSchema = z.object({
   tilberedningstidMinutter: z.number().int().nonnegative().optional(),
   ingredienser: z.array(IngrediensRequestSchema).min(1, 'Legg til minst én ingrediens'),
   steg: z.array(z.string().min(1)).min(1, 'Legg til minst ett steg'),
-  kategoriIder: z.array(z.string().uuid()),
   /** The kinds of meal it suits: several, or none */
   måltidstyper: z.array(MåltidstypeSchema),
 })
@@ -35,7 +33,6 @@ export const OppskriftListItemSchema = z.object({
   porsjoner: z.number(),
   forberedelsestidMinutter: z.number().nullable().optional(),
   tilberedningstidMinutter: z.number().nullable().optional(),
-  kategorier: z.array(KategoriSchema),
   måltidstyper: z.array(MåltidstypeSchema),
   /** Made at least once; false = "aldri laget før" */
   laget: z.boolean(),

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
-import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Chip } from '@/components/ui/Chip'
 import { SearchInput } from '@/components/ui/Input'
@@ -18,15 +17,14 @@ function tidOgPorsjoner(o: OppskriftListItem) {
 }
 
 function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
-  const kategoriFarge = useKategoriFarge()
-  const første = oppskrift.kategorier[0]
 
   return (
     <Link
       to={`/oppskrifter/${oppskrift.id}`}
       className={cn(cardVariants({ interactive: true }), 'flex flex-col overflow-hidden')}
     >
-      {/* The first bilde, or a colour block with the first letter when there's none */}
+      {/* The first bilde, or a plain block with the first letter when there's none (kategorier belong to
+          måltider, so their colours aren't used here) */}
       {oppskrift.forsidebilde ? (
         <img
           src={bildeUrl(oppskrift.forsidebilde)}
@@ -38,7 +36,7 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
         <div
           className={cn(
             'relative flex h-26 items-end justify-end overflow-hidden rounded-b-[18px] px-3 md:h-34',
-            kategoriFarge(første?.id).className,
+            'bg-secondary text-secondary-foreground',
           )}
         >
           <span aria-hidden className="font-display text-[84px] leading-[0.8] font-extrabold tracking-tighter md:text-[104px]">
