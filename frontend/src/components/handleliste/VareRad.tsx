@@ -225,17 +225,18 @@ export default function VareRad({ vare, lagervarer = [], åpen, onVeksle }: {
               <span className="tabular-nums">{summerMengder([k])}</span>
             </p>
           ))}
-          <div className="-ml-3 flex flex-wrap">
+          {/* Indented like the chips above (1 px border + px-4), so the icon lines up under "Har alt hjemme" */}
+          <div className="flex flex-wrap">
             {vare.ikkeFunnet ? (
-              <Button variant="ghost" onClick={() => setIkkeFunnet({ id: vare.id, ikkeFunnet: false })} className="h-10 px-3 text-primary">
+              <Button variant="ghost" onClick={() => setIkkeFunnet({ id: vare.id, ikkeFunnet: false })} className="ml-px h-10 px-4 text-primary">
                 <Undo2 size={14} aria-hidden /> Angre «ikke funnet»
               </Button>
             ) : (
-              <Button variant="ghost" onClick={() => setIkkeFunnet({ id: vare.id, ikkeFunnet: true })} className="h-10 px-3 text-primary">
+              <Button variant="ghost" onClick={() => setIkkeFunnet({ id: vare.id, ikkeFunnet: true })} className="ml-px h-10 px-4 text-primary">
                 <SearchX size={14} aria-hidden /> Ikke funnet
               </Button>
             )}
-            <Button variant="destructive" onClick={() => fjern(vare.id)} disabled={fjerner} className="h-10 px-3">
+            <Button variant="destructive" onClick={() => fjern(vare.id)} disabled={fjerner} className="h-10 px-4">
               <X size={14} aria-hidden /> Fjern fra listen
             </Button>
           </div>
