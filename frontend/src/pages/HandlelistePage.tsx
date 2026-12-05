@@ -148,7 +148,7 @@ export default function HandlelistePage() {
   const andelHandlet = totalt > 0 ? Math.round((100 * antallHandlet) / totalt) : 0
 
   return (
-    <div className="mx-auto md:max-w-4xl">
+    <div className="md:max-w-4xl">
       <PageHeader
         title="Handleliste"
         actions={

@@ -31,7 +31,7 @@ export default function MatlagerPage() {
   const tom = !isLoading && lagervarer.length === 0
 
   return (
-    <div className="mx-auto md:max-w-4xl">
+    <div className="md:max-w-4xl">
       <PageHeader title="Matlager">
         {lagervarer.length > 0 && (
           <SearchInput

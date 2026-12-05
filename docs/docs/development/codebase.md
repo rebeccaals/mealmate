@@ -470,7 +470,7 @@ The app shell that wraps all authenticated pages. It looks different on a phone 
 
 **Wider screens**
 - A **sidebar** on the left instead of the top bar and bottom nav: the wordmark, the four main pages, and Kategorier, Butikkvarer, Konto + Logg ut at the bottom. It stays put while the page scrolls.
-- The page content is centred with a maximum width so lines don't get too long on a big screen.
+- The page content has a maximum width so lines don't get too long on a big screen, but isn't centred: every page starts the same distance (32 px) from the sidebar. Narrower pages (handleliste, matlager, kategorier …) set their own `md:max-w-…` without `mx-auto`, for the same reason.
 
 The four main pages are listed once in `HOVEDSIDER` and used by both navs, so adding a page is a one-line change.
 
