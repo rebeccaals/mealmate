@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
+import { ArrowDown, ArrowDownToLine, ArrowUp, ChevronDown, ChevronUp, ListOrdered } from 'lucide-react'
 import {
   AVDELINGSNAVN,
   behovMengde,
@@ -8,6 +8,7 @@ import {
   kjøptSomMengde,
   type Avdeling,
   type Lagervare,
+  type Vare,
 } from '@mealmate/schemas'
 import {
   useFjernAvkryssedeMutation,
@@ -24,6 +25,9 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Sheet } from '@/components/ui/Sheet'
 import { SkeletonList } from '@/components/ui/Skeleton'
+
+// All of it at home, and not bought or ikke funnet
+const erHjemme = (v: Vare) => !v.avkrysset && !v.ikkeFunnet && erHeltHjemme(v)
 
 function AvdelingsrekkefølgeEditor({ rekkefølge }: { rekkefølge: Avdeling[] }) {
   const [lagre, { isLoading }] = useSetAvdelingsrekkefølgeMutation()
@@ -65,20 +69,34 @@ export default function HandlelistePage() {
   // What was bought, for "Legg i matlageret?" — open while this is set
   const [kjøpt, setKjøpt] = useState<KjøptVare[] | null>(null)
 
-  // Varer the household has all of at home go to the "Har hjemme" card; the rest stay in their
-  // avdeling. Avkryssede varer stay where they are, just crossed out
-  const { grupper, iListen, hjemme } = useMemo(() => {
+  // Which har hjemme varer are in the "Har hjemme" card at the bottom: the ones that were at home
+  // when the list was first shown, and the ones moved there with "Flytt det dere har hjemme nederst".
+  // Marking a vare now leaves it where it is (crossed out), so the list doesn't jump while you go through it
+  const [nederst, setNederst] = useState<Set<string> | null>(null)
+  if (data && nederst === null) setNederst(new Set(data.varer.filter(erHjemme).map((v) => v.id)))
+
+  // The rest stay in their avdeling; avkryssede and har hjemme varer just crossed out
+  const { grupper, iListen, hjemme, alleHjemme, venter } = useMemo(() => {
     const varer = data?.varer ?? []
-    const hjemme = varer.filter((v) => !v.avkrysset && !v.ikkeFunnet && erHeltHjemme(v))
+    const alleHjemme = varer.filter(erHjemme)
+    const hjemme = alleHjemme.filter((v) => nederst?.has(v.id))
     const iListen = varer.filter((v) => !hjemme.includes(v))
     return {
       hjemme,
+      alleHjemme,
+      venter: alleHjemme.filter((v) => !nederst?.has(v.id)),
       iListen,
       grupper: (data?.avdelingsrekkefølge ?? [])
         .map((avdeling) => ({ avdeling, varer: iListen.filter((v) => v.avdeling === avdeling) }))
         .filter((g) => g.varer.length > 0),
     }
-  }, [data])
+  }, [data, nederst])
+
+  const flyttNed = () => setNederst((s) => new Set([...(s ?? []), ...venter.map((v) => v.id)]))
+  const trengerLikevel = (id: string) => {
+    setHarHjemme({ id, mengder: [] })
+    setNederst((s) => new Set([...(s ?? [])].filter((x) => x !== id)))
+  }
 
   // What the matlager has of each butikkvare, for the 🏠 line and the suggestions in a vare's details
   const iMatlageret = useMemo(() => {
@@ -87,7 +105,7 @@ export default function HandlelistePage() {
     return kart
   }, [lagervarer])
 
-  const fjern = () => fjernAvkryssede(hjemme.map((v) => v.id)).unwrap()
+  const fjern = () => fjernAvkryssede(alleHjemme.map((v) => v.id)).unwrap()
 
   // "Fjern handlede": if anything was bought (not ikke funnet, not har hjemme), first ask "Legg i
   // matlageret?" — nothing is removed until you choose there, and closing it cancels. Otherwise
@@ -109,10 +127,11 @@ export default function HandlelistePage() {
     else await fjern()
   }
 
-  const totalt = iListen.length
+  // Har hjemme varer aren't counted, wherever they are
+  const totalt = iListen.filter((v) => !erHjemme(v)).length
   // Bought or ikke funnet: both are done with in the store
   const antallHandlet = iListen.filter((v) => v.avkrysset || v.ikkeFunnet).length
-  const tom = !isLoading && totalt === 0 && hjemme.length === 0
+  const tom = !isLoading && totalt === 0 && alleHjemme.length === 0
   const andelHandlet = totalt > 0 ? Math.round((100 * antallHandlet) / totalt) : 0
 
   return (
@@ -121,7 +140,7 @@ export default function HandlelistePage() {
         title="Handleliste"
         actions={
           <>
-            {(antallHandlet > 0 || hjemme.length > 0) && (
+            {(antallHandlet > 0 || alleHjemme.length > 0) && (
               <Button variant="secondary" onClick={fjernHandlede} disabled={fjerner}>
                 Fjern handlede
               </Button>
@@ -147,6 +166,12 @@ export default function HandlelistePage() {
       <div className="mb-5 md:max-w-xl">
         <LeggTilVare />
       </div>
+
+      {venter.length > 0 && (
+        <Button variant="secondary" onClick={flyttNed} className="mb-4">
+          <ArrowDownToLine size={16} aria-hidden /> Flytt det dere har hjemme nederst ({venter.length})
+        </Button>
+      )}
 
       {isLoading && <SkeletonList rows={6} />}
       {tom && (
@@ -194,7 +219,7 @@ export default function HandlelistePage() {
                     </span>
                     <Button
                       variant="ghost"
-                      onClick={() => setHarHjemme({ id: v.id, mengder: [] })}
+                      onClick={() => trengerLikevel(v.id)}
                       className="-mr-3 shrink-0 px-3 text-sm text-primary"
                     >
                       Trenger likevel

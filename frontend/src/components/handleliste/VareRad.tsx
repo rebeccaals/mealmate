@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, ChevronDown, ChevronUp, House, Minus, Plus, SearchX, Undo2, X } from 'lucide-react'
 import {
+  behovMengde,
   erHeltHjemme,
   harAltHjemme,
   harAvvik,
@@ -139,11 +140,13 @@ export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagerva
   const [setIkkeFunnet] = useSetIkkeFunnetMutation()
 
   const mengde = vareMengde(vare)
-  // Bought or ikke funnet: done with in the store, so crossed out
-  const ferdig = vare.avkrysset || vare.ikkeFunnet
+  // All of it at home (until moved down to the "Har hjemme" card, it stays here)
+  const hjemme = !vare.avkrysset && !vare.ikkeFunnet && erHeltHjemme(vare)
+  // Bought, ikke funnet or at home: nothing to get in the store, so crossed out
+  const ferdig = vare.avkrysset || vare.ikkeFunnet || hjemme
   const avvik = harAvvik(vare)
-  // Avkryssede varer show what was bought, not what is needed now
-  const visMengde = vare.avkrysset ? vare.kjøptMengde : mengde
+  // Avkryssede varer show what was bought, har hjemme ones what was needed, the rest what's left to buy
+  const visMengde = vare.avkrysset ? vare.kjøptMengde : hjemme ? behovMengde(vare) : mengde
   const kilder = [...new Set(vare.kilder.map(kortKilde))].join(', ')
   // Some of it is at home: shown under the name, the amount on the right is what's left to buy
   const harNoeHjemme = vare.harHjemme.length > 0 && !erHeltHjemme(vare) ? summerMengder(vare.harHjemme) : ''
@@ -192,6 +195,11 @@ export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagerva
               <span className="sr-only">Handlet av {vare.avkryssetAv}</span>
             </span>
           )}
+          {hjemme && (
+            <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-primary">
+              <House size={11} aria-hidden /> Har hjemme
+            </span>
+          )}
           {/* Ikke funnet gets its own yellow mark where the initial would be */}
           {vare.ikkeFunnet && (
             <span className="shrink-0 rounded-full bg-kategori-gul/20 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-kategori-gul">
@@ -217,7 +225,8 @@ export default function VareRad({ vare, lagervarer = [] }: { vare: Vare; lagerva
 
       {åpen && (
         <div className="mb-3 flex flex-col gap-1.5 rounded-2xl bg-white/6 px-3.5 py-2.5">
-          {!ferdig && (
+          {/* Still there for a har hjemme vare, so "Har alt hjemme" can be tapped again to undo it */}
+          {!vare.avkrysset && !vare.ikkeFunnet && (
             <div className="mb-1.5 border-b border-white/10 pb-3">
               <HarHjemmeValg vare={vare} lagervarer={lagervarer} />
             </div>
