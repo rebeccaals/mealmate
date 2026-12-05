@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -57,13 +57,16 @@ export default function OppskrifterPage() {
   const [søk, setSøk] = useState('')
   // null = both; tapping the chosen one again clears it
   const [laget, setLaget] = useState<boolean | null>(null)
-  const [valgtMåltidstype, setValgtMåltidstype] = useState<Måltidstype | null>(null)
+  // Several can be chosen; none = all. An oppskrift is shown if it suits any of them
+  const [måltidstyper, setMåltidstyper] = useState<Måltidstype[]>([])
+  const veksleMåltidstype = (t: Måltidstype) =>
+    setMåltidstyper((valgte) => (valgte.includes(t) ? valgte.filter((v) => v !== t) : [...valgte, t]))
 
   const q = søk.trim().toLowerCase()
   const treff = oppskrifter.filter(
     (o) =>
       (laget === null || o.laget === laget) &&
-      (!valgtMåltidstype || o.måltidstyper.includes(valgtMåltidstype)) &&
+      (måltidstyper.length === 0 || o.måltidstyper.some((t) => måltidstyper.includes(t))) &&
       o.tittel.toLowerCase().includes(q),
   )
 
@@ -87,22 +90,23 @@ export default function OppskrifterPage() {
         />
       </PageHeader>
 
-      {/* Filters in one row: one måltidstype (or "Alle måltider"), then "Aldri laget før" / "Laget"
-          (tap again to clear). They combine with the search */}
+      {/* Filters in one row: måltidstyper (several at once, none = all), then "Aldri laget før" / "Laget"
+          (tap again to clear). A chosen one gets a ✓, so it reads as "on/off" rather than "pick one".
+          They combine with the search */}
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-        <Chip selected={valgtMåltidstype === null} onClick={() => setValgtMåltidstype(null)}>
-          Alle måltider
-        </Chip>
         {MÅLTIDSTYPER.map((t) => (
-          <Chip key={t} selected={valgtMåltidstype === t} onClick={() => setValgtMåltidstype(t)}>
+          <Chip key={t} selected={måltidstyper.includes(t)} onClick={() => veksleMåltidstype(t)} className="gap-1.5">
+            {måltidstyper.includes(t) && <Check size={14} aria-hidden />}
             {t}
           </Chip>
         ))}
         <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-white/15" />
-        <Chip selected={laget === false} onClick={() => setLaget(laget === false ? null : false)}>
+        <Chip selected={laget === false} onClick={() => setLaget(laget === false ? null : false)} className="gap-1.5">
+          {laget === false && <Check size={14} aria-hidden />}
           Aldri laget før
         </Chip>
-        <Chip selected={laget === true} onClick={() => setLaget(laget === true ? null : true)}>
+        <Chip selected={laget === true} onClick={() => setLaget(laget === true ? null : true)} className="gap-1.5">
+          {laget === true && <Check size={14} aria-hidden />}
           Laget
         </Chip>
       </div>

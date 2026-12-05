@@ -449,7 +449,7 @@ Small components that every page builds on, so a button or text field looks the 
 - **`Chip.tsx`** — `Chip` is a round filter button (`selected` makes it light blue and sets `aria-pressed`). `Tag` is a small label that can't be clicked, optionally in a kategori colour (`farge="rosa"`).
 - **`Card.tsx`** — a translucent box. For a clickable card, put `cardVariants({ interactive: true })` on the link or button instead.
 - **`Checkbox.tsx`** — the square tick box in handleliste and ingredient rows. It's only the picture: the whole row is what you tap, so the row gets `role="checkbox"` and `aria-checked`.
-- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open.
+- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open. With `midtstilt` it's a dialog in the middle of the screen on a wide screen instead (used for "Vi har laget dette"); on a phone it's still a bottom sheet.
 - **`Skeleton.tsx`** — pulsing grey placeholders shown while data loads. `SkeletonList` is a column of them and tells screen readers "Laster". Replaces the old "Laster…" text.
 
 ---
@@ -501,7 +501,7 @@ The weekly meal planner. It shows the week differently on a phone and on a wide 
 - **"+ Måltid"** first opens a sheet asking which måltidstype (each showing what's planned already), then the måltid sheet.
 - **"Legg uken i handlelisten"**, plus "Bare tirsdag" when the chosen day has måltider that aren't added yet.
 
-**Wide screen — the whole week:** seven columns, each with all four måltider. Filled ones are compact `MåltidKort`s; empty ones are dashed "+ Legg til" buttons. Today's column is highlighted. The grid scrolls sideways if the window is too narrow.
+**Wide screen — the whole week:** seven columns, each with all five måltider. Filled ones are compact `MåltidKort`s; empty ones are dashed buttons with the måltidstype and "+ Legg til" at the top. Today's column is highlighted. The grid scrolls sideways if the window is too narrow.
 
 **Colours:** a måltid gets the colour of its first kategori (the API sends them sorted by name). A måltid without a kategori is faint.
 
@@ -575,7 +575,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
-- **Filters:** one row of `Chip`s — "Alle måltider" plus one per måltidstype (pick one), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Filters:** one row of `Chip`s — one per måltidstype, several at once (none chosen = all; an oppskrift shows if it suits any of the chosen), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). A chosen chip gets a ✓, so it reads as on/off rather than pick-one. They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
 - **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a plain block with the tittel's first letter in big type. Laget isn't shown on the card, then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
@@ -588,9 +588,9 @@ Filtering happens in the browser on the list that's already loaded — fine for 
 
 Full oppskrift view, built to be used while cooking.
 - **Hero:** a plain block (edge to edge on a phone), or the first bilde with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button (also holds "Merk som laget"), tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
-- **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
+- **Tid and Porsjoner:** two cards, with the labels the same distance from the top (the − / + are a bit smaller, 36 px, to fit). The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
-- **"Vi har laget dette"** under the ingredienser opens `ViHarLagetOppskrift` in a `Sheet`, at the porsjoner chosen above.
+- **"Vi har laget dette"** under the ingredienser (with some space above) opens `ViHarLagetOppskrift` in a `Sheet` — in the middle of the screen on a wide screen (`midtstilt`) — at the porsjoner chosen above.
 - **Bilder:** the first fills the hero, darkened at the bottom so the white title can be read (without one, the hero is a plain block). With more than one, a row of thumbnails under the hero; tapping one opens `Bildevisning`. Added, moved and deleted in `BilderEditor`, from "⋯".
 - **Laget:** not shown on the page; "Merk som laget" / "Merk som aldri laget før" is in the "⋯" sheet (`useSettLagetMutation`). It's only used by the filter on the oppskrift list.
 - **Slik gjør du:** numbered steg with light blue number circles.

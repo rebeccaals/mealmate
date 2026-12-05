@@ -355,7 +355,7 @@ export default function UkesmenyPage() {
                         type="button"
                         onClick={() => åpneMåltid(d, t)}
                         aria-label={`Legg til ${t.toLowerCase()} ${DAGNAVN[d].toLowerCase()}`}
-                        className="flex min-h-[104px] cursor-pointer flex-col justify-center gap-1 rounded-2xl border-[1.5px] border-dashed border-primary/28 p-2.5 text-left text-muted-foreground transition-colors hover:border-primary/60 hover:bg-white/6"
+                        className="flex min-h-[104px] cursor-pointer flex-col justify-start gap-1 rounded-2xl border-[1.5px] border-dashed border-primary/28 p-2.5 text-left text-muted-foreground transition-colors hover:border-primary/60 hover:bg-white/6"
                       >
                         <span className="text-[10px] font-bold tracking-[0.06em] uppercase">{t}</span>
                         <span className="flex items-center gap-1 text-[13px] font-semibold text-primary">

@@ -124,20 +124,21 @@ export default function OppskriftDetailPage() {
 
       {/* Time and porsjoner. Changing porsjoner scales the ingredienser and what's added to the handleliste */}
       <div className="grid grid-cols-2 gap-2.5 md:flex md:gap-3">
-        <Card className="flex flex-col justify-center gap-0.5 px-4 py-3 md:min-w-40">
+        {/* Both cards: the label the same distance from the top (py-3), so the − / + are a bit smaller */}
+        <Card className="flex flex-col gap-0.5 px-4 py-3 md:min-w-40">
           <span className="text-xs font-bold text-muted-foreground">Tid</span>
           <span className="font-display text-2xl font-extrabold">{totalTid > 0 ? `${totalTid} min` : '–'}</span>
         </Card>
-        <Card className="flex flex-col gap-0.5 py-2 pr-1.5 pl-4">
+        <Card className="flex flex-col gap-0.5 py-3 pr-3 pl-4">
           <span className="text-xs font-bold text-muted-foreground">Porsjoner</span>
           <div className="flex items-center justify-between gap-2">
-            <Button size="icon" aria-label="Færre porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner - 1)} disabled={valgtePorsjoner <= 1}>
+            <Button size="icon" aria-label="Færre porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner - 1)} disabled={valgtePorsjoner <= 1} className="size-9">
               <Minus size={16} />
             </Button>
             <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
               {valgtePorsjoner}
             </span>
-            <Button size="icon" aria-label="Flere porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner + 1)} disabled={valgtePorsjoner >= 50}>
+            <Button size="icon" aria-label="Flere porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner + 1)} disabled={valgtePorsjoner >= 50} className="size-9">
               <Plus size={16} />
             </Button>
           </div>
@@ -186,7 +187,7 @@ export default function OppskriftDetailPage() {
             </ul>
           </Card>
           {/* After cooking: mark what was used up in the matlager, at the porsjoner chosen above */}
-          <Button variant="secondary" onClick={() => setLagetÅpen(true)} className="self-start">
+          <Button variant="secondary" onClick={() => setLagetÅpen(true)} className="mt-3 self-start">
             <ChefHat size={16} aria-hidden /> Vi har laget dette
           </Button>
         </section>
@@ -206,7 +207,7 @@ export default function OppskriftDetailPage() {
         </section>
       </div>
 
-      <Sheet open={lagetÅpen} onClose={() => setLagetÅpen(false)} title="Vi har laget dette">
+      <Sheet open={lagetÅpen} onClose={() => setLagetÅpen(false)} title="Vi har laget dette" midtstilt>
         {lagetÅpen && <ViHarLagetOppskrift oppskrift={oppskrift} porsjoner={valgtePorsjoner} onFerdig={() => setLagetÅpen(false)} />}
       </Sheet>
 

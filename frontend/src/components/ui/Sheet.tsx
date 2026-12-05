@@ -9,14 +9,17 @@ interface SheetProps {
   title: ReactNode
   children: ReactNode
   className?: string
+  /** On a wide screen: a dialog in the middle of the screen instead of a panel on the right (for
+   * short questions like "Vi har laget dette"). On a phone it's still a sheet from the bottom */
+  midtstilt?: boolean
 }
 
 /**
  * A panel on top of the page: slides up from the bottom on a phone, and sits
  * on the right-hand side on a wider screen (md and up). Closes on the ✕ button,
- * a tap on the dark backdrop, or Escape.
+ * a tap on the dark backdrop, or Escape. `midtstilt` puts it in the middle on a wide screen.
  */
-export function Sheet({ open, onClose, title, children, className }: SheetProps) {
+export function Sheet({ open, onClose, title, children, className, midtstilt = false }: SheetProps) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -58,7 +61,9 @@ export function Sheet({ open, onClose, title, children, className }: SheetProps)
         className={cn(
           'absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto bg-panel px-5 pt-2 pb-7 safe-area-bottom',
           'rounded-t-[28px] focus:outline-none',
-          'md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:px-6 md:pt-7',
+          midtstilt
+            ? 'md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[460px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:px-6 md:pt-6'
+            : 'md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:px-6 md:pt-7',
           className,
         )}
       >
