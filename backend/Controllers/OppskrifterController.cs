@@ -29,7 +29,8 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
                 o.TilberedningstidMinutter,
                 o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
                 o.Måltidstyper,
-                o.Laget))
+                o.Laget,
+                o.Bilder.OrderBy(b => b.Rekkefølge).Select(b => (Guid?)b.Id).FirstOrDefault()))
             .ToListAsync();
 
         return Ok(oppskrifter);
@@ -46,7 +47,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         if (oppskrift is null)
             return NotFound();
 
-        return Ok(ToDetailDto(oppskrift));
+        return Ok(ToDetailDto(oppskrift, await BildeIder(id)));
     }
 
     [HttpPost]
@@ -74,7 +75,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         db.Oppskrifter.Add(oppskrift);
         await db.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetOppskrift), new { id = oppskrift.Id }, ToDetailDto(oppskrift));
+        return CreatedAtAction(nameof(GetOppskrift), new { id = oppskrift.Id }, ToDetailDto(oppskrift, []));
     }
 
     [HttpPut("{id:guid}")]
@@ -109,7 +110,7 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         // Måltider in the handleliste that use this oppskrift need their varer recalculated
         await handleliste.SynkMåltiderAsync(await MåltiderIHandlelistenMed(id));
 
-        return Ok(ToDetailDto(oppskrift));
+        return Ok(ToDetailDto(oppskrift, await BildeIder(id)));
     }
 
     // Laget / aldri laget før, for one or several oppskrifter. Ids that don't exist are ignored
@@ -191,7 +192,15 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         }).ToList();
     }
 
-    private static OppskriftDetailDto ToDetailDto(Oppskrift oppskrift) => new(
+    // Only the ids: the photos themselves are fetched one by one from BilderController
+    private Task<List<Guid>> BildeIder(Guid oppskriftId) =>
+        db.OppskriftBilder
+            .Where(b => b.OppskriftId == oppskriftId)
+            .OrderBy(b => b.Rekkefølge)
+            .Select(b => b.Id)
+            .ToListAsync();
+
+    private static OppskriftDetailDto ToDetailDto(Oppskrift oppskrift, List<Guid> bilder) => new(
         oppskrift.Id,
         oppskrift.Tittel,
         oppskrift.Beskrivelse,
@@ -205,5 +214,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             .ToList(),
         oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
         oppskrift.Måltidstyper,
-        oppskrift.Laget);
+        oppskrift.Laget,
+        bilder);
 }

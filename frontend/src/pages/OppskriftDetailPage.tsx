@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ChefHat, ChevronLeft, MoreHorizontal, Pencil, Undo2, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
+import { ChefHat, ChevronLeft, ImagePlus, MoreHorizontal, Pencil, Undo2, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
 import { formatMengde, type IngrediensResponse } from '@mealmate/schemas'
 import { useGetOppskriftQuery, useDeleteOppskriftMutation, useSettLagetMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
@@ -10,6 +10,9 @@ import { Card } from '@/components/ui/Card'
 import { Checkbox } from '@/components/ui/Checkbox'
 import { Sheet } from '@/components/ui/Sheet'
 import { ViHarLagetOppskrift } from '@/components/matlager/ViHarLagetDette'
+import BilderEditor from '@/components/oppskrifter/BilderEditor'
+import Bildevisning from '@/components/oppskrifter/Bildevisning'
+import { bildeUrl } from '@/lib/bilde'
 import { Skeleton, SkeletonList } from '@/components/ui/Skeleton'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +37,9 @@ export default function OppskriftDetailPage() {
   const [avkrysset, setAvkrysset] = useState<Set<string>>(new Set())
   const [menyÅpen, setMenyÅpen] = useState(false)
   const [lagetÅpen, setLagetÅpen] = useState(false)
+  const [bilderÅpen, setBilderÅpen] = useState(false)
+  // The bilde shown over the whole screen, or null
+  const [visBilde, setVisBilde] = useState<number | null>(null)
 
   const handleDelete = async () => {
     if (!confirm('Slette denne oppskriften? Det kan ikke angres.')) return
@@ -55,6 +61,7 @@ export default function OppskriftDetailPage() {
   const faktor = valgtePorsjoner / oppskrift.porsjoner
   const totalTid = (oppskrift.forberedelsestidMinutter ?? 0) + (oppskrift.tilberedningstidMinutter ?? 0)
   const farge = kategoriFarge(oppskrift.kategorier[0]?.id)
+  const forside = oppskrift.bilder[0]
 
   const endrePorsjoner = (ny: number) => {
     setPorsjoner(Math.min(50, Math.max(1, ny)))
@@ -70,14 +77,21 @@ export default function OppskriftDetailPage() {
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
-      {/* Hero in the first kategori's colour */}
+      {/* Hero: the first bilde (darkened at the bottom so the title can be read), or the first
+          kategori's colour when there's none */}
       <div
         className={cn(
-          '-mx-4 -mt-4 flex flex-col gap-2.5 rounded-b-[28px] px-5 pt-1 pb-6',
+          'relative isolate -mx-4 -mt-4 flex flex-col gap-2.5 overflow-hidden rounded-b-[28px] px-5 pt-1 pb-6',
           'md:mx-0 md:mt-0 md:rounded-xl md:p-8',
-          farge.className,
+          forside ? 'min-h-80 text-white md:min-h-96' : farge.className,
         )}
       >
+        {forside && (
+          <>
+            <img src={bildeUrl(forside)} alt="" className="absolute inset-0 -z-10 size-full object-cover" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/20 to-black/40" />
+          </>
+        )}
         <div className="-mx-2 flex items-center justify-between">
           <Button variant="ghost" onClick={() => navigate('/oppskrifter')} className="px-2 text-inherit hover:bg-white/15">
             <ChevronLeft size={22} aria-hidden />
@@ -96,9 +110,21 @@ export default function OppskriftDetailPage() {
             </Button>
           </div>
         </div>
+        {forside && <div className="flex-1" />}
         <h1 className="text-[2rem] leading-[1.05] font-extrabold tracking-tight md:text-5xl">{oppskrift.tittel}</h1>
         {oppskrift.beskrivelse && <p className="max-w-2xl leading-relaxed">{oppskrift.beskrivelse}</p>}
       </div>
+
+      {/* All the bilder, when there's more than one; tap one to see it over the whole screen */}
+      {oppskrift.bilder.length > 1 && (
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+          {oppskrift.bilder.map((b, i) => (
+            <button key={b} type="button" onClick={() => setVisBilde(i)} aria-label={`Vis bilde ${i + 1}`} className="shrink-0 cursor-pointer">
+              <img src={bildeUrl(b)} alt="" loading="lazy" className="h-24 w-32 rounded-xl object-cover md:h-28 md:w-40" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Time and porsjoner. Changing porsjoner scales the ingredienser and what's added to the handleliste */}
       <div className="grid grid-cols-2 gap-2.5 md:flex md:gap-3">
@@ -188,7 +214,27 @@ export default function OppskriftDetailPage() {
         {lagetÅpen && <ViHarLagetOppskrift oppskrift={oppskrift} porsjoner={valgtePorsjoner} onFerdig={() => setLagetÅpen(false)} />}
       </Sheet>
 
+      <Sheet open={bilderÅpen} onClose={() => setBilderÅpen(false)} title="Bilder">
+        <BilderEditor oppskriftId={oppskrift.id} bilder={oppskrift.bilder} />
+      </Sheet>
+
+      {visBilde !== null && (
+        <Bildevisning bilder={oppskrift.bilder} index={visBilde} onIndex={setVisBilde} onLukk={() => setVisBilde(null)} />
+      )}
+
       <Sheet open={menyÅpen} onClose={() => setMenyÅpen(false)} title="Flere valg">
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            setMenyÅpen(false)
+            setBilderÅpen(true)
+          }}
+          className="justify-start"
+        >
+          <ImagePlus size={18} aria-hidden />
+          {oppskrift.bilder.length > 0 ? `Bilder (${oppskrift.bilder.length})` : 'Legg til bilder'}
+        </Button>
         {/* Laget / aldri laget før is set here (and by "Vi har laget dette"); it isn't shown on the page,
             only used by the filter on the oppskrift list */}
         <Button

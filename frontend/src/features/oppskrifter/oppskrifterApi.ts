@@ -26,6 +26,23 @@ export const oppskrifterApi = baseApi.injectEndpoints({
       query: (body) => ({ url: 'oppskrifter/laget', method: 'POST', body }),
       invalidatesTags: (_result, _error, { oppskriftIder }) => ['Oppskrift', ...oppskriftIder.map((id) => ({ type: 'Oppskrift' as const, id }))],
     }),
+    // Bilder: each returns the oppskrift's bilde ids in order; the oppskrift and the list are refetched
+    lastOppBilde: builder.mutation<string[], { oppskriftId: string; bilde: Blob }>({
+      query: ({ oppskriftId, bilde }) => {
+        const skjema = new FormData()
+        skjema.append('fil', bilde, 'bilde.jpg')
+        return { url: `oppskrifter/${oppskriftId}/bilder`, method: 'POST', body: skjema }
+      },
+      invalidatesTags: (_r, _e, { oppskriftId }) => ['Oppskrift', { type: 'Oppskrift', id: oppskriftId }],
+    }),
+    slettBilde: builder.mutation<string[], { oppskriftId: string; bildeId: string }>({
+      query: ({ oppskriftId, bildeId }) => ({ url: `oppskrifter/${oppskriftId}/bilder/${bildeId}`, method: 'DELETE' }),
+      invalidatesTags: (_r, _e, { oppskriftId }) => ['Oppskrift', { type: 'Oppskrift', id: oppskriftId }],
+    }),
+    endreBilderekkefølge: builder.mutation<string[], { oppskriftId: string; bildeIder: string[] }>({
+      query: ({ oppskriftId, bildeIder }) => ({ url: `oppskrifter/${oppskriftId}/bilder/rekkefolge`, method: 'PUT', body: { bildeIder } }),
+      invalidatesTags: (_r, _e, { oppskriftId }) => ['Oppskrift', { type: 'Oppskrift', id: oppskriftId }],
+    }),
     createOppskrift: builder.mutation<OppskriftDetail, Omit<Oppskrift, 'id'>>({
       query: (body) => ({ url: 'oppskrifter', method: 'POST', body }),
       invalidatesTags: ['Oppskrift', 'Butikkvare', 'Kategori'],
@@ -46,6 +63,9 @@ export const {
   useGetOppskriftQuery,
   useGetOppskrifterMedIderQuery,
   useSettLagetMutation,
+  useLastOppBildeMutation,
+  useSlettBildeMutation,
+  useEndreBilderekkefølgeMutation,
   useCreateOppskriftMutation,
   useUpdateOppskriftMutation,
   useDeleteOppskriftMutation,

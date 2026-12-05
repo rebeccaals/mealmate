@@ -154,6 +154,16 @@ A måltid kilde is summed over the whole måltid, so it has no oppskrift of its 
 
 ---
 
+### `Controllers/BilderController.cs`
+
+Bilder on oppskrifter, stored in the database (`OppskriftBilde`):
+- `GET /api/bilder/{id}` — the photo itself. **No login** (`[AllowAnonymous]`): an `<img>` can't send the JWT, so the random id is what keeps it private. A stored photo never changes, so it's cached for a year
+- `POST /api/oppskrifter/{id}/bilder` (multipart, field `fil`) — adds one at the end. JPEG, PNG or WebP, at most 5 MB and 10 per oppskrift (the app makes them much smaller first)
+- `DELETE /api/oppskrifter/{id}/bilder/{bildeId}`
+- `PUT /api/oppskrifter/{id}/bilder/rekkefolge` `{ bildeIder }` — the new order (first = on the card)
+
+All but `GET` return the oppskrift's bilde ids in order. The oppskrift endpoints never load the photos themselves: the list gives `Forsidebilde` (the first id) and the detail `Bilder` (all ids).
+
 ### `Controllers/LagervarerController.cs`
 
 The household's one shared matlager. Like the handleliste, every endpoint returns the **whole list** (sorted by name, the same butikkvare's lagervarer oldest first):
@@ -213,6 +223,7 @@ The core domain model. An oppskrift has:
 - A list of `Steg` (stored as `List<string>` — ordered text)
 - A list of `Ingredienser` (separate rows in the database, each with navn/mengde/enhet)
 - A many-to-many relationship with `Kategorier`
+- `Bilder` — `OppskriftBilde` rows (rekkefølge, content type and the bytes), deleted with the oppskrift
 - `Måltidstyper` — the kinds of meal it suits (several, or none), stored by name in a `text[]` column
 - `Laget` — made at least once (false = "aldri laget før")
 - `OpprettetAvId` pointing to the `AppUser` who added it (for attribution, not access control), and `Opprettet` (when)
@@ -341,6 +352,10 @@ How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the målti
 
 The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, merging butikkvarer moves its lagervarer, adding several from the handleliste skips butikkvarer that no longer exist, and "Vi har laget dette" removes what was used up and sets what's left (leaving lagervarer without an enhet alone).
 
+
+### `BilderTests.cs`
+
+Bilder on oppskrifter: uploads keep their order and the first is the list's `Forsidebilde`, a new order changes it, fetching returns the bytes and type, deleting one and deleting the oppskrift remove them, and other file types are refused.
 
 ### `OppskrifterTests.cs`
 
@@ -524,6 +539,7 @@ RTK Query endpoints for oppskrifter. Provides hooks for every operation:
 - `useGetOppskrifterQuery` — fetches the list (used on OppskrifterPage and UkesmenyPage)
 - `useGetOppskriftQuery` — fetches a single oppskrift by ID (used on OppskriftDetailPage and OppskriftForm in edit mode)
 - `useSettLagetMutation` — laget / aldri laget før for one or several oppskrifter (`POST /api/oppskrifter/laget`)
+- `useLastOppBildeMutation`, `useSlettBildeMutation`, `useEndreBilderekkefølgeMutation` — bilder (the upload sends `FormData`); each refetches the oppskrift and the list
 - `useGetOppskrifterMedIderQuery` — several oppskrifter at once (a `queryFn` making one request each), for "Vi har laget dette" on a måltid
 - `useCreateOppskriftMutation` — creates an oppskrift
 - `useUpdateOppskriftMutation` — updates an oppskrift (full replace)
@@ -556,7 +572,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
 - **Filters:** one row of `Chip`s — "Alle måltider" plus one per måltidstype (pick one), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They combine with the search. Kategorier aren't shown or filtered on here: they describe how a måltid is prepared and belong to the ukesmeny. On a phone the row scrolls sideways; on a wide screen it wraps.
-- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the tittel's first letter in big type — it stands in for a photo). Neither kategorier nor laget are shown on the card, then the tittel and "45 min · 4 porsjoner".
+- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a colour block in its first kategori's colour (with the tittel's first letter in big type — it stands in for a photo). Neither kategorier nor laget are shown on the card, then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
 
@@ -571,11 +587,20 @@ Full oppskrift view, built to be used while cooking.
 - **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
 - **"Vi har laget dette"** under the ingredienser opens `ViHarLagetOppskrift` in a `Sheet`, at the porsjoner chosen above.
+- **Bilder:** the first fills the hero, darkened at the bottom so the white title can be read (without one, the hero has the first kategori's colour). With more than one, a row of thumbnails under the hero; tapping one opens `Bildevisning`. Added, moved and deleted in `BilderEditor`, from "⋯".
 - **Laget:** not shown on the page (nor are kategorier); "Merk som laget" / "Merk som aldri laget før" is in the "⋯" sheet (`useSettLagetMutation`). It's only used by the filter on the oppskrift list.
 - **Slik gjør du:** numbered steg with light blue number circles.
 - On a wide screen, ingredienser and steg sit side by side.
 
 ---
+
+### `components/oppskrifter/BilderEditor.tsx`
+
+The oppskrift's bilder in a `Sheet` (from "⋯" → "Legg til bilder" / "Bilder (n)" on the oppskrift): thumbnails two by two, the first marked "På kortet", each with ← / → to move it and a bin to delete it, and "Legg til bilder" (several at once). Each photo is made smaller with `forminsk` and uploaded one at a time ("Laster opp 2 av 3 …"), so they keep the order they were picked in. Every change is saved straight away.
+
+### `components/oppskrifter/Bildevisning.tsx`
+
+One bilde over the whole screen with arrows to the others; closes on ✕, a tap outside it or Escape, and the arrow keys move.
 
 ### `components/oppskrifter/OppskriftForm.tsx`
 
@@ -715,6 +740,10 @@ In the Sheet: move it (oppbevaring chips), amount + enhet, best før, "Lagre" an
 
 The same for a måltid, shown inside `MåltidPanel` with a back arrow: fetches the måltid's oppskrifter (`useGetOppskrifterMedIderQuery`) and adds up their ingredienser at the måltid's porsjoner. In its own file because the lint rule for hot reload doesn't accept "å" in a named export next to other exports.
 
+### `lib/bilde.ts`
+
+`bildeUrl(id)` (`/api/bilder/{id}`), and `forminsk(fil)`: draws the photo on a canvas at most 1600 px on the longest side and saves it as JPEG (quality 0.82) — a few hundred kB instead of a phone's 3–8 MB — turned the right way up from its EXIF data.
+
 ### `lib/matlager.ts`
 
 Date texts for the matlager: `lagtInnTekst`, `formatBestFør` (a "2026-12-10" date read as local time, not UTC midnight) and `erUtløpt`. Also `behovFra(oppskrift, porsjoner)` — an oppskrift's ingredienser scaled to the porsjoner, as the `Behov` "Vi har laget dette" works from.
@@ -745,7 +774,7 @@ Makes the app installable as a PWA: name, start URL, `display: standalone` (open
 
 In production (and with `docker compose`) the frontend is served by nginx, not Vite. The Dockerfile builds the React app with pnpm, then copies the result into an nginx image. pnpm is pinned to the same version used locally (`pnpm@10.29.3`) — an unpinned `npm install -g pnpm` once picked up a newer pnpm that refused to install because of an unapproved build script. Packages allowed to run install scripts (currently `esbuild`) are listed under `onlyBuiltDependencies` in `pnpm-workspace.yaml`.
 
-`nginx.conf.template` is a *template*: when the container starts, the nginx image replaces `${PORT}` and `${BACKEND_URL}` with environment variables. Locally they default to port 80 and `http://backend:5001` (the backend's name in docker compose). On Railway, `PORT` is set automatically and `BACKEND_URL` points at the backend's private address. Requests to `/api/` are forwarded to the backend; everything else gets `index.html` so React Router can handle the URL.
+`nginx.conf.template` is a *template*: when the container starts, the nginx image replaces `${PORT}` and `${BACKEND_URL}` with environment variables. Locally they default to port 80 and `http://backend:5001` (the backend's name in docker compose). On Railway, `PORT` is set automatically and `BACKEND_URL` points at the backend's private address. Requests to `/api/` are forwarded to the backend (with `client_max_body_size 6m`, since nginx's default 1 MB would stop bilde uploads); everything else gets `index.html` so React Router can handle the URL.
 
 The backend address is looked up again every 10 seconds (`resolver` + a variable in `proxy_pass`). Without that, nginx resolves `backend.railway.internal` once at startup; after a backend redeploy the backend has a new private IP and every `/api` request hangs ("Laster…" forever) until the frontend is restarted. `NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1` in the Dockerfile makes the nginx image fill in the container's own DNS server, so the same config works in docker compose and on Railway.
 

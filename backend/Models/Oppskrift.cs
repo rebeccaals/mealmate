@@ -20,4 +20,18 @@ public class Oppskrift
 
     public List<Ingrediens> Ingredienser { get; set; } = [];
     public List<Kategori> Kategorier { get; set; } = [];
+    public List<OppskriftBilde> Bilder { get; set; } = [];
+}
+
+// A photo on an oppskrift, stored in the database (made smaller in the browser first). The first
+// in Rekkefølge is shown on the oppskrift's card. Never changed once stored: a new photo is a new row
+public class OppskriftBilde
+{
+    public Guid Id { get; set; }
+    public Guid OppskriftId { get; set; }
+    public Oppskrift Oppskrift { get; set; } = null!;
+    public int Rekkefølge { get; set; }
+    public string Innholdstype { get; set; } = string.Empty;
+    public byte[] Data { get; set; } = [];
+    public DateTime Opprettet { get; set; } = DateTime.UtcNow;
 }

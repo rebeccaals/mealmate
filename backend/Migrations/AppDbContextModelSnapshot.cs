@@ -379,6 +379,37 @@ namespace Mealmate.Api.Migrations
                     b.ToTable("Oppskrifter");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.OppskriftBilde", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Innholdstype")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("Opprettet")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OppskriftId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Rekkefølge")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OppskriftId");
+
+                    b.ToTable("OppskriftBilder");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Ukesmeny", b =>
                 {
                     b.Property<Guid>("Id")
@@ -688,6 +719,17 @@ namespace Mealmate.Api.Migrations
                     b.Navigation("OpprettetAv");
                 });
 
+            modelBuilder.Entity("Mealmate.Api.Models.OppskriftBilde", b =>
+                {
+                    b.HasOne("Mealmate.Api.Models.Oppskrift", "Oppskrift")
+                        .WithMany("Bilder")
+                        .HasForeignKey("OppskriftId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Oppskrift");
+                });
+
             modelBuilder.Entity("Mealmate.Api.Models.Vare", b =>
                 {
                     b.HasOne("Mealmate.Api.Models.AppUser", "AvkryssetAv")
@@ -779,6 +821,8 @@ namespace Mealmate.Api.Migrations
 
             modelBuilder.Entity("Mealmate.Api.Models.Oppskrift", b =>
                 {
+                    b.Navigation("Bilder");
+
                     b.Navigation("Ingredienser");
                 });
 

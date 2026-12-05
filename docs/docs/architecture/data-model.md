@@ -19,7 +19,11 @@ Oppskrift
   måltidstyper[] (Frokost|Lunsj|Middag|Kvelds|Snack — what it suits; stored by name as text[])
   laget (bool, false = "aldri laget før")
   opprettet, opprettetAvId → AppUser
-  ingredienser[] → Ingrediens
+  ingredienser[] → OppskriftBilde
+  id, oppskriftId → Oppskrift (cascade), rekkefølge (0 = on the card)
+  innholdstype (image/jpeg|png|webp), data (bytea, made smaller in the browser), opprettet
+
+Ingrediens
   kategorier[] ↔ Kategori (many-to-many, join table KategoriOppskrift)
 
 Ingrediens

@@ -39,6 +39,8 @@ export const OppskriftListItemSchema = z.object({
   måltidstyper: z.array(MåltidstypeSchema),
   /** Made at least once; false = "aldri laget før" */
   laget: z.boolean(),
+  /** The first bilde's id (shown on the card), or null */
+  forsidebilde: z.string().uuid().nullable(),
 })
 
 export const IngrediensResponseSchema = z.object({
@@ -51,7 +53,9 @@ export const IngrediensResponseSchema = z.object({
   merknad: z.string().nullable(),
 })
 
-export const OppskriftDetailSchema = OppskriftListItemSchema.extend({
+export const OppskriftDetailSchema = OppskriftListItemSchema.omit({ forsidebilde: true }).extend({
+  /** All bilde ids in order; fetched from /api/bilder/{id} */
+  bilder: z.array(z.string().uuid()),
   steg: z.array(z.string()),
   ingredienser: z.array(IngrediensResponseSchema),
 })

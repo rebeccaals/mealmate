@@ -19,6 +19,8 @@ server {
         proxy_pass $backend_url;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
+        # Bilder on oppskrifter are uploaded through here (nginx's default limit is 1 MB; the backend allows 5)
+        client_max_body_size 6m;
     }
 
     location / {

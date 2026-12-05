@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser>(options)
 {
     public DbSet<Oppskrift> Oppskrifter => Set<Oppskrift>();
+    public DbSet<OppskriftBilde> OppskriftBilder => Set<OppskriftBilde>();
     public DbSet<Ingrediens> Ingredienser => Set<Ingrediens>();
     public DbSet<Kategori> Kategorier => Set<Kategori>();
     public DbSet<Ukesmeny> Ukesmenyer => Set<Ukesmeny>();
@@ -91,6 +92,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             .PrimitiveCollection(o => o.Måltidstyper)
             .ElementType()
             .HasConversion<string>();
+
+        builder.Entity<OppskriftBilde>(b =>
+        {
+            b.HasOne(x => x.Oppskrift).WithMany(o => o.Bilder).OnDelete(DeleteBehavior.Cascade);
+            b.Property(x => x.Innholdstype).HasMaxLength(30);
+        });
 
         // One måltid per dag + måltidstype in an ukesmeny
         builder.Entity<Måltid>()

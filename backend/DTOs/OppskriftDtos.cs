@@ -11,7 +11,8 @@ public record OppskriftListDto(
     int? TilberedningstidMinutter,
     List<KategoriDto> Kategorier,
     List<Måltidstype> Måltidstyper,
-    bool Laget);
+    bool Laget,
+    Guid? Forsidebilde);
 
 public record OppskriftDetailDto(
     Guid Id,
@@ -24,7 +25,8 @@ public record OppskriftDetailDto(
     List<IngrediensDto> Ingredienser,
     List<KategoriDto> Kategorier,
     List<Måltidstype> Måltidstyper,
-    bool Laget);
+    bool Laget,
+    List<Guid> Bilder);
 
 // Navn and Avdeling come from the butikkvare
 public record IngrediensDto(
@@ -58,3 +60,6 @@ public record IngrediensRequestItem(
 
 // "Vi har laget dette" (several oppskrifter in a måltid), or set by hand on one oppskrift
 public record LagetRequest(List<Guid> OppskriftIder, bool Laget);
+
+// The new order of an oppskrift's bilder: all its bilde ids, first = shown on the card
+public record BildeRekkefølgeRequest(List<Guid> BildeIder);

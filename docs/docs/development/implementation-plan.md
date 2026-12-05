@@ -571,7 +571,15 @@ Three things for the oppskrift list: find oppskrifter by the kind of meal they s
 - A flag on the oppskrift, set by "Vi har laget dette" and by hand on the oppskrift's page
 - Filter on the oppskrift list
 
-### 15c — Bilder
+### 15c — Bilder ✅ Done
+
+**Decisions made:**
+- A separate `OppskriftBilder` table (bytea), and the oppskrift endpoints only return ids — the list never loads photos, it just gets the first id
+- `GET /api/bilder/{id}` needs no login, because an `<img>` can't send the JWT; the random id keeps it private, and it's cached for a year since a stored photo never changes. Uploading, moving and deleting need a login
+- Made smaller in the browser (1600 px, JPEG 0.82) before upload; the backend still refuses more than 5 MB, other types than JPEG/PNG/WebP, and more than 10 per oppskrift. nginx's upload limit raised to 6 MB
+- Managed from the oppskrift's "⋯" menu, not the form: changes are saved straight away and a new oppskrift needs to exist first. The form is unchanged
+- The first bilde fills the hero (darkened at the bottom for the title) and the card; with several, thumbnails under the hero open a full-screen view
+
 - Upload several, change their order, delete; resized in the browser
 - The first one on the card and at the top of the oppskrift; the rest in the oppskrift
 

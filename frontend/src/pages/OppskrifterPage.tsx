@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/Chip'
 import { SearchInput } from '@/components/ui/Input'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { buttonVariants, cardVariants } from '@/components/ui/variants'
+import { bildeUrl } from '@/lib/bilde'
 import { cn } from '@/lib/utils'
 
 function tidOgPorsjoner(o: OppskriftListItem) {
@@ -25,17 +26,26 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
       to={`/oppskrifter/${oppskrift.id}`}
       className={cn(cardVariants({ interactive: true }), 'flex flex-col overflow-hidden')}
     >
-      {/* Colour block in the first kategori's colour — stands in for a photo */}
-      <div
-        className={cn(
-          'relative flex h-26 items-end justify-end overflow-hidden rounded-b-[18px] px-3 md:h-34',
-          kategoriFarge(første?.id).className,
-        )}
-      >
-        <span aria-hidden className="font-display text-[84px] leading-[0.8] font-extrabold tracking-tighter md:text-[104px]">
-          {oppskrift.tittel.charAt(0)}
-        </span>
-      </div>
+      {/* The first bilde, or a colour block with the first letter when there's none */}
+      {oppskrift.forsidebilde ? (
+        <img
+          src={bildeUrl(oppskrift.forsidebilde)}
+          alt=""
+          loading="lazy"
+          className="h-26 w-full rounded-b-[18px] object-cover md:h-34"
+        />
+      ) : (
+        <div
+          className={cn(
+            'relative flex h-26 items-end justify-end overflow-hidden rounded-b-[18px] px-3 md:h-34',
+            kategoriFarge(første?.id).className,
+          )}
+        >
+          <span aria-hidden className="font-display text-[84px] leading-[0.8] font-extrabold tracking-tighter md:text-[104px]">
+            {oppskrift.tittel.charAt(0)}
+          </span>
+        </div>
+      )}
       <div className="flex flex-col gap-1 px-3 pt-2.5 pb-3.5">
         <span className="leading-tight font-bold">{oppskrift.tittel}</span>
         <span className="text-xs text-muted-foreground">{tidOgPorsjoner(oppskrift)}</span>
