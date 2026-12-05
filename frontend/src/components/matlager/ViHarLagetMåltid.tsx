@@ -18,7 +18,7 @@ export default function ViHarLagetMåltid({ måltid, onTilbake }: { måltid: Må
         <h3 className="text-lg font-extrabold">Vi har laget dette</h3>
       </div>
       {oppskrifter ? (
-        <ViHarLagetDette behov={oppskrifter.flatMap((o) => behovFra(o, måltid.porsjoner))} onFerdig={onTilbake} />
+        <ViHarLagetDette oppskriftIder={måltid.oppskrifter.map((o) => o.id)} behov={oppskrifter.flatMap((o) => behovFra(o, måltid.porsjoner))} onFerdig={onTilbake} />
       ) : (
         <SkeletonList rows={3} />
       )}

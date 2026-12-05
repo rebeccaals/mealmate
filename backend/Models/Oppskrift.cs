@@ -11,6 +11,8 @@ public class Oppskrift
     public List<string> Steg { get; set; } = [];
     // The kinds of meal it suits (the same list as the ukesmeny): several, or none
     public List<Måltidstype> Måltidstyper { get; set; } = [];
+    // Made at least once. New oppskrifter are "aldri laget før"; "Vi har laget dette" sets it
+    public bool Laget { get; set; }
     public DateTime Opprettet { get; set; } = DateTime.UtcNow;
 
     public string OpprettetAvId { get; set; } = string.Empty;

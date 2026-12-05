@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
-import { useGetKategorierQuery } from '@/features/kategorier/kategorierApi'
 import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Chip } from '@/components/ui/Chip'
@@ -33,9 +32,10 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
           kategoriFarge(første?.id).className,
         )}
       >
-        {første && (
+        {/* Kategorier aren't shown on the list (they're for the ukesmeny); new oppskrifter are marked instead */}
+        {!oppskrift.laget && (
           <span className="absolute top-2.5 left-2.5 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold text-[#1B1E48]">
-            {første.navn}
+            Aldri laget før
           </span>
         )}
         <span aria-hidden className="font-display text-[84px] leading-[0.8] font-extrabold tracking-tighter md:text-[104px]">
@@ -52,15 +52,15 @@ function OppskriftKort({ oppskrift }: { oppskrift: OppskriftListItem }) {
 
 export default function OppskrifterPage() {
   const { data: oppskrifter = [], isLoading } = useGetOppskrifterQuery()
-  const { data: kategorier = [] } = useGetKategorierQuery()
   const [søk, setSøk] = useState('')
-  const [valgtKategori, setValgtKategori] = useState<string | null>(null)
+  // null = both; tapping the chosen one again clears it
+  const [laget, setLaget] = useState<boolean | null>(null)
   const [valgtMåltidstype, setValgtMåltidstype] = useState<Måltidstype | null>(null)
 
   const q = søk.trim().toLowerCase()
   const treff = oppskrifter.filter(
     (o) =>
-      (!valgtKategori || o.kategorier.some((k) => k.id === valgtKategori)) &&
+      (laget === null || o.laget === laget) &&
       (!valgtMåltidstype || o.måltidstyper.includes(valgtMåltidstype)) &&
       o.tittel.toLowerCase().includes(q),
   )
@@ -85,8 +85,9 @@ export default function OppskrifterPage() {
         />
       </PageHeader>
 
-      {/* Filters: måltidstype, then kategori. Each row picks one (or "Alle"), and they combine with the search */}
-      <div className="-mx-4 mb-2.5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+      {/* Filters in one row: one måltidstype (or "Alle måltider"), then "Aldri laget før" / "Laget"
+          (tap again to clear). They combine with the search */}
+      <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         <Chip selected={valgtMåltidstype === null} onClick={() => setValgtMåltidstype(null)}>
           Alle måltider
         </Chip>
@@ -95,20 +96,15 @@ export default function OppskrifterPage() {
             {t}
           </Chip>
         ))}
+        <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-white/15" />
+        <Chip selected={laget === false} onClick={() => setLaget(laget === false ? null : false)}>
+          Aldri laget før
+        </Chip>
+        <Chip selected={laget === true} onClick={() => setLaget(laget === true ? null : true)}>
+          Laget
+        </Chip>
       </div>
 
-      {kategorier.length > 0 && (
-        <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-          <Chip selected={valgtKategori === null} onClick={() => setValgtKategori(null)}>
-            Alle kategorier
-          </Chip>
-          {kategorier.map((k) => (
-            <Chip key={k.id} selected={valgtKategori === k.id} onClick={() => setValgtKategori(k.id)}>
-              {k.navn}
-            </Chip>
-          ))}
-        </div>
-      )}
 
       {isLoading && (
         <div role="status" aria-label="Laster" className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] md:gap-4">

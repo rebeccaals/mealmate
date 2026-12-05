@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { foreslåBruk, summerMengder, type Lagervare, type OppskriftDetail } from '@mealmate/schemas'
 import { useBrukLagervarerMutation, useGetLagervarerQuery } from '@/features/matlager/matlagerApi'
+import { useSettLagetMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { behovFra, type Behov } from '@/lib/matlager'
 import { Button } from '@/components/ui/Button'
 import { Chip } from '@/components/ui/Chip'
@@ -9,26 +10,43 @@ import { SkeletonList } from '@/components/ui/Skeleton'
 
 /** "Vi har laget dette" for one oppskrift (on its page, at the porsjoner chosen there) */
 export function ViHarLagetOppskrift({ oppskrift, porsjoner, onFerdig }: { oppskrift: OppskriftDetail; porsjoner: number; onFerdig: () => void }) {
-  return <ViHarLagetDette behov={behovFra(oppskrift, porsjoner)} onFerdig={onFerdig} />
+  return <ViHarLagetDette oppskriftIder={[oppskrift.id]} behov={behovFra(oppskrift, porsjoner)} onFerdig={onFerdig} />
 }
 
 /**
  * The lagervarer of what the dish needed, each "Brukt opp" or "Ligger igjen" with what's left.
  * Starts from foreslåBruk: used up only when the dish needed all of it, otherwise left as it is.
- * Nothing changes until "Oppdater matlageret".
+ * Nothing changes until the button is pressed, which also marks the oppskrifter as laget.
  */
-export function ViHarLagetDette({ behov, onFerdig }: { behov: Behov[]; onFerdig: () => void }) {
+export function ViHarLagetDette({ oppskriftIder, behov, onFerdig }: { oppskriftIder: string[]; behov: Behov[]; onFerdig: () => void }) {
   const { data: lagervarer } = useGetLagervarerQuery()
   if (!lagervarer) return <SkeletonList rows={3} />
 
   const forslag = foreslåBruk(behov, lagervarer)
-  if (forslag.length === 0) {
-    return <p className="text-sm text-muted-foreground">Ingenting av dette ligger i matlageret, så det er ingenting å oppdatere.</p>
-  }
-  return <Valg forslag={forslag} behov={behov} onFerdig={onFerdig} />
+  if (forslag.length === 0) return <BareLaget oppskriftIder={oppskriftIder} onFerdig={onFerdig} />
+  return <Valg oppskriftIder={oppskriftIder} forslag={forslag} behov={behov} onFerdig={onFerdig} />
 }
 
-function Valg({ forslag, behov, onFerdig }: {
+// Nothing from the matlager was used: all that's left is marking it as laget
+function BareLaget({ oppskriftIder, onFerdig }: { oppskriftIder: string[]; onFerdig: () => void }) {
+  const [settLaget, { isLoading, isError }] = useSettLagetMutation()
+  const ferdig = async () => {
+    await settLaget({ oppskriftIder, laget: true }).unwrap()
+    onFerdig()
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-muted-foreground">Ingenting av dette ligger i matlageret, så det er ingenting å oppdatere der.</p>
+      {isError && <p className="text-sm text-destructive">Kunne ikke lagre. Prøv igjen.</p>}
+      <Button variant="primary" onClick={ferdig} disabled={isLoading}>
+        Merk som laget
+      </Button>
+    </div>
+  )
+}
+
+function Valg({ oppskriftIder, forslag, behov, onFerdig }: {
+  oppskriftIder: string[]
   forslag: { lagervare: Lagervare; bruktOpp: boolean; igjen: number | null }[]
   behov: Behov[]
   onFerdig: () => void
@@ -38,7 +56,10 @@ function Valg({ forslag, behov, onFerdig }: {
   const [igjen, setIgjen] = useState<Record<string, string>>(() =>
     Object.fromEntries(forslag.map((f) => [f.lagervare.id, f.igjen === null ? '' : String(f.igjen).replace('.', ',')])),
   )
-  const [bruk, { isLoading, isError }] = useBrukLagervarerMutation()
+  const [bruk, { isLoading: bruker, isError: brukFeil }] = useBrukLagervarerMutation()
+  const [settLaget, { isLoading: setterLaget, isError: lagetFeil }] = useSettLagetMutation()
+  const isLoading = bruker || setterLaget
+  const isError = brukFeil || lagetFeil
 
   const sett = (id: string, brukt: boolean) =>
     setBruktOpp((forrige) => {
@@ -56,6 +77,7 @@ function Valg({ forslag, behov, onFerdig }: {
       return mengde > 0 && mengde !== l.mengde ? [{ id: l.id, mengde }] : []
     })
     await bruk({ bruktOpp: [...bruktOpp], igjen: endret }).unwrap()
+    await settLaget({ oppskriftIder, laget: true }).unwrap()
     onFerdig()
   }
 
@@ -96,7 +118,7 @@ function Valg({ forslag, behov, onFerdig }: {
       </ul>
       {isError && <p className="text-sm text-destructive">Kunne ikke lagre. Prøv igjen.</p>}
       <Button variant="primary" onClick={lagre} disabled={isLoading}>
-        Oppdater matlageret
+        Oppdater matlageret og merk som laget
       </Button>
     </div>
   )

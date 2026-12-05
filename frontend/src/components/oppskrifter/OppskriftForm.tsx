@@ -317,6 +317,7 @@ export default function OppskriftForm() {
         {/* Kategorier */}
         <section className="flex flex-col gap-3">
           <h2 className={seksjonTittel}>Kategorier</h2>
+          <p className="-mt-1 text-sm text-muted-foreground">Vises i ukesmenyen, f.eks. hvordan måltidet lages: «Mealprep» eller «Fra fryseren».</p>
           {alleKategorier.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {alleKategorier.map((k) => (

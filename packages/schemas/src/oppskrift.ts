@@ -37,6 +37,8 @@ export const OppskriftListItemSchema = z.object({
   tilberedningstidMinutter: z.number().nullable().optional(),
   kategorier: z.array(KategoriSchema),
   måltidstyper: z.array(MåltidstypeSchema),
+  /** Made at least once; false = "aldri laget før" */
+  laget: z.boolean(),
 })
 
 export const IngrediensResponseSchema = z.object({

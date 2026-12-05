@@ -46,6 +46,7 @@ Full CRUD for oppskrifter, all endpoints requiring a valid JWT:
 - `GET /api/oppskrifter/{id}` (`GetOppskrift`) — full oppskrift including ingredienser and steg
 - `POST /api/oppskrifter` (`CreateOppskrift`) — creates an oppskrift; records `OpprettetAvId` from the JWT. Each ingrediens' butikkvare is looked up by name (ignoring case) and created if it doesn't exist (`ToIngredienser`)
 - `PUT /api/oppskrifter/{id}` (`UpdateOppskrift`) — full replace; old ingredienser are deleted and recreated from the request
+- `POST /api/oppskrifter/laget` `{ oppskriftIder, laget }` (`SettLaget`) — laget / aldri laget før for one or several (a måltid's oppskrifter on "Vi har laget dette"); unknown ids are ignored
 - `DELETE /api/oppskrifter/{id}` (`DeleteOppskrift`) — deletes the oppskrift and cascades to its ingredienser. It's also removed from any måltider; måltider left with no oppskrifter and no notat are deleted
 
 The data shapes (DTOs) live in `DTOs/OppskriftDtos.cs`.
@@ -101,7 +102,7 @@ Data shapes for the kategorier API:
 
 ### `DTOs/OppskriftDtos.cs`
 
-Data shapes for the oppskrifter API: `OppskriftListDto`, `OppskriftDetailDto`, `IngrediensDto`, `OppskriftRequest`, and `IngrediensRequestItem`. The list and detail DTOs are different shapes — the list omits ingredienser to keep the response light. Both carry `Måltidstyper`; in the request it's optional (missing = none), and the controller stores each once in the fixed order.
+Data shapes for the oppskrifter API: `OppskriftListDto`, `OppskriftDetailDto`, `IngrediensDto`, `OppskriftRequest`, and `IngrediensRequestItem`. The list and detail DTOs are different shapes — the list omits ingredienser to keep the response light. Both carry `Måltidstyper` and `Laget`; `LagetRequest` sets laget for several oppskrifter at once. `Måltidstyper` in the request it's optional (missing = none), and the controller stores each once in the fixed order.
 
 `IngrediensRequestItem` names the butikkvare by **name** (`ButikkvareNavn`) rather than id, plus an `Avdeling` that's only used if that butikkvare has to be created. `IngrediensDto` returns the butikkvare's name and avdeling alongside mengde, enhet and merknad.
 
@@ -213,6 +214,7 @@ The core domain model. An oppskrift has:
 - A list of `Ingredienser` (separate rows in the database, each with navn/mengde/enhet)
 - A many-to-many relationship with `Kategorier`
 - `Måltidstyper` — the kinds of meal it suits (several, or none), stored by name in a `text[]` column
+- `Laget` — made at least once (false = "aldri laget før")
 - `OpprettetAvId` pointing to the `AppUser` who added it (for attribution, not access control), and `Opprettet` (when)
 
 ---
@@ -339,6 +341,10 @@ How the handleliste follows the ukesmeny (ADR-006): amounts scaled to the målti
 
 The matlager, calling `LagervarerController` directly: a new butikkvare is created in the chosen avdeling, an existing one is reused whatever the case, the same vare in the same oppbevaring becomes two lagervarer (oldest first), editing keeps `LagtInn`, "Brukt opp" removes it, a butikkvare in the matlager can't be deleted, merging butikkvarer moves its lagervarer, adding several from the handleliste skips butikkvarer that no longer exist, and "Vi har laget dette" removes what was used up and sets what's left (leaving lagervarer without an enhet alone).
 
+
+### `OppskrifterTests.cs`
+
+Laget on oppskrifter: a new oppskrift is "aldri laget før", and `SettLaget` marks several at once, unmarks one again, and ignores ids that don't exist.
 ---
 
 ## Frontend (`frontend/src/`)
@@ -517,6 +523,7 @@ Every action sends the whole måltid to `PUT …/maltider/{dag}/{maltidstype}` (
 RTK Query endpoints for oppskrifter. Provides hooks for every operation:
 - `useGetOppskrifterQuery` — fetches the list (used on OppskrifterPage and UkesmenyPage)
 - `useGetOppskriftQuery` — fetches a single oppskrift by ID (used on OppskriftDetailPage and OppskriftForm in edit mode)
+- `useSettLagetMutation` — laget / aldri laget før for one or several oppskrifter (`POST /api/oppskrifter/laget`)
 - `useGetOppskrifterMedIderQuery` — several oppskrifter at once (a `queryFn` making one request each), for "Vi har laget dette" on a måltid
 - `useCreateOppskriftMutation` — creates an oppskrift
 - `useUpdateOppskriftMutation` — updates an oppskrift (full replace)
@@ -548,8 +555,8 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
-- **Filters:** two rows of `Chip`s — "Alle måltider" plus one per måltidstype, then "Alle kategorier" plus one per kategori. Each row picks one, and they combine with the search. On a phone the row scrolls sideways; on a wide screen it wraps.
-- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the kategori name and the tittel's first letter in big type — it stands in for a photo), then the tittel and "45 min · 4 porsjoner".
+- **Filters:** one row of `Chip`s — "Alle måltider" plus one per måltidstype (pick one), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). They combine with the search. Kategorier aren't shown or filtered on here: they describe how a måltid is prepared and belong to the ukesmeny. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Cards:** two columns on a phone, as many as fit on a wide screen. Each card has a colour block in its first kategori's colour (with the tittel's first letter in big type — it stands in for a photo, and has an "Aldri laget før" mark on oppskrifter not made yet), then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
 
@@ -564,6 +571,7 @@ Full oppskrift view, built to be used while cooking.
 - **Tid and Porsjoner:** two cards. The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
 - **"Vi har laget dette"** under the ingredienser opens `ViHarLagetOppskrift` in a `Sheet`, at the porsjoner chosen above.
+- **Laget:** in the hero, where the kategori names used to be (they're no longer shown), a pill shows "✓ Laget" or "Aldri laget før"; tapping it switches (`useSettLagetMutation`).
 - **Slik gjør du:** numbered steg with light blue number circles.
 - On a wide screen, ingredienser and steg sit side by side.
 
@@ -578,7 +586,7 @@ Key parts:
 - **Ingredienser** — one free-text line each (`{ tekst, avdeling }`), rendered by `IngrediensLinje`. Enter inserts a new line below; pasting several lines splits them into rows. When editing, existing ingredienser are turned back into text with `formatIngrediens`. On submit, `tilIngrediensRequest` parses each line and sends the butikkvare by name (the exact stored name if it matched, otherwise capitalised with the chosen avdeling). Blank lines are ignored; a line with only an amount gets an error.
 - **Steg** — dynamic list with up/down reorder buttons and remove; stored internally as `{ value }` objects (React Hook Form requires objects for field arrays), transformed to plain strings on submit
 - **Passer til** — a chip per måltidstype; pick as many as fit (kept in the fixed order)
-- **Kategorier** — toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection. Hidden when there are already five kategorier (the maximum)
+- **Kategorier** — explained as being for the ukesmeny ("Mealprep", "Fra fryseren"); toggle buttons for existing kategorier; inline "Ny kategori" input that immediately calls `POST /api/kategorier` and adds the new ID to the selection. Hidden when there are already five kategorier (the maximum)
 
 Look: a `PageHeader` with "Ny oppskrift" / "Rediger oppskrift" and an "Avbryt" button. Labels wrap their fields (so tapping the label focuses the field). Ingredienser and steg each sit in a `Card`; every steg has a light blue number circle and up / down / remove buttons under the text. Kategorier are `Chip`s, and the big light blue button at the bottom saves. On a wide screen the form is limited to a comfortable reading width.
 
@@ -701,7 +709,7 @@ In the Sheet: move it (oppbevaring chips), amount + enhet, best før, "Lagre" an
 
 ### `components/matlager/ViHarLagetDette.tsx`
 
-"Vi har laget dette" after cooking. `ViHarLagetDette` takes what the dish needed (`Behov`) and lists the lagervarer of those butikkvarer — nothing else from the matlager — each with "Brukt opp" / "Ligger igjen" and, for one left with an enhet, how much is left. It starts from `foreslåBruk` (used up only when the dish needed all of it and the amounts can be compared; oldest first) and changes nothing until "Oppdater matlageret", which sends one `brukLagervarer`. If none of it is in the matlager it just says so. `ViHarLagetOppskrift` wraps it for one oppskrift at the chosen porsjoner (OppskriftDetailPage).
+"Vi har laget dette" after cooking. `ViHarLagetDette` takes what the dish needed (`Behov`) and lists the lagervarer of those butikkvarer — nothing else from the matlager — each with "Brukt opp" / "Ligger igjen" and, for one left with an enhet, how much is left. It starts from `foreslåBruk` (used up only when the dish needed all of it and the amounts can be compared; oldest first) and changes nothing until "Oppdater matlageret og merk som laget", which sends one `brukLagervarer` and then marks the oppskrift(er) as laget. If none of it is in the matlager it says so and offers just "Merk som laget". `ViHarLagetOppskrift` wraps it for one oppskrift at the chosen porsjoner (OppskriftDetailPage).
 
 ### `components/matlager/ViHarLagetMåltid.tsx`
 
@@ -764,7 +772,7 @@ Zod schemas for authentication:
 
 ### `packages/schemas/src/oppskrift.ts`
 
-Zod schemas for oppskrifter and ingredienser. `OppskriftSchema` describes the create/edit request (including `måltidstyper`), with `IngrediensRequestSchema` (butikkvare by name + optional avdeling, mengde, enhet, merknad); `OppskriftListItemSchema`, `OppskriftDetailSchema` and `IngrediensResponseSchema` describe what the API returns.
+Zod schemas for oppskrifter and ingredienser. `OppskriftSchema` describes the create/edit request (including `måltidstyper`); the list item and detail also have `laget`, with `IngrediensRequestSchema` (butikkvare by name + optional avdeling, mengde, enhet, merknad); `OppskriftListItemSchema`, `OppskriftDetailSchema` and `IngrediensResponseSchema` describe what the API returns.
 
 ---
 

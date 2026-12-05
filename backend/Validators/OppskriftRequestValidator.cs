@@ -24,3 +24,11 @@ public class OppskriftRequestValidator : AbstractValidator<OppskriftRequest>
         RuleForEach(x => x.Måltidstyper).IsInEnum();
     }
 }
+
+public class LagetRequestValidator : AbstractValidator<LagetRequest>
+{
+    public LagetRequestValidator()
+    {
+        RuleFor(x => x.OppskriftIder).NotEmpty().Must(l => l.Count <= 20).WithMessage("For mange oppskrifter på én gang.");
+    }
+}

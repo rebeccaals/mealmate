@@ -21,6 +21,11 @@ export const oppskrifterApi = baseApi.injectEndpoints({
       },
       providesTags: (_result, _error, ider) => ider.map((id) => ({ type: 'Oppskrift' as const, id })),
     }),
+    // Laget / aldri laget før: one oppskrift by hand, or a måltid's with "Vi har laget dette"
+    settLaget: builder.mutation<void, { oppskriftIder: string[]; laget: boolean }>({
+      query: (body) => ({ url: 'oppskrifter/laget', method: 'POST', body }),
+      invalidatesTags: (_result, _error, { oppskriftIder }) => ['Oppskrift', ...oppskriftIder.map((id) => ({ type: 'Oppskrift' as const, id }))],
+    }),
     createOppskrift: builder.mutation<OppskriftDetail, Omit<Oppskrift, 'id'>>({
       query: (body) => ({ url: 'oppskrifter', method: 'POST', body }),
       invalidatesTags: ['Oppskrift', 'Butikkvare', 'Kategori'],
@@ -40,6 +45,7 @@ export const {
   useGetOppskrifterQuery,
   useGetOppskriftQuery,
   useGetOppskrifterMedIderQuery,
+  useSettLagetMutation,
   useCreateOppskriftMutation,
   useUpdateOppskriftMutation,
   useDeleteOppskriftMutation,

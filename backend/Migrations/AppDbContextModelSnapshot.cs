@@ -344,6 +344,9 @@ namespace Mealmate.Api.Migrations
                     b.Property<int?>("ForberedelsestidMinutter")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Laget")
+                        .HasColumnType("boolean");
+
                     b.PrimitiveCollection<string[]>("Måltidstyper")
                         .IsRequired()
                         .HasColumnType("text[]");

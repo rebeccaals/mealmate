@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ChefHat, ChevronLeft, MoreHorizontal, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
+import { ChefHat, ChevronLeft, MoreHorizontal, Sparkles, Pencil, Trash2, Minus, Plus, ShoppingCart, Check } from 'lucide-react'
 import { formatMengde, type IngrediensResponse } from '@mealmate/schemas'
-import { useGetOppskriftQuery, useDeleteOppskriftMutation } from '@/features/oppskrifter/oppskrifterApi'
+import { useGetOppskriftQuery, useDeleteOppskriftMutation, useSettLagetMutation } from '@/features/oppskrifter/oppskrifterApi'
 import { useLeggTilOppskriftMutation } from '@/features/handleliste/handlelisteApi'
 import { useKategoriFarge } from '@/features/kategorier/useKategoriFarge'
 import { Button } from '@/components/ui/Button'
@@ -25,6 +25,7 @@ export default function OppskriftDetailPage() {
   const navigate = useNavigate()
   const { data: oppskrift, isLoading } = useGetOppskriftQuery(id!)
   const [deleteOppskrift, { isLoading: isDeleting }] = useDeleteOppskriftMutation()
+  const [settLaget, { isLoading: setterLaget }] = useSettLagetMutation()
   const [leggTilOppskrift, { isLoading: leggerTil, isSuccess: lagtTil, reset: nullstill }] = useLeggTilOppskriftMutation()
   const kategoriFarge = useKategoriFarge()
   // null = the oppskrift's own porsjoner
@@ -95,9 +96,19 @@ export default function OppskriftDetailPage() {
             </Button>
           </div>
         </div>
-        {oppskrift.kategorier.length > 0 && (
-          <span className="text-sm font-bold">{oppskrift.kategorier.map((k) => k.navn).join(' · ')}</span>
-        )}
+        {/* Laget / aldri laget før, shown as it is now; tap to change it. (Kategorier aren't shown here:
+            they're about how a måltid is prepared, and belong in the ukesmeny) */}
+        <button
+          type="button"
+          aria-pressed={oppskrift.laget}
+          onClick={() => settLaget({ oppskriftIder: [oppskrift.id], laget: !oppskrift.laget })}
+          disabled={setterLaget}
+          title={oppskrift.laget ? 'Merk som aldri laget før' : 'Merk som laget'}
+          className="inline-flex h-9 w-fit cursor-pointer items-center gap-1.5 rounded-full bg-white/80 px-3.5 text-sm font-bold text-[#1B1E48] transition-colors hover:bg-white disabled:opacity-60"
+        >
+          {oppskrift.laget ? <Check size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}
+          {oppskrift.laget ? 'Laget' : 'Aldri laget før'}
+        </button>
         <h1 className="text-[2rem] leading-[1.05] font-extrabold tracking-tight md:text-5xl">{oppskrift.tittel}</h1>
         {oppskrift.beskrivelse && <p className="max-w-2xl leading-relaxed">{oppskrift.beskrivelse}</p>}
       </div>

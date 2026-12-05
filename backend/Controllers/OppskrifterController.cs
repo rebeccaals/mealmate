@@ -28,7 +28,8 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
                 o.ForberedelsestidMinutter,
                 o.TilberedningstidMinutter,
                 o.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
-                o.Måltidstyper))
+                o.Måltidstyper,
+                o.Laget))
             .ToListAsync();
 
         return Ok(oppskrifter);
@@ -109,6 +110,16 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
         await handleliste.SynkMåltiderAsync(await MåltiderIHandlelistenMed(id));
 
         return Ok(ToDetailDto(oppskrift));
+    }
+
+    // Laget / aldri laget før, for one or several oppskrifter. Ids that don't exist are ignored
+    [HttpPost("laget")]
+    public async Task<IActionResult> SettLaget([FromBody] LagetRequest request)
+    {
+        await db.Oppskrifter
+            .Where(o => request.OppskriftIder.Contains(o.Id))
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Laget, request.Laget));
+        return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
@@ -193,5 +204,6 @@ public class OppskrifterController(AppDbContext db, HandlelisteService handlelis
             .Select(i => new IngrediensDto(i.Id, i.ButikkvareId, i.Butikkvare.Navn, i.Butikkvare.Avdeling, i.Mengde, i.Enhet, i.Merknad))
             .ToList(),
         oppskrift.Kategorier.Select(k => new KategoriDto(k.Id, k.Navn, k.Farge)).ToList(),
-        oppskrift.Måltidstyper);
+        oppskrift.Måltidstyper,
+        oppskrift.Laget);
 }

@@ -17,6 +17,7 @@ Oppskrift
   forberedelsestidMinutter?, tilberedningstidMinutter?
   steg[]
   måltidstyper[] (Frokost|Lunsj|Middag|Kvelds|Snack — what it suits; stored by name as text[])
+  laget (bool, false = "aldri laget før")
   opprettet, opprettetAvId → AppUser
   ingredienser[] → Ingrediens
   kategorier[] ↔ Kategori (many-to-many, join table KategoriOppskrift)

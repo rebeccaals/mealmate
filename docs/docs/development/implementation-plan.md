@@ -559,7 +559,15 @@ Three things for the oppskrift list: find oppskrifter by the kind of meal they s
 - Oppskrifter get a list of måltidstyper, chosen with chips in the form
 - Filter row on the oppskrift list ("Alle", Frokost … Snack), combined with the kategori filter and search
 
-### 15b — Laget / aldri laget før
+### 15b — Laget / aldri laget før ✅ Done
+
+**Decisions made:**
+- One endpoint, `POST /api/oppskrifter/laget` with a list of ids, used both by hand (one oppskrift) and by "Vi har laget dette" (all the måltid's oppskrifter)
+- "Vi har laget dette" always marks laget: the button became "Oppdater matlageret og merk som laget", and when nothing from the matlager was used it offers just "Merk som laget". The matlager is updated first, then laget
+- On the oppskrift, a pill in the hero shows the state ("✓ Laget" / "Aldri laget før") and switches it when tapped. The list's cards get an "Aldri laget før" mark
+- The filter is in the same row as the måltidstyper, after a divider; tapping the chosen one again clears it
+- **Kategorier are no longer shown on the oppskrift list or the oppskrift** (and not filtered on): Rebecca will use them for how a måltid is prepared ("Mealprep", "Fra fryseren", "Ingredienser kuttet opp"), which belongs in the ukesmeny. They're still chosen in the form, with a line explaining that. The colour block on cards and the hero still uses the first kategori's colour until bilder (15c) replace it
+
 - A flag on the oppskrift, set by "Vi har laget dette" and by hand on the oppskrift's page
 - Filter on the oppskrift list
 

@@ -10,7 +10,8 @@ public record OppskriftListDto(
     int? ForberedelsestidMinutter,
     int? TilberedningstidMinutter,
     List<KategoriDto> Kategorier,
-    List<Måltidstype> Måltidstyper);
+    List<Måltidstype> Måltidstyper,
+    bool Laget);
 
 public record OppskriftDetailDto(
     Guid Id,
@@ -22,7 +23,8 @@ public record OppskriftDetailDto(
     List<string> Steg,
     List<IngrediensDto> Ingredienser,
     List<KategoriDto> Kategorier,
-    List<Måltidstype> Måltidstyper);
+    List<Måltidstype> Måltidstyper,
+    bool Laget);
 
 // Navn and Avdeling come from the butikkvare
 public record IngrediensDto(
@@ -53,3 +55,6 @@ public record IngrediensRequestItem(
     decimal? Mengde,
     Enhet? Enhet,
     string? Merknad);
+
+// "Vi har laget dette" (several oppskrifter in a måltid), or set by hand on one oppskrift
+public record LagetRequest(List<Guid> OppskriftIder, bool Laget);
