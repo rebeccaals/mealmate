@@ -16,16 +16,22 @@ export interface KjøptVare {
 }
 
 /**
- * "Legg i matlageret?" after "Fjern handlede" (in a Sheet): what was bought, all ticked, each with a
- * suggested oppbevaring you can change. Untick what isn't kept (bananas eaten right away).
- * "Hopp over" puts nothing in.
+ * "Legg i matlageret?" when "Fjern handlede" is pressed (in a Sheet), before anything is removed:
+ * what was bought, all ticked, each with a suggested oppbevaring you can change. Untick what isn't
+ * kept (bananas eaten right away). "Legg inn og fjern" puts the ticked ones in and then removes the
+ * handlede varer (`onFjern`); "Bare fjern fra listen" only removes. Closing the Sheet cancels: nothing happens.
  */
-export default function LeggIMatlageret({ kjøpt, onFerdig }: { kjøpt: KjøptVare[]; onFerdig: () => void }) {
+export default function LeggIMatlageret({ kjøpt, onFjern, onFerdig }: {
+  kjøpt: KjøptVare[]
+  onFjern: () => Promise<unknown>
+  onFerdig: () => void
+}) {
   const [med, setMed] = useState(() => new Set(kjøpt.map((v) => v.butikkvareId)))
   const [oppbevaring, setOppbevaring] = useState<Record<string, Oppbevaring>>(
     () => Object.fromEntries(kjøpt.map((v) => [v.butikkvareId, v.oppbevaring])),
   )
-  const [leggInn, { isLoading }] = useLeggInnFraHandlelistenMutation()
+  const [leggInn] = useLeggInnFraHandlelistenMutation()
+  const [jobber, setJobber] = useState(false)
 
   const veksle = (id: string) =>
     setMed((forrige) => {
@@ -35,18 +41,29 @@ export default function LeggIMatlageret({ kjøpt, onFerdig }: { kjøpt: KjøptVa
       return neste
     })
 
-  const handleLeggInn = async () => {
-    await leggInn(
-      kjøpt
-        .filter((v) => med.has(v.butikkvareId))
-        .map((v) => ({ butikkvareId: v.butikkvareId, oppbevaring: oppbevaring[v.butikkvareId], mengde: v.mengde, enhet: v.enhet })),
-    ).unwrap()
-    onFerdig()
+  // Into the matlager first: if that fails, nothing has been removed from the handleliste
+  const fullfør = async (leggInnValgte: boolean) => {
+    setJobber(true)
+    try {
+      if (leggInnValgte) {
+        await leggInn(
+          kjøpt
+            .filter((v) => med.has(v.butikkvareId))
+            .map((v) => ({ butikkvareId: v.butikkvareId, oppbevaring: oppbevaring[v.butikkvareId], mengde: v.mengde, enhet: v.enhet })),
+        ).unwrap()
+      }
+      await onFjern()
+      onFerdig()
+    } finally {
+      setJobber(false)
+    }
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">Fjern haken på det som ikke skal lagres, og sjekk hvor resten skal stå.</p>
+      <p className="text-sm text-muted-foreground">
+        Fjern haken på det som ikke skal lagres, og sjekk hvor resten skal stå. De handlede varene fjernes fra handlelisten når du velger under.
+      </p>
       <ul>
         {kjøpt.map((v) => {
           const valgt = med.has(v.butikkvareId)
@@ -78,10 +95,10 @@ export default function LeggIMatlageret({ kjøpt, onFerdig }: { kjøpt: KjøptVa
         })}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={handleLeggInn} disabled={isLoading || med.size === 0}>
-          Legg inn ({med.size})
+        <Button variant="primary" onClick={() => fullfør(true)} disabled={jobber || med.size === 0}>
+          Legg inn og fjern ({med.size})
         </Button>
-        <Button variant="ghost" onClick={onFerdig}>Hopp over</Button>
+        <Button variant="ghost" onClick={() => fullfør(false)} disabled={jobber}>Bare fjern fra listen</Button>
       </div>
     </div>
   )

@@ -62,7 +62,7 @@ export default function HandlelistePage() {
   const [setHarHjemme] = useSetHarHjemmeMutation()
   const [visRekkefølge, setVisRekkefølge] = useState(false)
   const [visHjemme, setVisHjemme] = useState(true)
-  // What was bought, kept from just before "Fjern handlede" removed it, for "Legg i matlageret?"
+  // What was bought, for "Legg i matlageret?" — open while this is set
   const [kjøpt, setKjøpt] = useState<KjøptVare[] | null>(null)
 
   // Varer the household has all of at home go to the "Har hjemme" card; the rest stay in their
@@ -87,8 +87,11 @@ export default function HandlelistePage() {
     return kart
   }, [lagervarer])
 
-  // "Fjern handlede": first note what was bought (not ikke funnet, not har hjemme), then remove, then
-  // offer to put it in the matlager
+  const fjern = () => fjernAvkryssede(hjemme.map((v) => v.id)).unwrap()
+
+  // "Fjern handlede": if anything was bought (not ikke funnet, not har hjemme), first ask "Legg i
+  // matlageret?" — nothing is removed until you choose there, and closing it cancels. Otherwise
+  // (only har hjemme / ikke funnet varer) remove straight away
   const fjernHandlede = async () => {
     const kjøptNå: KjøptVare[] = iListen
       .filter((v) => v.avkrysset)
@@ -102,8 +105,8 @@ export default function HandlelistePage() {
           oppbevaring: foreslåOppbevaringFor(v.butikkvareId, v.avdeling, lagervarer ?? []),
         }
       })
-    await fjernAvkryssede(hjemme.map((v) => v.id)).unwrap()
     if (kjøptNå.length > 0) setKjøpt(kjøptNå)
+    else await fjern()
   }
 
   const totalt = iListen.length
@@ -206,7 +209,7 @@ export default function HandlelistePage() {
       </div>
 
       <Sheet open={kjøpt !== null} onClose={() => setKjøpt(null)} title="Legg i matlageret?">
-        {kjøpt && <LeggIMatlageret kjøpt={kjøpt} onFerdig={() => setKjøpt(null)} />}
+        {kjøpt && <LeggIMatlageret kjøpt={kjøpt} onFjern={fjern} onFerdig={() => setKjøpt(null)} />}
       </Sheet>
 
       <Sheet open={visRekkefølge} onClose={() => setVisRekkefølge(false)} title="Rekkefølge på avdelinger">

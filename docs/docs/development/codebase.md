@@ -635,7 +635,7 @@ The handleliste.
 - **`LeggTilVare`** under the header.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
-- **"Fjern handlede"** first notes what was bought (`kjøptSomMengde`, and `foreslåOppbevaringFor` for where), removes it, then opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`) if anything was bought.
+- **"Fjern handlede"**: if anything was bought, it first opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`, amounts from `kjøptSomMengde`, places from `foreslåOppbevaringFor`) — nothing is removed until you choose there, and closing it cancels. With nothing bought (only har hjemme / ikke funnet varer) it removes straight away.
 - **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". They don't count in "3 av 17 varer handlet" (ikke funnet varer do, as done); "Fjern handlede" also shows when there are some, and removes them.
 
 Also loads the matlager once and hands each `VareRad` the lagervarer of its butikkvare. Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.
@@ -682,7 +682,7 @@ One line like on the handleliste ("2 pakker kjøttdeig", "ris") with `VarelinjeT
 
 ### `components/matlager/LeggIMatlageret.tsx`
 
-"Legg i matlageret?" after "Fjern handlede": the bought varer (not ikke funnet, not har hjemme), all ticked, each with its amount and a suggested oppbevaring in a dropdown. Untick what isn't kept; "Legg inn (n)" or "Hopp over". The list was noted just before the varer were removed, so closing it changes nothing.
+"Legg i matlageret?" after "Fjern handlede": the bought varer (not ikke funnet, not har hjemme), all ticked, each with its amount and a suggested oppbevaring in a dropdown. Untick what isn't kept; "Legg inn og fjern (n)" puts them in and then removes the handlede varer, "Bare fjern fra listen" only removes, and closing the Sheet cancels — the handleliste is left as it was. The matlager goes first, so if that fails nothing has been removed.
 
 ### `components/matlager/LagervareRad.tsx`
 

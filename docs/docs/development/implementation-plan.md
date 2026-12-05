@@ -509,7 +509,7 @@ What the household has at home. Two parts: **har hjemme** on the handleliste, so
 ### 14e — "Legg i matlageret?" after "Fjern handlede" ✅ Done
 
 **Decisions made:**
-- "Fjern handlede" works as before, and *then* offers the sheet: the bought varer are noted just before they're removed, so closing the sheet or "Hopp over" changes nothing
+- "Fjern handlede" opens the sheet *before* anything is removed: "Legg inn og fjern (n)" or "Bare fjern fra listen", and closing it (the ✕) cancels. (First built the other way round — removed, then offered — but Rebecca expected the ✕ to leave the list as it was.) With nothing bought it removes straight away
 - The suggested oppbevaring is where the newest lagervare of that butikkvare is now; the matlager keeps no history, so something used up is suggested from its avdeling again
 - The amount is what was left to buy when it was one kind of enhet; for several kinds ("250 g + 2 ss"), or if the need changed after it was bought, it goes in without an amount
 - A separate endpoint takes several lagervarer by butikkvare id, since they're already known
