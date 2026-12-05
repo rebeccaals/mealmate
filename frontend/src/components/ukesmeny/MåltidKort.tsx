@@ -15,20 +15,36 @@ interface Props {
 }
 
 /**
- * A planned måltid: a colour square with the first letter, the måltidstype, the
- * first oppskrift (or the notat in italics), and "+1 oppskrift · 4 porsjoner".
- * A cart shows it's in the handleliste; a warning sign if something bought no
- * longer matches.
+ * A planned måltid: a colour square with the first letter; then the måltidstype (with a cart when
+ * it's in the handleliste, and a warning sign if something bought no longer matches), the first
+ * oppskrift (or the notat in italics), the kategorier, and "+1 oppskrift · 4 porsjoner" — each on
+ * its own line.
  */
 export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt = false }: Props) {
   const [første, ...resten] = måltid.oppskrifter
   const tittel = første ? første.tittel : (måltid.notat ?? '')
-  // The kategorier first ("Mealprep"): how it's made is the point of them in the ukesmeny
-  const detaljer = [
-    måltid.kategorier.length > 0 && måltid.kategorier.map((k) => k.navn).join(', '),
+  const kategorier = måltid.kategorier.map((k) => k.navn).join(', ')
+  const porsjoner = [
     resten.length > 0 && `+${resten.length} ${resten.length === 1 ? 'oppskrift' : 'oppskrifter'}`,
     første && `${måltid.porsjoner} porsjoner`,
-  ].filter(Boolean)
+  ].filter(Boolean).join(' · ')
+
+  const type = (
+    <span className={cn('flex items-center gap-1.5 font-bold tracking-[0.06em] text-muted-foreground uppercase', kompakt ? 'text-[10px]' : 'text-[11px]')}>
+      {måltid.måltidstype}
+      {måltid.iHandlelisten && (
+        <span
+          className={cn('flex items-center gap-1 normal-case', avvik && 'text-amber-400')}
+          title={avvik ? 'Noe som er kjøpt stemmer ikke lenger' : 'I handlelisten'}
+        >
+          <ShoppingCart size={12} aria-hidden />
+          {avvik && <AlertTriangle size={12} aria-hidden />}
+          <span className="sr-only">{avvik ? 'I handlelisten, men noe som er kjøpt stemmer ikke lenger' : 'I handlelisten'}</span>
+        </span>
+      )}
+    </span>
+  )
+  const linje = cn('text-muted-foreground', kompakt ? 'text-[11px]' : 'text-xs')
 
   return (
     <button
@@ -36,7 +52,7 @@ export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt =
       onClick={onClick}
       className={cn(
         cardVariants({ interactive: true }),
-        'flex w-full',
+        'flex w-full text-left',
         kompakt ? 'min-h-[104px] flex-col gap-1.5 rounded-2xl p-2.5' : 'items-center gap-3 rounded-[20px] p-2.5',
       )}
     >
@@ -51,33 +67,16 @@ export function MåltidKort({ måltid, fargeClassName, avvik, onClick, kompakt =
         >
           {tittel.charAt(0)}
         </span>
-        {kompakt && (
-          <span className="text-[10px] font-bold tracking-[0.06em] text-muted-foreground uppercase">{måltid.måltidstype}</span>
-        )}
+        {kompakt && type}
       </span>
 
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {!kompakt && (
-          <span className="text-[11px] font-bold tracking-[0.06em] text-muted-foreground uppercase">{måltid.måltidstype}</span>
-        )}
+        {!kompakt && type}
         <span className={cn('leading-tight font-bold', kompakt ? 'text-sm' : 'text-base', !første && 'font-semibold text-primary italic')}>
           {tittel}
         </span>
-        {(detaljer.length > 0 || måltid.iHandlelisten) && (
-          <span className={cn('flex flex-wrap items-center gap-x-2 text-muted-foreground', kompakt ? 'text-[11px]' : 'text-xs')}>
-            {detaljer.length > 0 && <span>{detaljer.join(' · ')}</span>}
-            {måltid.iHandlelisten && (
-              <span
-                className={cn('flex items-center gap-1', avvik && 'text-amber-400')}
-                title={avvik ? 'Noe som er kjøpt stemmer ikke lenger' : 'I handlelisten'}
-              >
-                <ShoppingCart size={12} aria-hidden />
-                {avvik && <AlertTriangle size={12} aria-hidden />}
-                <span className="sr-only">{avvik ? 'I handlelisten, men noe som er kjøpt stemmer ikke lenger' : 'I handlelisten'}</span>
-              </span>
-            )}
-          </span>
-        )}
+        {kategorier && <span className={linje}>{kategorier}</span>}
+        {porsjoner && <span className={linje}>{porsjoner}</span>}
       </span>
     </button>
   )

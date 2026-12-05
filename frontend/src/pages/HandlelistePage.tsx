@@ -265,7 +265,7 @@ export default function HandlelistePage() {
 
       </div>
 
-      <Sheet open={kjøpt !== null} onClose={() => setKjøpt(null)} title="Legg i matlageret?">
+      <Sheet open={kjøpt !== null} onClose={() => setKjøpt(null)} title="Legg i matlageret?" midtstilt>
         {kjøpt && <LeggIMatlageret kjøpt={kjøpt} onFjern={fjern} onFerdig={() => setKjøpt(null)} />}
       </Sheet>
 

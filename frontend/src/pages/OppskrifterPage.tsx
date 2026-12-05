@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Plus } from 'lucide-react'
+import { Circle, CircleCheck, Plus } from 'lucide-react'
 import { MÅLTIDSTYPER, type Måltidstype, type OppskriftListItem } from '@mealmate/schemas'
 import { useGetOppskrifterQuery } from '@/features/oppskrifter/oppskrifterApi'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -91,22 +91,22 @@ export default function OppskrifterPage() {
       </PageHeader>
 
       {/* Filters in one row: måltidstyper (several at once, none = all), then "Aldri laget før" / "Laget"
-          (tap again to clear). A chosen one gets a ✓, so it reads as "on/off" rather than "pick one".
+          (tap again to clear). Each has an empty circle that gets a ✓ when chosen — reads as on/off, and the chip keeps its width.
           They combine with the search */}
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
         {MÅLTIDSTYPER.map((t) => (
           <Chip key={t} selected={måltidstyper.includes(t)} onClick={() => veksleMåltidstype(t)} className="gap-1.5">
-            {måltidstyper.includes(t) && <Check size={14} aria-hidden />}
+            {måltidstyper.includes(t) ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
             {t}
           </Chip>
         ))}
         <span aria-hidden className="mx-1 w-px shrink-0 self-stretch bg-white/15" />
         <Chip selected={laget === false} onClick={() => setLaget(laget === false ? null : false)} className="gap-1.5">
-          {laget === false && <Check size={14} aria-hidden />}
+          {laget === false ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
           Aldri laget før
         </Chip>
         <Chip selected={laget === true} onClick={() => setLaget(laget === true ? null : true)} className="gap-1.5">
-          {laget === true && <Check size={14} aria-hidden />}
+          {laget === true ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
           Laget
         </Chip>
       </div>

@@ -449,7 +449,7 @@ Small components that every page builds on, so a button or text field looks the 
 - **`Chip.tsx`** — `Chip` is a round filter button (`selected` makes it light blue and sets `aria-pressed`). `Tag` is a small label that can't be clicked, optionally in a kategori colour (`farge="rosa"`).
 - **`Card.tsx`** — a translucent box. For a clickable card, put `cardVariants({ interactive: true })` on the link or button instead.
 - **`Checkbox.tsx`** — the square tick box in handleliste and ingredient rows. It's only the picture: the whole row is what you tap, so the row gets `role="checkbox"` and `aria-checked`.
-- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open. With `midtstilt` it's a dialog in the middle of the screen on a wide screen instead (used for "Vi har laget dette"); on a phone it's still a bottom sheet.
+- **`Sheet.tsx`** — a panel over the page: slides up from the bottom on a phone, sits on the right on a wider screen. Closes on ✕, on a tap on the dark backdrop, or on Escape, and stops the page behind from scrolling while open. With `midtstilt` it's a dialog in the middle of the screen on a wide screen instead, with a light border, a shadow and a darker backdrop so its edge stands out (used for "Vi har laget dette" and "Legg i matlageret?"); on a phone it's still a bottom sheet.
 - **`Skeleton.tsx`** — pulsing grey placeholders shown while data loads. `SkeletonList` is a column of them and tells screen readers "Laster". Replaces the old "Laster…" text.
 
 ---
@@ -517,7 +517,7 @@ The week at a glance on a phone, inside the page header: for each day a little c
 
 ### `components/ukesmeny/MåltidKort.tsx`
 
-One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, the måltidstype, the first oppskrift (or the notat in italics), and "Mealprep · +1 oppskrift · 4 porsjoner" (kategorier first). A cart icon shows it's in the handleliste; a warning sign (amber) if something already bought no longer matches. `kompakt` is a smaller, stacked version for the desktop week grid.
+One planned måltid as a tappable card: a square in the first kategori's colour with the first letter, then one line each: the måltidstype with a cart icon next to it when it's in the handleliste (and an amber warning sign if something already bought no longer matches), the first oppskrift (or the notat in italics), the kategorier, and "+1 oppskrift · 4 porsjoner". `kompakt` is a smaller, stacked version for the desktop week grid.
 
 ---
 
@@ -575,7 +575,7 @@ It looks the colour up in the list of kategorier (each kategori stores its own `
 
 The oppskrift list.
 - **Top:** `PageHeader` with the title and a search field ("Hva har du lyst på?") that filters on tittel as you type.
-- **Filters:** one row of `Chip`s — one per måltidstype, several at once (none chosen = all; an oppskrift shows if it suits any of the chosen), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). A chosen chip gets a ✓, so it reads as on/off rather than pick-one. They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
+- **Filters:** one row of `Chip`s — one per måltidstype, several at once (none chosen = all; an oppskrift shows if it suits any of the chosen), then after a thin divider "Aldri laget før" and "Laget" (tap the chosen one again to clear). Every chip has an empty circle that gets a ✓ when chosen, so it reads as on/off rather than pick-one, and the chip keeps its width. They combine with the search. Kategorier belong to måltider (step 15d), so they aren't here. On a phone the row scrolls sideways; on a wide screen it wraps.
 - **Cards:** two columns on a phone, as many as fit on a wide screen. Each card shows its first bilde (`forsidebilde`), or else a plain block with the tittel's first letter in big type. Laget isn't shown on the card, then the tittel and "45 min · 4 porsjoner".
 - **"Ny oppskrift":** a floating light blue button bottom right on a phone (above the bottom nav), and a normal button next to the title on a wide screen. Both go to `/oppskrifter/ny`.
 - Skeleton cards while loading, and separate messages for "no oppskrifter yet" and "nothing matches the search".
@@ -588,7 +588,7 @@ Filtering happens in the browser on the list that's already loaded — fine for 
 
 Full oppskrift view, built to be used while cooking.
 - **Hero:** a plain block (edge to edge on a phone), or the first bilde with a back button, **Rediger** (goes to `/oppskrifter/:id/rediger`), a **"⋯"** button (also holds "Merk som laget"), tittel and beskrivelse. Slett lives behind "⋯" (in a `Sheet`, with a confirmation dialog) so it isn't pressed by accident.
-- **Tid and Porsjoner:** two cards, with the labels the same distance from the top (the − / + are a bit smaller, 36 px, to fit). The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
+- **Tid and Porsjoner:** two cards, with the labels the same distance from the top and the value in a row of the same height, so "20 min" and the porsjoner number line up (the − / + are 32 px to fit). The porsjoner stepper **scales the ingrediens amounts on the page** and sets how many porsjoner **"Legg i handlelisten"** adds (a one-off top-up, not kept in sync afterwards).
 - **Ingredienser:** each row can be ticked off while cooking (crossed out; only remembered while the page is open). The amount sits on the right in muted text — decimal comma via `formatMengde`, "stk" left out, merknad in grey.
 - **"Vi har laget dette"** under the ingredienser (with some space above) opens `ViHarLagetOppskrift` in a `Sheet` — in the middle of the screen on a wide screen (`midtstilt`) — at the porsjoner chosen above.
 - **Bilder:** the first fills the hero, darkened at the bottom so the white title can be read (without one, the hero is a plain block). With more than one, a row of thumbnails under the hero; tapping one opens `Bildevisning`. Added, moved and deleted in `BilderEditor`, from "⋯".
@@ -677,7 +677,7 @@ The handleliste.
 - **`LeggTilVare`** under the header, and next to it (under it on a phone) **"Flytt det dere har hjemme nederst (n)"** while there are varer marked "Har alt hjemme" that are still in their avdeling.
 - **One card per avdeling** with all its varer (sorted by name), in the household's order, with "3 varer" in the corner. On a wide screen the cards stack in columns, newspaper style (`columns-[20rem]` + `break-inside-avoid`): reading down each column, and cards of different heights leave no gaps.
 - A ticked vare stays where it was in its avdeling, crossed out — it doesn't move to a separate card.
-- **"Fjern handlede"**: if anything was bought, it first opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`, amounts from `kjøptSomMengde`, places from `foreslåOppbevaringFor`) — nothing is removed until you choose there, and closing it cancels. With nothing bought (only har hjemme / ikke funnet varer) it removes straight away.
+- **"Fjern handlede"**: if anything was bought, it first opens **"Legg i matlageret?"** (`LeggIMatlageret` in a `Sheet`, in the middle of the screen on a wide screen, amounts from `kjøptSomMengde`, places from `foreslåOppbevaringFor`) — nothing is removed until you choose there, and closing it cancels. With nothing bought (only har hjemme / ikke funnet varer) it removes straight away.
 - **"Har hjemme (n)"** card last (dashed, foldable) with the varer the household has all of at home (`erHeltHjemme`), each with "Trenger likevel". Only the ones that were at home when the page was opened, and the ones moved down with the button, are here (`nederst`, kept in the page's state): a vare marked "Har alt hjemme" now stays where it is, crossed out, so the list doesn't jump while you go through it. They don't count in "3 av 17 varer handlet" (ikke funnet varer do, as done); "Fjern handlede" also shows when there are some, and removes them.
 
 Also loads the matlager once and hands each `VareRad` the lagervarer of its butikkvare. Polls every 5 seconds while open (`pollingInterval`, paused when the tab isn't visible), so you see each other's ticks in the store.

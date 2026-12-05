@@ -51,7 +51,8 @@ export function Sheet({ open, onClose, title, children, className, midtstilt = f
 
   return (
     <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-[#0A0C28]/55" onClick={onClose} aria-hidden />
+      {/* Darker behind a dialog in the middle, so its edge stands out from the page */}
+      <div className={cn('absolute inset-0 bg-[#0A0C28]/55', midtstilt && 'md:bg-[#0A0C28]/75')} onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
@@ -62,7 +63,7 @@ export function Sheet({ open, onClose, title, children, className, midtstilt = f
           'absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto bg-panel px-5 pt-2 pb-7 safe-area-bottom',
           'rounded-t-[28px] focus:outline-none',
           midtstilt
-            ? 'md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[460px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:px-6 md:pt-6'
+            ? 'md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[460px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:px-6 md:pt-6 md:border md:border-white/20 md:shadow-[0_24px_70px_rgba(0,0,0,0.55)]'
             : 'md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[420px] md:rounded-none md:px-6 md:pt-7',
           className,
         )}

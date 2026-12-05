@@ -124,22 +124,23 @@ export default function OppskriftDetailPage() {
 
       {/* Time and porsjoner. Changing porsjoner scales the ingredienser and what's added to the handleliste */}
       <div className="grid grid-cols-2 gap-2.5 md:flex md:gap-3">
-        {/* Both cards: the label the same distance from the top (py-3), so the − / + are a bit smaller */}
+        {/* Both cards: the label the same distance from the top (py-3), and the value in a row of the same
+            height (h-8), so "20 min" and the porsjoner number line up. Hence the small − / + (32 px) */}
         <Card className="flex flex-col gap-0.5 px-4 py-3 md:min-w-40">
           <span className="text-xs font-bold text-muted-foreground">Tid</span>
-          <span className="font-display text-2xl font-extrabold">{totalTid > 0 ? `${totalTid} min` : '–'}</span>
+          <span className="flex h-8 items-center font-display text-2xl leading-none font-extrabold">{totalTid > 0 ? `${totalTid} min` : '–'}</span>
         </Card>
         <Card className="flex flex-col gap-0.5 py-3 pr-3 pl-4">
           <span className="text-xs font-bold text-muted-foreground">Porsjoner</span>
-          <div className="flex items-center justify-between gap-2">
-            <Button size="icon" aria-label="Færre porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner - 1)} disabled={valgtePorsjoner <= 1} className="size-9">
-              <Minus size={16} />
+          <div className="flex h-8 items-center justify-between gap-2">
+            <Button size="icon" aria-label="Færre porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner - 1)} disabled={valgtePorsjoner <= 1} className="size-8">
+              <Minus size={14} />
             </Button>
-            <span className="font-display text-2xl font-extrabold tabular-nums" aria-live="polite">
+            <span className="font-display text-2xl leading-none font-extrabold tabular-nums" aria-live="polite">
               {valgtePorsjoner}
             </span>
-            <Button size="icon" aria-label="Flere porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner + 1)} disabled={valgtePorsjoner >= 50} className="size-9">
-              <Plus size={16} />
+            <Button size="icon" aria-label="Flere porsjoner" onClick={() => endrePorsjoner(valgtePorsjoner + 1)} disabled={valgtePorsjoner >= 50} className="size-8">
+              <Plus size={14} />
             </Button>
           </div>
         </Card>
